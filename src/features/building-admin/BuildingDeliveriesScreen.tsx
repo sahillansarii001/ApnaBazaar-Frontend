@@ -1,0 +1,259 @@
+import { Image } from 'expo-image';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppIcon } from '@/components/AppIcon';
+import { StatusBadge } from '@/components/StatusBadge';
+import { stitchImages } from '@/constants/stitchImages';
+import { useBuildingAdminStore } from '@/store/buildingAdminStore';
+import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
+import { typography } from '@/theme/typography';
+
+export function BuildingDeliveriesScreen() {
+  const insets = useSafeAreaInsets();
+  const windows = useBuildingAdminStore((state) => state.windows);
+  const floorDeliveries = useBuildingAdminStore((state) => state.floorDeliveries);
+  const toggleWindowActive = useBuildingAdminStore((state) => state.toggleWindowActive);
+
+  return (
+    <View style={styles.screen}>
+      <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) }]}>
+        <View>
+          <Text style={[typography.titleLg, styles.title]}>Delivery Coordination</Text>
+          <Text style={[typography.bodySm, typography.tabular, styles.subtitle]}>
+            14 scheduled today • 6 incoming
+          </Text>
+        </View>
+        <StatusBadge label="Privacy Safe" tone="soft" pill />
+      </View>
+
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Coordination Windows */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Text style={[typography.titleMd, styles.title]}>Coordination Windows</Text>
+            <Pressable onPress={() => toggleWindowActive(windows[0]?.id)}>
+              <Text style={[typography.labelSm, styles.primaryText]}>Edit Slots</Text>
+            </Pressable>
+          </View>
+
+          {windows.map((win) => {
+            const isActive = win.status === 'Active';
+            return (
+              <Pressable
+                key={win.id}
+                onPress={() => toggleWindowActive(win.id)}
+                style={[styles.windowCard, isActive && styles.windowCardActive]}
+              >
+                <View>
+                  <Text style={[typography.labelLg, styles.title]}>{win.title}</Text>
+                  <Text style={[typography.bodySm, typography.tabular, styles.subtitle]}>
+                    {win.bookedCount} of {win.capacityCount} capacity booked
+                  </Text>
+                </View>
+                <StatusBadge
+                  label={win.status}
+                  tone={isActive ? 'primary' : 'neutral'}
+                  pill
+                />
+              </Pressable>
+            );
+          })}
+
+          <Text style={[typography.bodySm, styles.subtitle]}>
+            Note: These are building coordination windows, not guaranteed delivery times unless confirmed by the delivery service.
+          </Text>
+        </View>
+
+        {/* Incoming Delivery Partner */}
+        <View style={styles.section}>
+          <Text style={[typography.titleMd, styles.title]}>Incoming Delivery Partner</Text>
+          <View style={styles.partnerCard}>
+            <View style={styles.partnerTopRow}>
+              <View style={styles.partnerLeft}>
+                <Image
+                  source={stitchImages.deliveryPartnerVikram}
+                  style={styles.avatar}
+                  contentFit="cover"
+                />
+                <View style={styles.partnerMeta}>
+                  <Text style={[typography.titleMd, styles.title]} numberOfLines={1}>
+                    Vikram Singh
+                  </Text>
+                  <Text style={[typography.bodySm, styles.subtitle]}>
+                    Sharma Grocery • 2 packages • ETA 4 mins
+                  </Text>
+                </View>
+              </View>
+              <Pressable
+                onPress={() => Linking.openURL('tel:+919880477610').catch(() => {})}
+                accessibilityLabel="Call Delivery Partner"
+                style={styles.callBtn}
+              >
+                <AppIcon name="call" size={20} color={palette.primary} />
+              </Pressable>
+            </View>
+
+            <View style={styles.trackingBar}>
+              <Text style={[typography.monoMd, styles.primaryText]}>#AB-8492 • Flat 101</Text>
+              <StatusBadge label="Out for Delivery" tone="accent" pill />
+            </View>
+          </View>
+        </View>
+
+        {/* Floor Overview (Privacy Protected) */}
+        <View style={styles.section}>
+          <Text style={[typography.titleMd, styles.title]}>
+            Floor Overview (First Floor)
+          </Text>
+          <View style={styles.overviewCard}>
+            {floorDeliveries.map((row, idx) => (
+              <View
+                key={row.flatNumber}
+                style={[styles.overviewRow, idx > 0 && styles.overviewDivider]}
+              >
+                <Text style={[typography.labelLg, styles.title]}>{row.flatNumber}</Text>
+                <StatusBadge
+                  label={row.status}
+                  tone={
+                    row.status === 'Out for Delivery'
+                      ? 'primary'
+                      : row.status === 'Delivered'
+                        ? 'soft'
+                        : 'neutral'
+                  }
+                  pill
+                />
+              </View>
+            ))}
+          </View>
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: palette.background,
+  },
+  header: {
+    backgroundColor: palette.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: palette.outlineVariant,
+    paddingHorizontal: spacing.pageMargin,
+    paddingBottom: spacing.gutterMd,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.gutterSm,
+  },
+  title: {
+    color: palette.onSurface,
+  },
+  subtitle: {
+    color: palette.onSurfaceVariant,
+  },
+  primaryText: {
+    color: palette.primary,
+  },
+  scroll: {
+    flex: 1,
+  },
+  scrollContent: {
+    padding: spacing.pageMargin,
+    gap: spacing.gutterLg,
+    paddingBottom: spacing.gutterXl,
+  },
+  section: {
+    gap: spacing.gutterSm,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  windowCard: {
+    backgroundColor: palette.surface,
+    borderRadius: radii.lg,
+    padding: spacing.gutterMd,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.gutterSm,
+    ...cardElevation,
+  },
+  windowCardActive: {
+    borderColor: palette.primary,
+  },
+  partnerCard: {
+    backgroundColor: palette.surface,
+    borderRadius: radii.lg,
+    padding: spacing.gutterMd,
+    gap: spacing.gutterMd,
+    ...cardElevation,
+  },
+  partnerTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.gutterSm,
+  },
+  partnerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.gutterMd,
+    flex: 1,
+    minWidth: 0,
+  },
+  avatar: {
+    width: 44,
+    height: 44,
+    borderRadius: radii.full,
+    borderWidth: 1,
+    borderColor: palette.outlineVariant,
+  },
+  partnerMeta: {
+    flex: 1,
+    minWidth: 0,
+  },
+  callBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: radii.full,
+    backgroundColor: palette.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  trackingBar: {
+    backgroundColor: palette.surfaceContainerLow,
+    borderWidth: 1,
+    borderColor: palette.outlineVariant,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.gutterSm,
+    paddingVertical: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  overviewCard: {
+    backgroundColor: palette.surface,
+    borderRadius: radii.lg,
+    ...cardElevation,
+  },
+  overviewRow: {
+    paddingHorizontal: spacing.gutterMd,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  overviewDivider: {
+    borderTopWidth: 1,
+    borderTopColor: palette.outlineVariant,
+  },
+});

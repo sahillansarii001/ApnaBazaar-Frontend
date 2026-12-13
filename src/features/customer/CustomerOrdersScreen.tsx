@@ -1,0 +1,142 @@
+import { useRouter } from 'expo-router';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ActionButton } from '@/components/ActionButton';
+import { EmptyState } from '@/components/EmptyState';
+import { StatusBadge } from '@/components/StatusBadge';
+import { useCustomerStore } from '@/store/customerStore';
+import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
+import { typography } from '@/theme/typography';
+import { formatRupees } from '@/utils/formatters';
+
+export function CustomerOrdersScreen() {
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const orders = useCustomerStore((state) => state.orders);
+  const reorderLastOrder = useCustomerStore((state) => state.reorderLastOrder);
+
+  return (
+    <View style={styles.screen}>
+      <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) }]}>
+        <Text style={[typography.headlineMd, styles.title]}>My Orders</Text>
+        <Text style={[typography.bodySm, styles.subtitle]}>
+          Track individual and group grocery deliveries
+        </Text>
+      </View>
+
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {orders.length === 0 ? (
+          <EmptyState
+            icon="receipt_long"
+            title="No orders yet"
+            description="Orders placed from your Multi-Shop Cart will appear here."
+            actionLabel="Start Shopping"
+            onActionPress={() => router.replace('/(customer)')}
+          />
+        ) : (
+          orders.map((order) => (
+            <View key={order.id} style={styles.card}>
+              <View style={styles.topRow}>
+                <View style={styles.codeGroup}>
+                  <Text style={[typography.monoMd, styles.primaryText]}>{order.orderNumber}</Text>
+                  {order.isGroupOrder ? <StatusBadge label="Group Deal" tone="primary" /> : null}
+                </View>
+                <StatusBadge
+                  label={order.status}
+                  tone={order.status === 'Delivered' ? 'soft' : 'accent'}
+                  pill
+                />
+              </View>
+
+              <View>
+                <Text style={[typography.titleMd, styles.title]}>{order.shopSummary}</Text>
+                <Text style={[typography.bodySm, styles.subtitle]}>{order.itemsSummary}</Text>
+              </View>
+
+              <View style={styles.bottomRow}>
+                <View>
+                  <Text style={[typography.titleMd, typography.tabular, styles.title]}>
+                    {formatRupees(order.totalAmount)}
+                  </Text>
+                  <Text style={[typography.bodySm, styles.subtitle]}>
+                    {order.placedAtText} • {order.paymentLabel}
+                  </Text>
+                </View>
+                <ActionButton
+                  label="Reorder"
+                  variant="soft"
+                  compact
+                  onPress={() => {
+                    reorderLastOrder();
+                    router.push('/(customer)/cart');
+                  }}
+                />
+              </View>
+            </View>
+          ))
+        )}
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: palette.background,
+  },
+  header: {
+    backgroundColor: palette.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: palette.outlineVariant,
+    paddingHorizontal: spacing.pageMargin,
+    paddingBottom: spacing.gutterMd,
+  },
+  title: {
+    color: palette.onSurface,
+  },
+  subtitle: {
+    color: palette.onSurfaceVariant,
+  },
+  primaryText: {
+    color: palette.primary,
+  },
+  scroll: {
+    flex: 1,
+  },
+  scrollContent: {
+    padding: spacing.pageMargin,
+    gap: spacing.gutterMd,
+    paddingBottom: spacing.gutterXl,
+  },
+  card: {
+    backgroundColor: palette.surface,
+    borderRadius: radii.lg,
+    padding: spacing.gutterMd,
+    gap: spacing.gutterSm,
+    ...cardElevation,
+  },
+  topRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.gutterSm,
+  },
+  codeGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.gutterXs,
+  },
+  bottomRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: spacing.gutterSm,
+    borderTopWidth: 1,
+    borderTopColor: palette.outlineVariant,
+  },
+});

@@ -1,0 +1,323 @@
+import type { StitchImageKey } from '@/constants/stitchImages';
+
+export type UserRole =
+  | 'customer'
+  | 'vendor'
+  | 'delivery'
+  | 'super-admin'
+  | 'building-admin';
+
+export interface UserSession {
+  id: string;
+  role: UserRole;
+  fullName: string;
+  phone: string;
+  buildingName: string;
+  flatLabel: string;
+  addressLine: string;
+  token: string;
+}
+
+export interface ProductCategory {
+  id: string;
+  label: string;
+  icon: string;
+}
+
+export interface ShopSummary {
+  id: string;
+  name: string;
+  distanceKm: number;
+  rating: number;
+  deliveryEtaMins: number;
+  activeGroupDealsCount: number;
+  subtitle: string;
+  icon?: string;
+  imageKey?: StitchImageKey;
+}
+
+export interface GroupDiscountTier {
+  id: string;
+  rangeLabel: string;
+  minQuantity: number;
+  maxQuantity?: number;
+  pricePerUnit: number;
+}
+
+export interface ProductOfferByShop {
+  shopId: string;
+  shopName: string;
+  distanceKm: number;
+  hasActiveGroupDeal: boolean;
+  joinedQuantityText?: string;
+  unitPrice: number;
+}
+
+export interface ProductPackOption {
+  id: string;
+  label: string;
+  weightText: string;
+  regularPrice: number;
+}
+
+export interface ProductItem {
+  id: string;
+  name: string;
+  brand: string;
+  categoryId: string;
+  categoryLabel: string;
+  description: string;
+  packSummary: string;
+  shopId: string;
+  shopName: string;
+  price: number;
+  mrp: number;
+  discountPercent: number;
+  unitLabel: string;
+  stockCount: number;
+  stockUnit: string;
+  imageKey: StitchImageKey;
+  packOptions: ProductPackOption[];
+  discountTiers: GroupDiscountTier[];
+  nearbyOffers: ProductOfferByShop[];
+  linkedDealId?: string;
+}
+
+export interface GroupParticipant {
+  id: string;
+  name: string;
+  initials: string;
+  flatLabel: string;
+  joinedAgoText: string;
+  quantity: number;
+  unit: string;
+  isCreator?: boolean;
+  isCurrentUser?: boolean;
+}
+
+export interface GroupDeal {
+  id: string;
+  campaignCode: string;
+  title: string;
+  productId: string;
+  productTitle: string;
+  shopId: string;
+  shopName: string;
+  distanceKm: number;
+  shopRating: number;
+  imageKey: StitchImageKey;
+  unitLabel: string;
+  currentQuantity: number;
+  targetQuantity: number;
+  participantsCount: number;
+  timeRemainingText: string;
+  currentPrice: number;
+  regularPrice: number;
+  nextTierPrice: number;
+  nextTierThresholdText: string;
+  creatorName: string;
+  creatorInitials: string;
+  creatorBuilding: string;
+  tiers: GroupDiscountTier[];
+  participants: GroupParticipant[];
+  isNearby: boolean;
+  joinedByCurrentUser: boolean;
+  userCommittedQuantity: number;
+  createdByCurrentUser: boolean;
+}
+
+export interface CartItem {
+  id: string;
+  productId: string;
+  shopId: string;
+  name: string;
+  unitDetail: string;
+  unitPrice: number;
+  regularUnitPrice?: number;
+  quantity: number;
+  isGroupDeal: boolean;
+  imageKey?: StitchImageKey;
+  fallbackIcon?: string;
+}
+
+export interface CartShopGroup {
+  shopId: string;
+  shopName: string;
+  distanceKm: number;
+  packageLabel: string;
+  items: CartItem[];
+}
+
+export interface CustomerOrderRecord {
+  id: string;
+  orderNumber: string;
+  shopSummary: string;
+  itemsSummary: string;
+  totalAmount: number;
+  savingsAmount: number;
+  status: 'Confirmed' | 'Preparing' | 'Out for Delivery' | 'Delivered';
+  placedAtText: string;
+  paymentLabel: string;
+  isGroupOrder: boolean;
+}
+
+export type VendorOrderStatus = 'new' | 'preparing' | 'ready' | 'done';
+
+export interface VendorOrder {
+  id: string;
+  orderNumber: string;
+  customerName: string;
+  placedTime: string;
+  summaryText: string;
+  itemsLine: string;
+  addressLine: string;
+  amount: number;
+  paymentStatus: string;
+  status: VendorOrderStatus;
+  isGroupDeal: boolean;
+}
+
+export interface VendorInventoryItem {
+  id: string;
+  name: string;
+  category: string;
+  packSize: string;
+  stockCount: number;
+  stockUnit: string;
+  price: number;
+  isLowStock: boolean;
+  isActive: boolean;
+  imageKey: StitchImageKey;
+}
+
+export interface VendorTransaction {
+  id: string;
+  title: string;
+  subtitle: string;
+  amount: number;
+}
+
+export type DeliveryRequestStatus = 'new' | 'active' | 'completed';
+
+export interface DeliveryPackageItem {
+  id: string;
+  code: string;
+  description: string;
+  verified: boolean;
+}
+
+export interface DeliveryAssignment {
+  id: string;
+  orderNumber: string;
+  tagLabel: string;
+  packageSummary: string;
+  estMinutes: number;
+  payoutAmount: number;
+  totalDistanceKm: number;
+  pickupShopName: string;
+  pickupAddressLine: string;
+  pickupDistanceText: string;
+  dropTitle: string;
+  dropAddressLine: string;
+  dropCustomerName: string;
+  dropCustomerPhone: string;
+  dropNote: string;
+  paymentLabel: string;
+  status: DeliveryRequestStatus;
+  packages: DeliveryPackageItem[];
+}
+
+export interface DeliveryPayoutEntry {
+  id: string;
+  title: string;
+  subtitle: string;
+  amount: number;
+}
+
+export type CustomerAccountStatus = 'active' | 'blocked';
+
+export interface PlatformCustomer {
+  id: string;
+  initials: string;
+  fullName: string;
+  maskedPhone: string;
+  joinedMonth: string;
+  ordersCount: number;
+  totalSpentText: string;
+  zone: string;
+  status: CustomerAccountStatus;
+  isNewToday?: boolean;
+}
+
+export interface VendorVerificationDoc {
+  id: string;
+  title: string;
+  referenceNumber: string;
+  icon: string;
+}
+
+export interface PendingVendorApplication {
+  id: string;
+  applicationCode: string;
+  shopName: string;
+  ownerName: string;
+  submittedDate: string;
+  address: string;
+  maskedPhone: string;
+  categories: string;
+  imageKey: StitchImageKey;
+  status: 'pending' | 'approved' | 'rejected' | 'docs-requested';
+  documents: VendorVerificationDoc[];
+}
+
+export interface PlatformOrderRecord {
+  id: string;
+  orderNumber: string;
+  customerName: string;
+  shopSummary: string;
+  amount: number;
+  paymentLabel: string;
+  status: 'Pending' | 'Preparing' | 'Out for Delivery' | 'Delivered' | 'Cancelled';
+  metaLine: string;
+}
+
+export interface BuildingFlat {
+  id: string;
+  flatNumber: string;
+  residentName: string;
+  occupancyText: string;
+  status: 'Verified' | 'Vacant' | 'Pending';
+}
+
+export interface BuildingFloor {
+  id: string;
+  name: string;
+  flats: BuildingFlat[];
+}
+
+export interface ResidentRequest {
+  id: string;
+  initials: string;
+  fullName: string;
+  flatInfo: string;
+  maskedPhone: string;
+  documentNote: string;
+  status: 'pending' | 'verified' | 'rejected';
+}
+
+export interface CoordinationWindow {
+  id: string;
+  title: string;
+  bookedCount: number;
+  capacityCount: number;
+  status: 'Active' | 'Open';
+}
+
+export interface BuildingAnnouncement {
+  id: string;
+  category: 'Delivery Schedule' | 'Maintenance' | 'Apna बाजार Update';
+  timestampLabel: string;
+  title: string;
+  body: string;
+  recipientCount: number;
+}

@@ -1,0 +1,311 @@
+import { useRouter } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ActionButton } from '@/components/ActionButton';
+import { BarChartCard } from '@/components/BarChartCard';
+import { BrandLockup } from '@/components/BrandLockup';
+import { MetricCard } from '@/components/MetricCard';
+import { IconCircleButton } from '@/components/ScreenHeader';
+import { StatusBadge } from '@/components/StatusBadge';
+import { useSuperAdminStore } from '@/store/superAdminStore';
+import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
+import { typography } from '@/theme/typography';
+
+export function SuperAdminHomeScreen() {
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const vendorApplications = useSuperAdminStore((state) => state.vendorApplications);
+  const gmvBars = useSuperAdminStore((state) => state.gmvBars);
+
+  const pendingApp = vendorApplications[0];
+
+  return (
+    <View style={styles.screen}>
+      <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) }]}>
+        <View style={styles.headerLeft}>
+          <View style={styles.avatar}>
+            <Text style={[typography.labelMd, styles.onPrimaryText]}>SA</Text>
+          </View>
+          <View>
+            <Text style={[typography.bodySm, styles.subtitle]}>Good Morning, Admin</Text>
+            <BrandLockup />
+          </View>
+        </View>
+        <View style={styles.headerRight}>
+          <StatusBadge label="Live" tone="soft" pill />
+          <IconCircleButton
+            icon="notifications"
+            onPress={() => router.push('/(super-admin)/more')}
+            accessibilityLabel="Notifications"
+            filledSurface
+            showDot
+          />
+        </View>
+      </View>
+
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* 6 Platform KPI Cards (2x3 Grid) */}
+        <View style={styles.grid}>
+          <View style={styles.gridRow}>
+            <MetricCard
+              label="TODAY'S REVENUE"
+              value="₹4,82,400"
+              valueColor={palette.primary}
+              subtitle="+16%"
+              subtitleColor={palette.primary}
+              onPress={() => router.push('/(super-admin)/analytics')}
+            />
+            <MetricCard
+              label="TOTAL ORDERS"
+              value="1,428"
+              subtitle="Today"
+              onPress={() => router.push('/(super-admin)/orders')}
+            />
+          </View>
+          <View style={styles.gridRow}>
+            <MetricCard
+              label="CUSTOMERS"
+              value="24,810"
+              subtitle="+142"
+              subtitleColor={palette.primary}
+              onPress={() => router.push('/(super-admin)/customers')}
+            />
+            <MetricCard
+              label="VENDORS"
+              value="312"
+              trailingSlot={<StatusBadge label="5 Pending" tone="accent" pill />}
+              onPress={() => router.push('/(super-admin)/vendor-verification')}
+            />
+          </View>
+          <View style={styles.gridRow}>
+            <MetricCard
+              label="DELIVERY PARTNERS"
+              value="186"
+              subtitle="112 Online"
+              subtitleColor={palette.primary}
+            />
+            <MetricCard
+              label="ACTIVE GROUP DEALS"
+              value="48"
+              valueColor={palette.primary}
+              subtitle="920 buyers"
+            />
+          </View>
+        </View>
+
+        {/* Daily Platform GMV Chart */}
+        <BarChartCard
+          title="Daily Platform GMV"
+          subtitle="Individual vs. Group Deal volume"
+          rightSlot={
+            <Pressable onPress={() => router.push('/(super-admin)/analytics')}>
+              <Text style={[typography.labelMd, styles.primaryText]}>Reports →</Text>
+            </Pressable>
+          }
+          bars={gmvBars.map((bar) => ({
+            label: bar.label,
+            heightPercent: bar.heightPercent,
+            color: bar.color,
+          }))}
+        />
+
+        {/* Pending Vendor Approvals */}
+        {pendingApp ? (
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Text style={[typography.titleMd, styles.title]}>
+                Pending Vendor Approvals
+              </Text>
+              <Pressable onPress={() => router.push('/(super-admin)/vendor-verification')}>
+                <Text style={[typography.labelMd, styles.primaryText]}>Review (5)</Text>
+              </Pressable>
+            </View>
+
+            <View style={styles.approvalCard}>
+              <View style={styles.approvalInfo}>
+                <View style={styles.approvalTitleRow}>
+                  <Text style={[typography.titleMd, styles.title]} numberOfLines={1}>
+                    {pendingApp.shopName}
+                  </Text>
+                  <StatusBadge
+                    label={
+                      pendingApp.status === 'approved'
+                        ? 'Approved'
+                        : pendingApp.status === 'rejected'
+                          ? 'Rejected'
+                          : 'KYC Ready'
+                    }
+                    tone={pendingApp.status === 'approved' ? 'primary' : 'accent'}
+                    pill
+                  />
+                </View>
+                <Text style={[typography.bodySm, styles.subtitle]}>
+                  {pendingApp.ownerName} • Koramangala 4th Block
+                </Text>
+              </View>
+              <ActionButton
+                label="Verify"
+                compact
+                onPress={() => router.push('/(super-admin)/vendor-verification')}
+              />
+            </View>
+          </View>
+        ) : null}
+
+        {/* Platform Activity */}
+        <View style={styles.card}>
+          <View style={styles.sectionHeader}>
+            <Text style={[typography.titleMd, styles.title]}>Platform Activity</Text>
+            <Pressable onPress={() => router.push('/(super-admin)/orders')}>
+              <Text style={[typography.labelMd, styles.primaryText]}>All Orders</Text>
+            </Pressable>
+          </View>
+
+          <View style={styles.activityRow}>
+            <View style={styles.activityText}>
+              <Text style={[typography.labelMd, styles.title]} numberOfLines={1}>
+                Order #AB-8492 • Sharma Grocery
+              </Text>
+              <Text style={[typography.bodySm, styles.subtitle]}>
+                Sahil Verma • Group Deal • Paid (UPI)
+              </Text>
+            </View>
+            <Text style={[typography.labelMd, typography.tabular, styles.primaryText]}>
+              ₹352
+            </Text>
+          </View>
+
+          <View style={[styles.activityRow, styles.activityDivider]}>
+            <View style={styles.activityText}>
+              <Text style={[typography.labelMd, styles.title]} numberOfLines={1}>
+                Ticket #TKT-204 • Missing item
+              </Text>
+              <Text style={[typography.bodySm, styles.subtitle]}>
+                High Priority • Order #AB-8441
+              </Text>
+            </View>
+            <StatusBadge label="Open" tone="error" pill />
+          </View>
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: palette.background,
+  },
+  header: {
+    backgroundColor: palette.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: palette.outlineVariant,
+    paddingHorizontal: spacing.pageMargin,
+    paddingBottom: spacing.gutterMd,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.gutterSm,
+  },
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.gutterSm,
+  },
+  avatar: {
+    width: 40,
+    height: 40,
+    borderRadius: radii.full,
+    backgroundColor: palette.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  onPrimaryText: {
+    color: palette.onPrimary,
+  },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.gutterSm,
+  },
+  scroll: {
+    flex: 1,
+  },
+  scrollContent: {
+    padding: spacing.pageMargin,
+    gap: spacing.gutterLg,
+    paddingBottom: spacing.gutterXl,
+  },
+  grid: {
+    gap: spacing.gutterMd,
+  },
+  gridRow: {
+    flexDirection: 'row',
+    gap: spacing.gutterMd,
+  },
+  section: {
+    gap: spacing.gutterSm,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  title: {
+    color: palette.onSurface,
+    flexShrink: 1,
+  },
+  subtitle: {
+    color: palette.onSurfaceVariant,
+  },
+  primaryText: {
+    color: palette.primary,
+  },
+  approvalCard: {
+    backgroundColor: palette.surface,
+    borderRadius: radii.lg,
+    padding: spacing.gutterMd,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.gutterMd,
+    ...cardElevation,
+  },
+  approvalInfo: {
+    flex: 1,
+    gap: 2,
+    minWidth: 0,
+  },
+  approvalTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.gutterSm,
+  },
+  card: {
+    backgroundColor: palette.surface,
+    borderRadius: radii.lg,
+    padding: spacing.gutterMd,
+    gap: spacing.gutterSm,
+    ...cardElevation,
+  },
+  activityRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 8,
+    gap: spacing.gutterSm,
+  },
+  activityDivider: {
+    borderTopWidth: 1,
+    borderTopColor: palette.outlineVariant,
+  },
+  activityText: {
+    flex: 1,
+    minWidth: 0,
+  },
+});

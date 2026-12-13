@@ -1,0 +1,276 @@
+import { useMemo, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ActionButton } from '@/components/ActionButton';
+import { BottomSheetModal } from '@/components/BottomSheetModal';
+import { EmptyState } from '@/components/EmptyState';
+import { FilterChipRow } from '@/components/FilterChipRow';
+import { SearchField } from '@/components/SearchField';
+import { StatusBadge } from '@/components/StatusBadge';
+import { useSuperAdminStore } from '@/store/superAdminStore';
+import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
+import { typography } from '@/theme/typography';
+import type { PlatformCustomer } from '@/types/domain';
+
+const FILTER_CHIPS = [
+  { id: 'all', label: 'All' },
+  { id: 'active', label: 'Active' },
+  { id: 'blocked', label: 'Blocked (120)' },
+  { id: 'new', label: 'New' },
+];
+
+export function SuperAdminCustomersScreen() {
+  const insets = useSafeAreaInsets();
+  const customers = useSuperAdminStore((state) => state.customers);
+  const toggleCustomerAccount = useSuperAdminStore((state) => state.toggleCustomerAccount);
+
+  const [query, setQuery] = useState('');
+  const [selectedFilter, setSelectedFilter] = useState('all');
+  const [inspectingCustomer, setInspectingCustomer] = useState<PlatformCustomer | null>(null);
+
+  const filteredCustomers = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return customers.filter((customer) => {
+      const matchesFilter =
+        selectedFilter === 'all' ||
+        (selectedFilter === 'new'
+          ? Boolean(customer.isNewToday)
+          : customer.status === selectedFilter);
+      const matchesQuery =
+        q.length === 0 ||
+        customer.fullName.toLowerCase().includes(q) ||
+        customer.zone.toLowerCase().includes(q) ||
+        customer.maskedPhone.toLowerCase().includes(q);
+      return matchesFilter && matchesQuery;
+    });
+  }, [customers, query, selectedFilter]);
+
+  return (
+    <View style={styles.screen}>
+      <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) }]}>
+        <View style={styles.headerTop}>
+          <View>
+            <Text style={[typography.titleLg, styles.title]}>Customers</Text>
+            <Text style={[typography.bodySm, typography.tabular, styles.subtitle]}>
+              24,810 total • 142 new today
+            </Text>
+          </View>
+          <StatusBadge label="24,690 Active" tone="soft" pill />
+        </View>
+
+        <SearchField
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Search customer name or phone..."
+        />
+
+        <FilterChipRow
+          options={FILTER_CHIPS}
+          selectedId={selectedFilter}
+          onSelect={setSelectedFilter}
+        />
+      </View>
+
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {filteredCustomers.length === 0 ? (
+          <EmptyState
+            icon="group"
+            title="No matching customers"
+            description="Adjust your search query or status filter."
+          />
+        ) : (
+          filteredCustomers.map((customer) => {
+            const isBlocked = customer.status === 'blocked';
+            return (
+              <View key={customer.id} style={styles.card}>
+                <View style={styles.topRow}>
+                  <View style={styles.personLeft}>
+                    <View
+                      style={[
+                        styles.avatar,
+                        {
+                          backgroundColor: isBlocked
+                            ? palette.errorContainer
+                            : palette.primaryContainer,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          typography.titleMd,
+                          {
+                            color: isBlocked
+                              ? palette.onErrorContainer
+                              : palette.onPrimaryContainer,
+                          },
+                        ]}
+                      >
+                        {customer.initials}
+                      </Text>
+                    </View>
+                    <View style={styles.personMeta}>
+                      <Text style={[typography.titleMd, styles.title]} numberOfLines={1}>
+                        {customer.fullName}
+                      </Text>
+                      <Text style={[typography.bodySm, typography.tabular, styles.subtitle]}>
+                        {customer.maskedPhone}
+                      </Text>
+                    </View>
+                  </View>
+                  <StatusBadge
+                    label={isBlocked ? 'Blocked' : 'Active'}
+                    tone={isBlocked ? 'error' : 'primary'}
+                    pill
+                  />
+                </View>
+
+                <View style={styles.statsBar}>
+                  <Text style={[typography.bodySm, typography.tabular, styles.subtitle]}>
+                    {customer.totalSpentText}
+                  </Text>
+                  <Text
+                    style={[
+                      typography.labelSm,
+                      { color: isBlocked ? palette.onSurfaceVariant : palette.primary },
+                    ]}
+                  >
+                    {customer.zone}
+                  </Text>
+                </View>
+
+                <View style={styles.actionsRow}>
+                  <ActionButton
+                    label="View Profile"
+                    variant="neutral"
+                    compact
+                    onPress={() => setInspectingCustomer(customer)}
+                    style={styles.flexBtn}
+                  />
+                  <ActionButton
+                    label={isBlocked ? 'Reactivate' : 'Suspend Account'}
+                    variant={isBlocked ? 'primary' : 'destructive'}
+                    compact
+                    onPress={() => toggleCustomerAccount(customer.id)}
+                    style={styles.flexBtn}
+                  />
+                </View>
+              </View>
+            );
+          })
+        )}
+      </ScrollView>
+
+      <BottomSheetModal
+        visible={Boolean(inspectingCustomer)}
+        title={inspectingCustomer?.fullName ?? 'Customer Profile'}
+        subtitle={inspectingCustomer?.zone}
+        onClose={() => setInspectingCustomer(null)}
+      >
+        {inspectingCustomer ? (
+          <View style={styles.modalInfo}>
+            <Text style={[typography.bodyMd, styles.title]}>
+              Phone: {inspectingCustomer.maskedPhone}
+            </Text>
+            <Text style={[typography.bodyMd, styles.subtitle]}>
+              History: {inspectingCustomer.totalSpentText}
+            </Text>
+            <StatusBadge
+              label={inspectingCustomer.status === 'active' ? 'Account Active' : 'Suspended'}
+              tone={inspectingCustomer.status === 'active' ? 'primary' : 'error'}
+              pill
+            />
+          </View>
+        ) : null}
+      </BottomSheetModal>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: palette.background,
+  },
+  header: {
+    backgroundColor: palette.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: palette.outlineVariant,
+    paddingHorizontal: spacing.pageMargin,
+    paddingBottom: spacing.gutterMd,
+    gap: spacing.gutterSm,
+  },
+  headerTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.gutterSm,
+  },
+  title: {
+    color: palette.onSurface,
+  },
+  subtitle: {
+    color: palette.onSurfaceVariant,
+  },
+  scroll: {
+    flex: 1,
+  },
+  scrollContent: {
+    padding: spacing.pageMargin,
+    gap: spacing.gutterMd,
+    paddingBottom: spacing.gutterXl,
+  },
+  card: {
+    backgroundColor: palette.surface,
+    borderRadius: radii.lg,
+    padding: spacing.gutterMd,
+    gap: spacing.gutterMd,
+    ...cardElevation,
+  },
+  topRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: spacing.gutterSm,
+  },
+  personLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.gutterMd,
+    flex: 1,
+    minWidth: 0,
+  },
+  avatar: {
+    width: 44,
+    height: 44,
+    borderRadius: radii.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  personMeta: {
+    flex: 1,
+    minWidth: 0,
+  },
+  statsBar: {
+    backgroundColor: palette.surfaceContainerLow,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.gutterSm,
+    paddingVertical: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  actionsRow: {
+    flexDirection: 'row',
+    gap: spacing.gutterSm,
+  },
+  flexBtn: {
+    flex: 1,
+  },
+  modalInfo: {
+    gap: spacing.gutterSm,
+  },
+});

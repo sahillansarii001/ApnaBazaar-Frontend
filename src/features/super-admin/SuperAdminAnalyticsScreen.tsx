@@ -1,0 +1,171 @@
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { MetricCard } from '@/components/MetricCard';
+import { StatusBadge } from '@/components/StatusBadge';
+import { useSuperAdminStore } from '@/store/superAdminStore';
+import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
+import { typography } from '@/theme/typography';
+
+export function SuperAdminAnalyticsScreen() {
+  const insets = useSafeAreaInsets();
+  const topShops = useSuperAdminStore((state) => state.topShops);
+
+  return (
+    <View style={styles.screen}>
+      <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) }]}>
+        <View>
+          <Text style={[typography.titleLg, styles.title]}>Analytics &amp; Reports</Text>
+          <Text style={[typography.bodySm, styles.subtitle]}>
+            Dec 2026 • Platform Overview
+          </Text>
+        </View>
+        <StatusBadge label="Monthly" tone="soft" pill />
+      </View>
+
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Revenue Hero Card */}
+        <View style={styles.heroCard}>
+          <Text style={[typography.labelMd, styles.heroLabel]}>Monthly Platform GMV</Text>
+          <View style={styles.heroValueRow}>
+            <Text style={[typography.displayLgMobile, typography.tabular, styles.heroValue]}>
+              ₹1.42 Cr
+            </Text>
+            <StatusBadge label="+22.4% MoM" tone="primary" pill />
+          </View>
+          <Text style={[typography.bodySm, typography.tabular, styles.heroLabel]}>
+            Platform Commission (4%): ₹5,68,000
+          </Text>
+        </View>
+
+        {/* Growth Metrics Grid */}
+        <View style={styles.grid}>
+          <View style={styles.gridRow}>
+            <MetricCard
+              label="GROUP BUY SHARE"
+              value="38.5%"
+              valueColor={palette.primary}
+            />
+            <MetricCard label="AVG DELIVERY TIME" value="19 mins" />
+          </View>
+          <View style={styles.gridRow}>
+            <MetricCard
+              label="CUSTOMER GROWTH"
+              value="+18.2%"
+              valueColor={palette.primary}
+            />
+            <MetricCard label="REFUND RATE" value="1.2%" />
+          </View>
+        </View>
+
+        {/* Top Performing Shops */}
+        <View style={styles.card}>
+          <Text style={[typography.titleMd, styles.title]}>Top-Performing Shops</Text>
+          {topShops.map((shop, idx) => (
+            <View
+              key={shop.id}
+              style={[styles.shopRow, idx > 0 && styles.shopDivider]}
+            >
+              <View style={styles.shopMeta}>
+                <Text style={[typography.labelMd, styles.title]} numberOfLines={1}>
+                  {shop.rankTitle}
+                </Text>
+                <Text style={[typography.bodySm, typography.tabular, styles.subtitle]}>
+                  {shop.meta}
+                </Text>
+              </View>
+              <Text style={[typography.labelMd, typography.tabular, styles.primaryText]}>
+                {shop.revenueText}
+              </Text>
+            </View>
+          ))}
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: palette.background,
+  },
+  header: {
+    backgroundColor: palette.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: palette.outlineVariant,
+    paddingHorizontal: spacing.pageMargin,
+    paddingBottom: spacing.gutterMd,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.gutterSm,
+  },
+  title: {
+    color: palette.onSurface,
+  },
+  subtitle: {
+    color: palette.onSurfaceVariant,
+  },
+  primaryText: {
+    color: palette.primary,
+  },
+  scroll: {
+    flex: 1,
+  },
+  scrollContent: {
+    padding: spacing.pageMargin,
+    gap: spacing.gutterLg,
+    paddingBottom: spacing.gutterXl,
+  },
+  heroCard: {
+    backgroundColor: palette.primary,
+    borderRadius: radii.xl,
+    padding: spacing.gutterLg,
+    gap: spacing.gutterSm,
+  },
+  heroLabel: {
+    color: palette.primaryContainer,
+  },
+  heroValueRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: spacing.gutterSm,
+  },
+  heroValue: {
+    color: palette.onPrimary,
+  },
+  grid: {
+    gap: spacing.gutterMd,
+  },
+  gridRow: {
+    flexDirection: 'row',
+    gap: spacing.gutterMd,
+  },
+  card: {
+    backgroundColor: palette.surface,
+    borderRadius: radii.lg,
+    padding: spacing.gutterMd,
+    gap: spacing.gutterMd,
+    ...cardElevation,
+  },
+  shopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 10,
+    gap: spacing.gutterSm,
+  },
+  shopDivider: {
+    borderTopWidth: 1,
+    borderTopColor: palette.outlineVariant,
+  },
+  shopMeta: {
+    flex: 1,
+    minWidth: 0,
+  },
+});
