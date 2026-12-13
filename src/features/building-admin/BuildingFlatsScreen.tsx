@@ -1,10 +1,10 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { ActionButton } from '@/components/ActionButton';
-import { BottomSheetModal } from '@/components/BottomSheetModal';
-import { ContextualHeader } from '@/components/ScreenHeader';
-import { StatusBadge } from '@/components/StatusBadge';
+import { ActionButton } from '@/components/buttons/ActionButton';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
+import { ContextualHeader } from '@/components/navigation/ContextualHeader';
 import { useBuildingAdminStore } from '@/store/buildingAdminStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';

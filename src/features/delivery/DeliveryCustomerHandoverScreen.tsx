@@ -1,25 +1,25 @@
 import { useRouter } from 'expo-router';
 import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ActionButton } from '@/components/ActionButton';
-import { AppIcon } from '@/components/AppIcon';
-import { ContextualHeader } from '@/components/ScreenHeader';
-import { StatusBadge } from '@/components/StatusBadge';
+import { ActionButton } from '@/components/buttons/ActionButton';
+import { AppIcon } from '@/components/common/AppIcon';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { ContextualHeader } from '@/components/navigation/ContextualHeader';
+import { StickyFooterBar } from '@/components/navigation/StickyFooterBar';
 import { useDeliveryStore } from '@/store/deliveryStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 import { formatRupees } from '@/utils/formatters';
 
 export function DeliveryCustomerHandoverScreen() {
-  const insets = useSafeAreaInsets();
   const router = useRouter();
   const assignments = useDeliveryStore((state) => state.assignments);
   const completeActiveDelivery = useDeliveryStore((state) => state.completeActiveDelivery);
 
-  const activeJob = assignments.find((job) => job.status === 'active') ?? assignments[0];
+  const activeAssignment =
+    assignments.find((assignment) => assignment.status === 'active') ?? assignments[0];
 
-  const handleComplete = () => {
-    completeActiveDelivery(activeJob.id);
+  const handleCompleteDelivery = () => {
+    completeActiveDelivery(activeAssignment.id);
     router.replace('/(delivery)');
   };
 
@@ -27,10 +27,10 @@ export function DeliveryCustomerHandoverScreen() {
     <View style={styles.screen}>
       <ContextualHeader
         title="Customer Delivery"
-        subtitle={`${activeJob.orderNumber} • ${activeJob.packages.length} Packages`}
+        subtitle={`${activeAssignment.orderNumber} • ${activeAssignment.packages.length} Packages`}
         monoSubtitle
         onBack={() => router.back()}
-        rightSlot={<StatusBadge label={activeJob.paymentLabel} tone="primary" pill />}
+        rightSlot={<StatusBadge label={activeAssignment.paymentLabel} tone="primary" pill />}
       />
 
       <ScrollView
@@ -38,16 +38,15 @@ export function DeliveryCustomerHandoverScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Customer Address & Contact Card */}
         <View style={styles.card}>
           <View style={styles.customerTopRow}>
             <View>
               <Text style={[typography.labelSm, styles.primaryText]}>DELIVER TO</Text>
               <Text style={[typography.titleLg, styles.onSurfaceText]}>
-                {activeJob.dropCustomerName}
+                {activeAssignment.dropCustomerName}
               </Text>
               <Text style={[typography.bodySm, typography.tabular, styles.mutedText]}>
-                {activeJob.dropCustomerPhone}
+                {activeAssignment.dropCustomerPhone}
               </Text>
             </View>
             <StatusBadge label="2.0 km" tone="neutral" pill />
@@ -55,16 +54,18 @@ export function DeliveryCustomerHandoverScreen() {
 
           <View style={styles.addressBox}>
             <Text style={[typography.labelMd, styles.onSurfaceText]}>
-              {activeJob.dropTitle}
+              {activeAssignment.dropTitle}
             </Text>
             <Text style={[typography.bodySm, styles.mutedText]}>
-              {activeJob.dropAddressLine}
+              {activeAssignment.dropAddressLine}
             </Text>
           </View>
 
           <View style={styles.noteBox}>
             <AppIcon name="chat" size={18} color={palette.onAccentContainer} />
-            <Text style={[typography.bodySm, styles.noteText]}>{activeJob.dropNote}</Text>
+            <Text style={[typography.bodySm, styles.noteText]}>
+              {activeAssignment.dropNote}
+            </Text>
           </View>
 
           <View style={styles.quickActions}>
@@ -73,7 +74,9 @@ export function DeliveryCustomerHandoverScreen() {
               icon="call"
               variant="soft"
               compact
-              onPress={() => Linking.openURL(`tel:${activeJob.dropCustomerPhone}`).catch(() => {})}
+              onPress={() =>
+                Linking.openURL(`tel:${activeAssignment.dropCustomerPhone}`).catch(() => {})
+              }
               style={styles.flexBtn}
             />
             <ActionButton
@@ -95,7 +98,6 @@ export function DeliveryCustomerHandoverScreen() {
           </View>
         </View>
 
-        {/* Handover QR Verification Result */}
         <View style={styles.verifiedCard}>
           <View style={styles.verifiedHeader}>
             <View style={styles.verifiedLeft}>
@@ -113,36 +115,30 @@ export function DeliveryCustomerHandoverScreen() {
             <View style={styles.summaryCol}>
               <Text style={[typography.labelSm, styles.mutedText]}>ORDER ID</Text>
               <Text style={[typography.monoMd, styles.onSurfaceText]}>
-                {activeJob.orderNumber}
+                {activeAssignment.orderNumber}
               </Text>
             </View>
             <View style={styles.summaryCol}>
               <Text style={[typography.labelSm, styles.mutedText]}>PACKAGES SCANNED</Text>
               <Text style={[typography.labelMd, typography.tabular, styles.primaryText]}>
-                {activeJob.packages.length} / {activeJob.packages.length} Verified
+                {activeAssignment.packages.length} / {activeAssignment.packages.length} Verified
               </Text>
             </View>
           </View>
 
           <Text style={[typography.bodySm, styles.mutedText]}>
-            Both packages from {activeJob.pickupShopName} have been verified at handover. You can now complete this delivery.
+            Both packages from {activeAssignment.pickupShopName} have been verified at handover. You can now complete this delivery.
           </Text>
         </View>
       </ScrollView>
 
-      {/* Sticky Bottom Action Bar */}
-      <View
-        style={[
-          styles.stickyFooter,
-          { paddingBottom: Math.max(insets.bottom, spacing.gutterMd) },
-        ]}
-      >
+      <StickyFooterBar style={styles.stickyFooterOverride}>
         <ActionButton
-          label={`Mark as Delivered • Earn ${formatRupees(activeJob.payoutAmount)}`}
+          label={`Mark as Delivered • Earn ${formatRupees(activeAssignment.payoutAmount)}`}
           icon="check_circle"
-          onPress={handleComplete}
+          onPress={handleCompleteDelivery}
         />
-      </View>
+      </StickyFooterBar>
     </View>
   );
 }
@@ -240,11 +236,9 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 2,
   },
-  stickyFooter: {
-    backgroundColor: palette.surface,
-    borderTopWidth: 1,
-    borderTopColor: palette.outlineVariant,
-    paddingHorizontal: spacing.pageMargin,
-    paddingTop: spacing.gutterMd,
+  stickyFooterOverride: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'stretch',
   },
 });

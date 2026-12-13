@@ -1,7 +1,7 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MetricCard } from '@/components/MetricCard';
-import { StatusBadge } from '@/components/StatusBadge';
+import { MetricCard } from '@/components/cards/MetricCard';
+import { StatusBadge } from '@/components/common/StatusBadge';
 import { useSuperAdminStore } from '@/store/superAdminStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
@@ -27,7 +27,6 @@ export function SuperAdminAnalyticsScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Revenue Hero Card */}
         <View style={styles.heroCard}>
           <Text style={[typography.labelMd, styles.heroLabel]}>Monthly Platform GMV</Text>
           <View style={styles.heroValueRow}>
@@ -41,7 +40,6 @@ export function SuperAdminAnalyticsScreen() {
           </Text>
         </View>
 
-        {/* Growth Metrics Grid */}
         <View style={styles.grid}>
           <View style={styles.gridRow}>
             <MetricCard
@@ -61,24 +59,23 @@ export function SuperAdminAnalyticsScreen() {
           </View>
         </View>
 
-        {/* Top Performing Shops */}
         <View style={styles.card}>
           <Text style={[typography.titleMd, styles.title]}>Top-Performing Shops</Text>
-          {topShops.map((shop, idx) => (
+          {topShops.map((shopRanking, shopIndex) => (
             <View
-              key={shop.id}
-              style={[styles.shopRow, idx > 0 && styles.shopDivider]}
+              key={shopRanking.id}
+              style={[styles.shopRow, shopIndex > 0 && styles.shopDivider]}
             >
               <View style={styles.shopMeta}>
                 <Text style={[typography.labelMd, styles.title]} numberOfLines={1}>
-                  {shop.rankTitle}
+                  {shopRanking.rankTitle}
                 </Text>
                 <Text style={[typography.bodySm, typography.tabular, styles.subtitle]}>
-                  {shop.meta}
+                  {shopRanking.meta}
                 </Text>
               </View>
               <Text style={[typography.labelMd, typography.tabular, styles.primaryText]}>
-                {shop.revenueText}
+                {shopRanking.revenueText}
               </Text>
             </View>
           ))}

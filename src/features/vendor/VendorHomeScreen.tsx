@@ -2,23 +2,22 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ActionButton } from '@/components/ActionButton';
-import { AppIcon } from '@/components/AppIcon';
-import { BarChartCard } from '@/components/BarChartCard';
-import { BottomSheetModal } from '@/components/BottomSheetModal';
-import { MetricCard } from '@/components/MetricCard';
-import { ProgressBar } from '@/components/ProgressBar';
-import { IconCircleButton } from '@/components/ScreenHeader';
-import { StatusBadge } from '@/components/StatusBadge';
+import { BarChartCard } from '@/components/cards/BarChartCard';
+import { MetricCard } from '@/components/cards/MetricCard';
+import { ProgressBar } from '@/components/common/ProgressBar';
+import { SectionHeader } from '@/components/common/SectionHeader';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
 import { stitchImages } from '@/constants/stitchImages';
+import { VendorDashboardHeader } from '@/features/vendor/components/VendorDashboardHeader';
+import { VendorLowStockAlertCard } from '@/features/vendor/components/VendorLowStockAlertCard';
+import { VendorPendingOrderCard } from '@/features/vendor/components/VendorPendingOrderCard';
 import { useVendorStore } from '@/store/vendorStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
-import { clampPercentage, formatRupees } from '@/utils/formatters';
+import { clampPercentage, formatRupees, formatUnitRate } from '@/utils/formatters';
 
 export function VendorHomeScreen() {
-  const insets = useSafeAreaInsets();
   const router = useRouter();
   const isShopOpen = useVendorStore((state) => state.isShopOpen);
   const todaySales = useVendorStore((state) => state.todaySales);
@@ -30,67 +29,30 @@ export function VendorHomeScreen() {
   const updateOrderStatus = useVendorStore((state) => state.updateOrderStatus);
   const rejectOrder = useVendorStore((state) => state.rejectOrder);
 
-  const [alertsOpen, setAlertsOpen] = useState(false);
+  const [isAlertsSheetOpen, setIsAlertsSheetOpen] = useState(false);
 
-  const newOrdersCount = orders.filter((item) => item.status === 'new').length;
-  const preparingCount = orders.filter((item) => item.status === 'preparing').length;
-  const pendingCount = orders.filter(
-    (item) => item.status === 'new' || item.status === 'preparing' || item.status === 'ready'
+  const newOrdersCount = orders.filter((order) => order.status === 'new').length;
+  const preparingCount = orders.filter((order) => order.status === 'preparing').length;
+  const pendingOrdersCount = orders.filter(
+    (order) => order.status === 'new' || order.status === 'preparing' || order.status === 'ready'
   ).length;
-  const lowStockCount = products.filter((item) => item.isLowStock).length;
-  const activeDeal = deals[0];
-  const recentNewOrder = orders.find((item) => item.status === 'new') ?? orders[0];
+  const lowStockCount = products.filter((inventoryItem) => inventoryItem.isLowStock).length;
+  const featuredDeal = deals[0];
+  const latestOrder = orders.find((order) => order.status === 'new') ?? orders[0];
 
   return (
-    <View style={styles.screen}>
-      {/* Mobile Vendor Header */}
-      <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) }]}>
-        <View style={styles.headerLeft}>
-          <Image
-            source={stitchImages.sharmaGrocery}
-            style={styles.avatar}
-            contentFit="cover"
-          />
-          <View style={styles.shopTitleBlock}>
-            <Text style={[typography.bodySm, styles.subtitle]}>Good Morning!</Text>
-            <Text style={[typography.titleMd, styles.title]} numberOfLines={1}>
-              Sharma Grocery
-            </Text>
-          </View>
-        </View>
-
-        <View style={styles.headerRight}>
-          <Pressable onPress={toggleShopOpen} style={styles.shopToggleBtn}>
-            <View
-              style={[
-                styles.statusDot,
-                { backgroundColor: isShopOpen ? palette.secondary : palette.error },
-              ]}
-            />
-            <Text
-              style={[
-                typography.labelSm,
-                { color: isShopOpen ? palette.primary : palette.error },
-              ]}
-            >
-              {isShopOpen ? 'Open' : 'Closed'}
-            </Text>
-          </Pressable>
-          <IconCircleButton
-            icon="notifications"
-            onPress={() => setAlertsOpen(true)}
-            accessibilityLabel="Notifications"
-            showDot
-          />
-        </View>
-      </View>
+    <View style={styles.screenContainer}>
+      <VendorDashboardHeader
+        isShopOpen={isShopOpen}
+        onToggleShopOpen={toggleShopOpen}
+        onOpenNotifications={() => setIsAlertsSheetOpen(true)}
+      />
 
       <ScrollView
-        style={styles.scroll}
+        style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* 2x2 Mobile KPI Grid */}
         <View style={styles.kpiGrid}>
           <View style={styles.kpiRow}>
             <MetricCard
@@ -110,7 +72,7 @@ export function VendorHomeScreen() {
           <View style={styles.kpiRow}>
             <MetricCard
               label="PENDING ORDERS"
-              value={String(pendingCount)}
+              value={String(pendingOrdersCount)}
               subtitle={`${preparingCount} preparing`}
               onPress={() => router.push('/(vendor)/orders')}
             />
@@ -124,14 +86,13 @@ export function VendorHomeScreen() {
           </View>
         </View>
 
-        {/* Today's Sales Compact Chart */}
         <BarChartCard
           title="Today's Sales Trend"
           subtitle="Individual vs. Group Orders"
-          bars={hourlySales.map((bar) => ({
-            label: bar.label,
-            heightPercent: bar.value,
-            color: bar.color,
+          bars={hourlySales.map((barPoint) => ({
+            label: barPoint.label,
+            heightPercent: barPoint.value,
+            color: barPoint.color,
           }))}
           rightSlot={
             <Pressable onPress={() => router.push('/(vendor)/earnings')}>
@@ -140,40 +101,39 @@ export function VendorHomeScreen() {
           }
         />
 
-        {/* Active Group Deal Progress */}
-        {activeDeal ? (
-          <View style={styles.section}>
-            <View style={styles.sectionHeader}>
-              <Text style={[typography.titleMd, styles.title]}>Active Group Deal</Text>
-              <Pressable onPress={() => router.push('/(vendor)/group-deals')}>
-                <Text style={[typography.labelMd, styles.primaryText]}>All deals</Text>
-              </Pressable>
-            </View>
-            <View style={styles.card}>
+        {featuredDeal ? (
+          <View style={styles.sectionBlock}>
+            <SectionHeader
+              title="Active Group Deal"
+              actionLabel="All deals"
+              onActionPress={() => router.push('/(vendor)/group-deals')}
+            />
+            <View style={styles.dealProgressCard}>
               <View style={styles.dealRow}>
                 <Image
-                  source={stitchImages[activeDeal.imageKey]}
-                  style={styles.dealThumb}
+                  source={stitchImages[featuredDeal.imageKey]}
+                  style={styles.dealThumbnail}
                   contentFit="cover"
                 />
-                <View style={styles.dealMeta}>
+                <View style={styles.dealMetadata}>
                   <View style={styles.dealMetaHeader}>
-                    <Text style={[typography.labelLg, styles.title]} numberOfLines={1}>
-                      {activeDeal.productTitle}
+                    <Text style={[typography.labelLg, styles.titleText]} numberOfLines={1}>
+                      {featuredDeal.productTitle}
                     </Text>
                     <StatusBadge label="03h 42m" tone="accent" />
                   </View>
-                  <Text style={[typography.bodySm, typography.tabular, styles.subtitle]}>
-                    {activeDeal.currentQuantity} {activeDeal.unitLabel} / {activeDeal.targetQuantity}{' '}
-                    {activeDeal.unitLabel} • {activeDeal.participantsCount} buyers • ₹
-                    {activeDeal.currentPrice}/{activeDeal.unitLabel}
+                  <Text style={[typography.bodySm, typography.tabular, styles.subtitleText]}>
+                    {featuredDeal.currentQuantity} {featuredDeal.unitLabel} /{' '}
+                    {featuredDeal.targetQuantity} {featuredDeal.unitLabel} •{' '}
+                    {featuredDeal.participantsCount} buyers •{' '}
+                    {formatUnitRate(featuredDeal.currentPrice, featuredDeal.unitLabel)}
                   </Text>
                 </View>
               </View>
               <ProgressBar
                 progressPercent={clampPercentage(
-                  activeDeal.currentQuantity,
-                  activeDeal.targetQuantity
+                  featuredDeal.currentQuantity,
+                  featuredDeal.targetQuantity
                 )}
                 height={8}
               />
@@ -181,91 +141,32 @@ export function VendorHomeScreen() {
           </View>
         ) : null}
 
-        {/* Recent Order Action Card */}
-        {recentNewOrder ? (
-          <View style={styles.section}>
-            <View style={styles.sectionHeader}>
-              <Text style={[typography.titleMd, styles.title]}>Recent Orders</Text>
-              <Pressable onPress={() => router.push('/(vendor)/orders')}>
-                <Text style={[typography.labelMd, styles.primaryText]}>View all</Text>
-              </Pressable>
-            </View>
-            <View style={styles.card}>
-              <View style={styles.orderHeader}>
-                <View>
-                  <Text style={[typography.monoMd, styles.primaryText]}>
-                    {recentNewOrder.orderNumber}
-                  </Text>
-                  <Text style={[typography.labelLg, styles.title]}>
-                    {recentNewOrder.customerName}
-                  </Text>
-                  <Text style={[typography.bodySm, typography.tabular, styles.subtitle]}>
-                    {recentNewOrder.summaryText} • {recentNewOrder.paymentStatus}
-                  </Text>
-                </View>
-                <View style={styles.orderPriceCol}>
-                  <Text style={[typography.titleMd, typography.tabular, styles.title]}>
-                    {formatRupees(recentNewOrder.amount)}
-                  </Text>
-                  <Text style={[typography.labelSm, styles.accentLabelText]}>
-                    {recentNewOrder.status === 'new' ? 'New Order' : recentNewOrder.status}
-                  </Text>
-                </View>
-              </View>
-
-              {recentNewOrder.status === 'new' ? (
-                <View style={styles.orderBtnsRow}>
-                  <ActionButton
-                    label="Reject"
-                    variant="destructive"
-                    compact
-                    onPress={() => rejectOrder(recentNewOrder.id)}
-                    style={styles.flexBtn}
-                  />
-                  <ActionButton
-                    label="Accept Order"
-                    variant="primary"
-                    compact
-                    onPress={() => updateOrderStatus(recentNewOrder.id, 'preparing')}
-                    style={styles.flexBtn}
-                  />
-                </View>
-              ) : null}
-            </View>
-          </View>
+        {latestOrder ? (
+          <VendorPendingOrderCard
+            order={latestOrder}
+            onViewAllOrders={() => router.push('/(vendor)/orders')}
+            onRejectOrder={rejectOrder}
+            onUpdateStatus={updateOrderStatus}
+          />
         ) : null}
 
-        {/* Low-Stock Alert */}
-        <Pressable
+        <VendorLowStockAlertCard
+          lowStockCount={lowStockCount}
           onPress={() => router.push('/(vendor)/products')}
-          style={styles.lowStockAlert}
-        >
-          <View style={styles.lowStockLeft}>
-            <AppIcon name="warning" size={22} color={palette.onAccentContainer} />
-            <View style={styles.lowStockTextWrap}>
-              <Text style={[typography.labelLg, styles.accentAlertTitle]}>
-                {lowStockCount + 3} Low-Stock Items
-              </Text>
-              <Text style={[typography.bodySm, styles.accentAlertSub]}>
-                Fortune Oil (6 left), Tata Salt (12 left)
-              </Text>
-            </View>
-          </View>
-          <Text style={[typography.labelMd, styles.updateLink]}>Update</Text>
-        </Pressable>
+        />
       </ScrollView>
 
       <BottomSheetModal
-        visible={alertsOpen}
+        visible={isAlertsSheetOpen}
         title="Shop Notifications"
         subtitle="Sharma Grocery • Live order alerts"
-        onClose={() => setAlertsOpen(false)}
+        onClose={() => setIsAlertsSheetOpen(false)}
       >
         <View style={styles.noticeBox}>
-          <Text style={[typography.labelMd, styles.title]}>
-            {newOrdersCount} new order(s) waiting for acceptance
+          <Text style={[typography.labelMd, styles.titleText]}>
+            {newOrdersCount} new {newOrdersCount === 1 ? 'order' : 'orders'} waiting for acceptance
           </Text>
-          <Text style={[typography.bodySm, styles.subtitle]}>
+          <Text style={[typography.bodySm, styles.subtitleText]}>
             Order #AB-8492 includes Group Deal Basmati Rice (5 kg).
           </Text>
         </View>
@@ -275,70 +176,11 @@ export function VendorHomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: {
+  screenContainer: {
     flex: 1,
     backgroundColor: palette.background,
   },
-  header: {
-    backgroundColor: palette.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: palette.outlineVariant,
-    paddingHorizontal: spacing.pageMargin,
-    paddingBottom: spacing.gutterMd,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.gutterSm,
-  },
-  headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.gutterSm,
-    flex: 1,
-    minWidth: 0,
-  },
-  avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: radii.full,
-    borderWidth: 1,
-    borderColor: palette.outlineVariant,
-  },
-  shopTitleBlock: {
-    flex: 1,
-    minWidth: 0,
-  },
-  title: {
-    color: palette.onSurface,
-  },
-  subtitle: {
-    color: palette.onSurfaceVariant,
-  },
-  primaryText: {
-    color: palette.primary,
-  },
-  headerRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.gutterSm,
-  },
-  shopToggleBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: spacing.gutterSm,
-    paddingVertical: 6,
-    borderRadius: radii.full,
-    backgroundColor: palette.primarySoft,
-    borderWidth: 1,
-    borderColor: palette.outlineVariant,
-  },
-  statusDot: {
-    width: 8,
-    height: 8,
-    borderRadius: radii.full,
-  },
-  scroll: {
+  scrollView: {
     flex: 1,
   },
   scrollContent: {
@@ -353,15 +195,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.gutterSm,
   },
-  section: {
+  sectionBlock: {
     gap: spacing.gutterSm,
   },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  card: {
+  dealProgressCard: {
     backgroundColor: palette.surface,
     borderRadius: radii.lg,
     padding: spacing.gutterMd,
@@ -373,12 +210,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.gutterMd,
   },
-  dealThumb: {
+  dealThumbnail: {
     width: 56,
     height: 56,
     borderRadius: radii.default,
   },
-  dealMeta: {
+  dealMetadata: {
     flex: 1,
     gap: 3,
     minWidth: 0,
@@ -389,55 +226,14 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.gutterXs,
   },
-  orderHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: spacing.gutterSm,
+  titleText: {
+    color: palette.onSurface,
   },
-  orderPriceCol: {
-    alignItems: 'flex-end',
+  subtitleText: {
+    color: palette.onSurfaceVariant,
   },
-  accentLabelText: {
-    color: palette.onAccentContainer,
-  },
-  orderBtnsRow: {
-    flexDirection: 'row',
-    gap: spacing.gutterSm,
-    paddingTop: spacing.gutterXs,
-  },
-  flexBtn: {
-    flex: 1,
-  },
-  lowStockAlert: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.gutterSm,
-    backgroundColor: palette.accentContainer,
-    borderWidth: 1,
-    borderColor: palette.outlineVariant,
-    borderRadius: radii.lg,
-    padding: spacing.gutterMd,
-  },
-  lowStockLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.gutterSm,
-    flex: 1,
-  },
-  lowStockTextWrap: {
-    flex: 1,
-  },
-  accentAlertTitle: {
-    color: palette.onAccentContainer,
-  },
-  accentAlertSub: {
-    color: palette.onAccentContainer,
-  },
-  updateLink: {
-    color: palette.onAccentContainer,
-    textDecorationLine: 'underline',
+  primaryText: {
+    color: palette.primary,
   },
   noticeBox: {
     backgroundColor: palette.surfaceContainerLow,

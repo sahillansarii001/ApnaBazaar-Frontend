@@ -46,8 +46,8 @@ export const useSuperAdminStore = create<SuperAdminState>((set) => ({
 
   setVendorDecision: (applicationId, decision) =>
     set((state) => ({
-      vendorApplications: state.vendorApplications.map((app) =>
-        app.id === applicationId ? { ...app, status: decision } : app
+      vendorApplications: state.vendorApplications.map((application) =>
+        application.id === applicationId ? { ...application, status: decision } : application
       ),
     })),
 }));

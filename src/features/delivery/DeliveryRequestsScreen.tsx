@@ -2,11 +2,11 @@ import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ActionButton } from '@/components/ActionButton';
-import { AppIcon } from '@/components/AppIcon';
-import { EmptyState } from '@/components/EmptyState';
-import { FilterChipRow } from '@/components/FilterChipRow';
-import { StatusBadge } from '@/components/StatusBadge';
+import { ActionButton } from '@/components/buttons/ActionButton';
+import { AppIcon } from '@/components/common/AppIcon';
+import { EmptyState } from '@/components/common/EmptyState';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { FilterChipRow } from '@/components/forms/FilterChipRow';
 import { useDeliveryStore } from '@/store/deliveryStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
@@ -23,17 +23,21 @@ export function DeliveryRequestsScreen() {
 
   const [filterTab, setFilterTab] = useState<DeliveryRequestStatus>('new');
 
-  const newCount = assignments.filter((a) => a.status === 'new').length;
-  const activeCount = assignments.filter((a) => a.status === 'active').length;
+  const newRequestsCount = assignments.filter(
+    (assignment) => assignment.status === 'new'
+  ).length;
+  const activeAssignmentsCount = assignments.filter(
+    (assignment) => assignment.status === 'active'
+  ).length;
 
   const filterChips = [
-    { id: 'new', label: `New (${newCount})` },
-    { id: 'active', label: `Active (${activeCount})` },
+    { id: 'new', label: `New (${newRequestsCount})` },
+    { id: 'active', label: `Active (${activeAssignmentsCount})` },
     { id: 'completed', label: `Completed (${completedOrders})` },
   ];
 
-  const visibleAssignments = useMemo(
-    () => assignments.filter((job) => job.status === filterTab),
+  const matchingAssignments = useMemo(
+    () => assignments.filter((assignment) => assignment.status === filterTab),
     [assignments, filterTab]
   );
 
@@ -44,16 +48,16 @@ export function DeliveryRequestsScreen() {
           <View>
             <Text style={[typography.titleLg, styles.title]}>Delivery Requests</Text>
             <Text style={[typography.bodySm, styles.subtitle]}>
-              Indiranagar Zone • {newCount} assignments nearby
+              Indiranagar Zone • {newRequestsCount} assignments nearby
             </Text>
           </View>
-          <StatusBadge label={`${newCount} New`} tone="accent" pill />
+          <StatusBadge label={`${newRequestsCount} New`} tone="accent" pill />
         </View>
 
         <FilterChipRow
           options={filterChips}
           selectedId={filterTab}
-          onSelect={(id) => setFilterTab(id as DeliveryRequestStatus)}
+          onSelect={(statusId) => setFilterTab(statusId as DeliveryRequestStatus)}
         />
       </View>
 
@@ -62,27 +66,27 @@ export function DeliveryRequestsScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {visibleAssignments.length === 0 ? (
+        {matchingAssignments.length === 0 ? (
           <EmptyState
             icon="local_shipping"
             title="No deliveries in this filter"
             description="Switch tabs or stay online to receive incoming grocery orders."
           />
         ) : (
-          visibleAssignments.map((job) => (
-            <View key={job.id} style={styles.card}>
+          matchingAssignments.map((assignment) => (
+            <View key={assignment.id} style={styles.card}>
               <View style={styles.cardTop}>
                 <View>
                   <View style={styles.codeRow}>
                     <Text style={[typography.monoMd, styles.primaryText]}>
-                      {job.orderNumber}
+                      {assignment.orderNumber}
                     </Text>
                     <StatusBadge
-                      label={job.tagLabel}
+                      label={assignment.tagLabel}
                       tone={
-                        job.tagLabel.includes('Multi-Shop')
+                        assignment.tagLabel.includes('Multi-Shop')
                           ? 'accent'
-                          : job.tagLabel === 'Group Deal'
+                          : assignment.tagLabel === 'Group Deal'
                             ? 'primary'
                             : 'neutral'
                       }
@@ -90,16 +94,16 @@ export function DeliveryRequestsScreen() {
                     />
                   </View>
                   <Text style={[typography.bodySm, typography.tabular, styles.subtitle, styles.mt4]}>
-                    {job.packageSummary}
+                    {assignment.packageSummary}
                   </Text>
                 </View>
 
                 <View style={styles.rightPayout}>
                   <Text style={[typography.headlineMd, typography.tabular, styles.primaryText]}>
-                    {formatRupees(job.payoutAmount)}
+                    {formatRupees(assignment.payoutAmount)}
                   </Text>
                   <Text style={[typography.bodySm, typography.tabular, styles.subtitle]}>
-                    {job.totalDistanceKm} km total
+                    {assignment.totalDistanceKm} km total
                   </Text>
                 </View>
               </View>
@@ -108,30 +112,34 @@ export function DeliveryRequestsScreen() {
                 <View style={styles.routeRow}>
                   <AppIcon name="storefront" size={18} color={palette.primary} />
                   <View style={styles.routeTextCol}>
-                    <Text style={[typography.labelMd, styles.title]}>{job.pickupShopName}</Text>
+                    <Text style={[typography.labelMd, styles.title]}>
+                      {assignment.pickupShopName}
+                    </Text>
                     <Text style={[typography.bodySm, styles.subtitle]}>
-                      {job.pickupAddressLine}
+                      {assignment.pickupAddressLine}
                     </Text>
                   </View>
                 </View>
                 <View style={styles.routeRow}>
                   <AppIcon name="location_on" size={18} color={palette.secondary} />
                   <View style={styles.routeTextCol}>
-                    <Text style={[typography.labelMd, styles.title]}>{job.dropTitle}</Text>
+                    <Text style={[typography.labelMd, styles.title]}>
+                      {assignment.dropTitle}
+                    </Text>
                     <Text style={[typography.bodySm, styles.subtitle]}>
-                      {job.dropAddressLine}
+                      {assignment.dropAddressLine}
                     </Text>
                   </View>
                 </View>
               </View>
 
-              {job.status === 'new' ? (
+              {assignment.status === 'new' ? (
                 <View style={styles.threeColBtns}>
                   <ActionButton
                     label="Reject"
                     variant="destructive"
                     compact
-                    onPress={() => rejectAssignment(job.id)}
+                    onPress={() => rejectAssignment(assignment.id)}
                     style={styles.flexBtn}
                   />
                   <ActionButton
@@ -145,7 +153,7 @@ export function DeliveryRequestsScreen() {
                     label="Accept"
                     compact
                     onPress={() => {
-                      acceptAssignment(job.id);
+                      acceptAssignment(assignment.id);
                       router.push('/(delivery)/active-map');
                     }}
                     style={styles.flexBtn}

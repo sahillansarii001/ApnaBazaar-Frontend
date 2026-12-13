@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BottomSheetModal } from '@/components/BottomSheetModal';
-import { EmptyState } from '@/components/EmptyState';
-import { FilterChipRow } from '@/components/FilterChipRow';
-import { StatusBadge } from '@/components/StatusBadge';
+import { EmptyState } from '@/components/common/EmptyState';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { FilterChipRow } from '@/components/forms/FilterChipRow';
+import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
 import { useSuperAdminStore } from '@/store/superAdminStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
@@ -27,7 +27,7 @@ export function SuperAdminOrdersScreen() {
 
   const visibleOrders = useMemo(() => {
     if (statusFilter === 'All') return orders;
-    return orders.filter((item) => item.status === statusFilter);
+    return orders.filter((orderRecord) => orderRecord.status === statusFilter);
   }, [orders, statusFilter]);
 
   return (

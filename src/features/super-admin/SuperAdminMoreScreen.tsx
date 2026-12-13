@@ -2,9 +2,9 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppIcon } from '@/components/AppIcon';
-import { BottomSheetModal } from '@/components/BottomSheetModal';
-import { StatusBadge } from '@/components/StatusBadge';
+import { AppIcon } from '@/components/common/AppIcon';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
 import { useSessionStore } from '@/store/sessionStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
@@ -32,7 +32,6 @@ export function SuperAdminMoreScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Marketplace Operations */}
         <View style={styles.section}>
           <Text style={[typography.labelSm, styles.sectionLabel]}>
             MARKETPLACE OPERATIONS
@@ -99,7 +98,6 @@ export function SuperAdminMoreScreen() {
           </View>
         </View>
 
-        {/* Finance, Promos & Support */}
         <View style={styles.section}>
           <Text style={[typography.labelSm, styles.sectionLabel]}>
             FINANCE, PROMOS &amp; SUPPORT

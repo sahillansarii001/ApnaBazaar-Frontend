@@ -1,9 +1,9 @@
 import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { AppIcon } from '@/components/AppIcon';
-import { MetricCard } from '@/components/MetricCard';
-import { ContextualHeader } from '@/components/ScreenHeader';
-import { StatusBadge } from '@/components/StatusBadge';
+import { AppIcon } from '@/components/common/AppIcon';
+import { MetricCard } from '@/components/cards/MetricCard';
+import { ContextualHeader } from '@/components/navigation/ContextualHeader';
+import { StatusBadge } from '@/components/common/StatusBadge';
 import { useSessionStore } from '@/store/sessionStore';
 import { useVendorStore } from '@/store/vendorStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
@@ -31,7 +31,6 @@ export function VendorEarningsScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Available Balance Hero Card */}
         <View style={styles.heroCard}>
           <View style={styles.heroTopRow}>
             <Text style={[typography.labelMd, styles.heroSubtitle]}>Available Balance</Text>
@@ -63,7 +62,6 @@ export function VendorEarningsScreen() {
           </View>
         </View>
 
-        {/* Financial Breakdown Grid */}
         <View style={styles.grid}>
           <View style={styles.gridRow}>
             <MetricCard label="TOTAL REVENUE" value="₹1,48,900" />
@@ -79,28 +77,29 @@ export function VendorEarningsScreen() {
           </View>
         </View>
 
-        {/* Recent Transactions */}
         <View style={styles.card}>
           <Text style={[typography.titleMd, styles.title]}>Recent Transactions</Text>
-          {transactions.map((entry, idx) => (
+          {transactions.map((transactionEntry, entryIndex) => (
             <View
-              key={entry.id}
-              style={[styles.txRow, idx > 0 && styles.txDivider]}
+              key={transactionEntry.id}
+              style={[styles.txRow, entryIndex > 0 && styles.txDivider]}
             >
               <View style={styles.txMeta}>
-                <Text style={[typography.labelMd, styles.title]}>{entry.title}</Text>
-                <Text style={[typography.bodySm, styles.subtitle]}>{entry.subtitle}</Text>
+                <Text style={[typography.labelMd, styles.title]}>{transactionEntry.title}</Text>
+                <Text style={[typography.bodySm, styles.subtitle]}>
+                  {transactionEntry.subtitle}
+                </Text>
               </View>
               <Text
                 style={[
                   typography.labelLg,
                   typography.tabular,
-                  { color: entry.amount >= 0 ? palette.primary : palette.onSurface },
+                  { color: transactionEntry.amount >= 0 ? palette.primary : palette.onSurface },
                 ]}
               >
-                {entry.amount >= 0
-                  ? `+${formatRupees(entry.amount)}`
-                  : formatRupees(entry.amount)}
+                {transactionEntry.amount >= 0
+                  ? `+${formatRupees(transactionEntry.amount)}`
+                  : formatRupees(transactionEntry.amount)}
               </Text>
             </View>
           ))}

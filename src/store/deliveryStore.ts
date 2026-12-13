@@ -37,37 +37,42 @@ export const useDeliveryStore = create<DeliveryState>((set, get) => ({
 
   acceptAssignment: (assignmentId) =>
     set((state) => ({
-      assignments: state.assignments.map((job) => {
-        if (job.id === assignmentId) {
-          return { ...job, status: 'active', tagLabel: 'Heading to Shop' };
-        }
-        return job;
-      }),
+      assignments: state.assignments.map((assignment) =>
+        assignment.id === assignmentId
+          ? { ...assignment, status: 'active', tagLabel: 'Heading to Shop' }
+          : assignment
+      ),
     })),
 
   rejectAssignment: (assignmentId) =>
     set((state) => ({
-      assignments: state.assignments.filter((job) => job.id !== assignmentId),
+      assignments: state.assignments.filter((assignment) => assignment.id !== assignmentId),
     })),
 
   verifyPackageByCode: (assignmentId, packageCode) => {
-    const job = get().assignments.find((item) => item.id === assignmentId);
-    if (!job) return null;
+    const matchingAssignment = get().assignments.find(
+      (assignment) => assignment.id === assignmentId
+    );
+    if (!matchingAssignment) return null;
 
     const targetPackage = packageCode
-      ? job.packages.find((pkg) => pkg.code.toLowerCase() === packageCode.toLowerCase())
-      : job.packages.find((pkg) => !pkg.verified);
+      ? matchingAssignment.packages.find(
+          (packageItem) => packageItem.code.toLowerCase() === packageCode.toLowerCase()
+        )
+      : matchingAssignment.packages.find((packageItem) => !packageItem.verified);
 
     if (!targetPackage) return null;
 
     set((state) => ({
-      assignments: state.assignments.map((item) =>
-        item.id !== assignmentId
-          ? item
+      assignments: state.assignments.map((assignment) =>
+        assignment.id !== assignmentId
+          ? assignment
           : {
-              ...item,
-              packages: item.packages.map((pkg) =>
-                pkg.id === targetPackage.id ? { ...pkg, verified: true } : pkg
+              ...assignment,
+              packages: assignment.packages.map((packageItem) =>
+                packageItem.id === targetPackage.id
+                  ? { ...packageItem, verified: true }
+                  : packageItem
               ),
             }
       ),
@@ -78,23 +83,25 @@ export const useDeliveryStore = create<DeliveryState>((set, get) => ({
 
   completeActiveDelivery: (assignmentId) =>
     set((state) => {
-      const target = state.assignments.find((item) => item.id === assignmentId);
-      const payout = target?.payoutAmount ?? 64;
+      const completedAssignment = state.assignments.find(
+        (assignment) => assignment.id === assignmentId
+      );
+      const payoutAmount = completedAssignment?.payoutAmount ?? 64;
       return {
         todayDeliveries: state.todayDeliveries + 1,
         completedOrders: state.completedOrders + 1,
-        todayEarnings: state.todayEarnings + payout,
-        availableBalance: state.availableBalance + payout,
-        assignments: state.assignments.map((item) =>
-          item.id === assignmentId ? { ...item, status: 'completed' } : item
+        todayEarnings: state.todayEarnings + payoutAmount,
+        availableBalance: state.availableBalance + payoutAmount,
+        assignments: state.assignments.map((assignment) =>
+          assignment.id === assignmentId ? { ...assignment, status: 'completed' } : assignment
         ),
-        payouts: target
+        payouts: completedAssignment
           ? [
               {
                 id: `dp-${Date.now()}`,
-                title: `Order ${target.orderNumber} • ${target.pickupShopName}`,
-                subtitle: `${target.totalDistanceKm} km • Delivered just now`,
-                amount: payout,
+                title: `Order ${completedAssignment.orderNumber} • ${completedAssignment.pickupShopName}`,
+                subtitle: `${completedAssignment.totalDistanceKm} km • Delivered just now`,
+                amount: payoutAmount,
               },
               ...state.payouts,
             ]

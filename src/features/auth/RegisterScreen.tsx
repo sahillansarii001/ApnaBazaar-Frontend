@@ -4,23 +4,24 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { z } from 'zod';
-import { ActionButton } from '@/components/ActionButton';
-import { ContextualHeader } from '@/components/ScreenHeader';
+import { ActionButton } from '@/components/buttons/ActionButton';
+import { ContextualHeader } from '@/components/navigation/ContextualHeader';
+import { ROLE_WORKSPACE_OPTIONS } from '@/features/auth/components/RoleWorkspaceList';
 import { useSessionStore } from '@/store/sessionStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 import type { UserRole } from '@/types/domain';
 
-const registerSchema = z.object({
+const accountRegistrationSchema = z.object({
   fullName: z.string().trim().min(2, 'Enter your full name'),
   phone: z.string().trim().min(10, 'Enter a valid 10-digit mobile number'),
   buildingName: z.string().trim().min(2, 'Enter your apartment or shop name'),
   role: z.enum(['customer', 'vendor', 'delivery', 'super-admin', 'building-admin']),
 });
 
-type RegisterValues = z.infer<typeof registerSchema>;
+type AccountRegistrationValues = z.infer<typeof accountRegistrationSchema>;
 
-const ROLE_OPTIONS: { id: UserRole; label: string }[] = [
+const SELECTABLE_ROLES: { id: UserRole; label: string }[] = [
   { id: 'customer', label: 'Customer' },
   { id: 'vendor', label: 'Vendor' },
   { id: 'delivery', label: 'Delivery' },
@@ -38,8 +39,8 @@ export function RegisterScreen() {
     handleSubmit,
     setValue,
     formState: { errors },
-  } = useForm<RegisterValues>({
-    resolver: zodResolver(registerSchema),
+  } = useForm<AccountRegistrationValues>({
+    resolver: zodResolver(accountRegistrationSchema),
     defaultValues: {
       fullName: '',
       phone: '',
@@ -48,32 +49,21 @@ export function RegisterScreen() {
     },
   });
 
-  const activeRole = useWatch({ control, name: 'role' });
+  const selectedRole = useWatch({ control, name: 'role' });
 
-  const onSubmit = (values: RegisterValues) => {
-    switchRole(values.role, values.fullName, `+91 ${values.phone}`);
-    if (values.role === 'customer') {
-      setDeliveryAddress(values.buildingName, 'Flat 402, Indiranagar, Bengaluru');
-      router.replace('/(customer)');
-      return;
+  const handleAccountRegistration = (formValues: AccountRegistrationValues) => {
+    switchRole(formValues.role, formValues.fullName, `+91 ${formValues.phone}`);
+    if (formValues.role === 'customer') {
+      setDeliveryAddress(formValues.buildingName, 'Flat 402, Indiranagar, Bengaluru');
     }
-    if (values.role === 'vendor') {
-      router.replace('/(vendor)');
-      return;
-    }
-    if (values.role === 'delivery') {
-      router.replace('/(delivery)');
-      return;
-    }
-    if (values.role === 'building-admin') {
-      router.replace('/(building-admin)');
-      return;
-    }
-    router.replace('/(super-admin)');
+    const matchingWorkspace = ROLE_WORKSPACE_OPTIONS.find(
+      (workspace) => workspace.role === formValues.role
+    );
+    router.replace(matchingWorkspace?.entryRoute ?? '/(customer)');
   };
 
   return (
-    <View style={styles.container}>
+    <View style={styles.screenContainer}>
       <ContextualHeader
         title="Create Account"
         subtitle="Join your neighbourhood bazaar"
@@ -81,28 +71,28 @@ export function RegisterScreen() {
       />
       <ScrollView
         contentContainerStyle={[
-          styles.content,
+          styles.scrollContent,
           { paddingBottom: Math.max(insets.bottom + 24, 32) },
         ]}
       >
-        <View style={styles.card}>
-          <Text style={[typography.labelMd, styles.label]}>Account Role</Text>
-          <View style={styles.roleChips}>
-            {ROLE_OPTIONS.map((opt) => {
-              const selected = activeRole === opt.id;
+        <View style={styles.formCard}>
+          <Text style={[typography.labelMd, styles.fieldLabel]}>Account Role</Text>
+          <View style={styles.roleChipsGrid}>
+            {SELECTABLE_ROLES.map((roleOption) => {
+              const isSelected = selectedRole === roleOption.id;
               return (
                 <Pressable
-                  key={opt.id}
-                  onPress={() => setValue('role', opt.id)}
-                  style={[styles.roleChip, selected && styles.roleChipActive]}
+                  key={roleOption.id}
+                  onPress={() => setValue('role', roleOption.id)}
+                  style={[styles.roleChip, isSelected && styles.roleChipSelected]}
                 >
                   <Text
                     style={[
                       typography.labelMd,
-                      { color: selected ? palette.onPrimary : palette.onSurfaceVariant },
+                      { color: isSelected ? palette.onPrimary : palette.onSurfaceVariant },
                     ]}
                   >
-                    {opt.label}
+                    {roleOption.label}
                   </Text>
                 </Pressable>
               );
@@ -110,7 +100,7 @@ export function RegisterScreen() {
           </View>
 
           <View style={styles.fieldGroup}>
-            <Text style={[typography.labelMd, styles.label]}>Full Name</Text>
+            <Text style={[typography.labelMd, styles.fieldLabel]}>Full Name</Text>
             <Controller
               control={control}
               name="fullName"
@@ -120,7 +110,7 @@ export function RegisterScreen() {
                   onChangeText={onChange}
                   placeholder="Sahil Verma"
                   placeholderTextColor={palette.onSurfaceVariant}
-                  style={[typography.bodyMd, styles.input]}
+                  style={[typography.bodyMd, styles.textInput]}
                 />
               )}
             />
@@ -130,7 +120,7 @@ export function RegisterScreen() {
           </View>
 
           <View style={styles.fieldGroup}>
-            <Text style={[typography.labelMd, styles.label]}>Mobile Number</Text>
+            <Text style={[typography.labelMd, styles.fieldLabel]}>Mobile Number</Text>
             <Controller
               control={control}
               name="phone"
@@ -141,7 +131,7 @@ export function RegisterScreen() {
                   keyboardType="phone-pad"
                   placeholder="9845012345"
                   placeholderTextColor={palette.onSurfaceVariant}
-                  style={[typography.bodyMd, styles.input]}
+                  style={[typography.bodyMd, styles.textInput]}
                 />
               )}
             />
@@ -151,7 +141,7 @@ export function RegisterScreen() {
           </View>
 
           <View style={styles.fieldGroup}>
-            <Text style={[typography.labelMd, styles.label]}>Building / Shop Name</Text>
+            <Text style={[typography.labelMd, styles.fieldLabel]}>Building / Shop Name</Text>
             <Controller
               control={control}
               name="buildingName"
@@ -161,7 +151,7 @@ export function RegisterScreen() {
                   onChangeText={onChange}
                   placeholder="Green Park Residency"
                   placeholderTextColor={palette.onSurfaceVariant}
-                  style={[typography.bodyMd, styles.input]}
+                  style={[typography.bodyMd, styles.textInput]}
                 />
               )}
             />
@@ -172,7 +162,10 @@ export function RegisterScreen() {
             ) : null}
           </View>
 
-          <ActionButton label="Create Account" onPress={handleSubmit(onSubmit)} />
+          <ActionButton
+            label="Create Account"
+            onPress={handleSubmit(handleAccountRegistration)}
+          />
         </View>
       </ScrollView>
     </View>
@@ -180,22 +173,22 @@ export function RegisterScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
+  screenContainer: {
     flex: 1,
     backgroundColor: palette.background,
   },
-  content: {
+  scrollContent: {
     padding: spacing.pageMargin,
     gap: spacing.gutterLg,
   },
-  card: {
+  formCard: {
     backgroundColor: palette.surface,
     borderRadius: radii.lg,
     padding: spacing.gutterLg,
     gap: spacing.gutterMd,
     ...cardElevation,
   },
-  roleChips: {
+  roleChipsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.gutterSm,
@@ -208,17 +201,17 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: palette.outlineVariant,
   },
-  roleChipActive: {
+  roleChipSelected: {
     backgroundColor: palette.primary,
     borderColor: palette.primary,
   },
   fieldGroup: {
     gap: spacing.gutterXs,
   },
-  label: {
+  fieldLabel: {
     color: palette.onSurface,
   },
-  input: {
+  textInput: {
     backgroundColor: palette.background,
     borderWidth: 1,
     borderColor: palette.outlineVariant,

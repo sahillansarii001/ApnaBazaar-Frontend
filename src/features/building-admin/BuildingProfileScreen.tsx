@@ -3,10 +3,10 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ActionButton } from '@/components/ActionButton';
-import { AppIcon } from '@/components/AppIcon';
-import { BottomSheetModal } from '@/components/BottomSheetModal';
-import { StatusBadge } from '@/components/StatusBadge';
+import { ActionButton } from '@/components/buttons/ActionButton';
+import { AppIcon } from '@/components/common/AppIcon';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
 import { stitchImages } from '@/constants/stitchImages';
 import { useBuildingAdminStore } from '@/store/buildingAdminStore';
 import { useSessionStore } from '@/store/sessionStore';
@@ -51,7 +51,6 @@ export function BuildingProfileScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Building Hero Photo */}
         <View style={styles.heroCard}>
           <Image
             source={stitchImages.greenHeightsBuilding}
@@ -76,7 +75,6 @@ export function BuildingProfileScreen() {
           </View>
         </View>
 
-        {/* Building Metrics */}
         <View style={styles.metricsRow}>
           <View style={styles.metricTile}>
             <Text style={[typography.headlineMd, typography.tabular, styles.title]}>4</Text>
@@ -94,7 +92,6 @@ export function BuildingProfileScreen() {
           </View>
         </View>
 
-        {/* Admin Account & Settings */}
         <View style={styles.settingsCard}>
           <View style={styles.adminRow}>
             <View>

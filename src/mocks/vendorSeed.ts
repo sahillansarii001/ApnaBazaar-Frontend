@@ -4,7 +4,7 @@ import type {
   VendorOrder,
   VendorTransaction,
 } from '@/types/domain';
-import { groupDealsSeed } from './customerSeed';
+import { groupDealsSeed } from '@/mocks/customer/groupDealsSeed';
 
 export const vendorOrdersSeed: VendorOrder[] = [
   {

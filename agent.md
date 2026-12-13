@@ -22,7 +22,8 @@
 
 ## 4. Architecture and Development Decisions
 
-- **Route / Feature Split**: Route files inside `src/app/` are minimal Expo Router exports; view logic lives in `src/features/<role>/`.
+- **Route / Feature Split**: Route files inside `src/app/` are minimal Expo Router exports; view logic lives in `src/features/<role>/` and decomposes into single-component UI files inside `src/features/<role>/components/`.
+- **Component & Seed Organization**: Shared UI lives under `src/components/{buttons,cards,common,forms,modals,navigation}/` with matching filenames per export, pure pricing and group-tier rules live in `src/features/customer/utils/`, and customer seeds split cleanly under `src/mocks/customer/`.
 - **Centralized Design Tokens**: Colors, typography, spacing, border radii, and card elevation live in `src/theme/tokens.ts` and `src/theme/typography.ts` using Stitch exact hexes (`#176B45`, `#2E9D63`, `#FF9F43`, `#F7F9F6`, `#FFFFFF`, `#202820`, `#DDE5DB`) and tabular numerals.
 - **Data Separation**: Typed API contracts (`src/types/`) and service modules (`src/services/`) read `EXPO_PUBLIC_API_URL` and toggle between `src/mocks/` seeds (`EXPO_PUBLIC_USE_MOCK_DATA=true`) and live HTTP requests.
 - **Web Desktop Framing**: `MobileViewportFrame` constrains desktop web previews to `430px` centered over `#DDE5DB` while rendering full-bleed on phones.
@@ -91,9 +92,9 @@
 - Building Society Coordination (`src/features/building-admin/`): Adds building floors and flats, approves or rejects resident applications, toggles delivery gate windows, edits society details, and runs announcement CRUD.
 - Config-Driven Mock/API Switching (`src/services/`, `src/hooks/`, `src/mocks/`): Routes TanStack Query snapshots through `apiClient.ts` to either REST endpoints or isolated role seeds based on `EXPO_PUBLIC_USE_MOCK_DATA`.
 
-## 8. File-by-File Reference (Every Tracked File)
+## 8. File-by-File Reference (Every Source & Config File)
 
-Every file tracked in `Client/` (144 files total) serves a single bounded role:
+Every source and config file in `Client/` (190 files total) serves a single bounded role:
 
 ### Root Configuration & Documentation
 
@@ -194,21 +195,24 @@ Every file tracked in `Client/` (144 files total) serves a single bounded role:
 
 ### Reusable UI Components (`src/components/`)
 
-- `src/components/ActionButton.tsx`: Button primitive supporting `ButtonVariant` appearances, icons, and disabled or loading states.
-- `src/components/AppIcon.tsx`: Vector icon wrapper normalizing glyph family, size, and token colors.
-- `src/components/BarChartCard.tsx`: Bar chart card displaying `BarDatum` values for sales, payouts, and platform GMV views.
-- `src/components/BottomSheetModal.tsx`: Modal sheet container used for deal creation, checkout options, and inventory forms.
-- `src/components/BrandLockup.tsx`: **Apna बाजार** brand mark and tagline header in compact or stacked layouts.
-- `src/components/EmptyState.tsx`: Centered empty-list state with icon, title, message, and optional action button.
-- `src/components/FilterChipRow.tsx`: Horizontal chip bar rendering `FilterChipOption` tabs for filtering queues and catalogs.
-- `src/components/MetricCard.tsx`: KPI tile presenting summary metrics, icon badges, and trend captions.
-- `src/components/MobileViewportFrame.tsx`: Responsive frame locking web previews at `MAX_MOBILE_FRAME_WIDTH` (`430`px) while staying edge-to-edge on devices.
-- `src/components/ProgressBar.tsx`: Animated linear progress indicator built with `react-native-reanimated`.
-- `src/components/QuantityStepper.tsx`: Plus/minus quantity selector shared by product details and multi-shop cart cards.
-- `src/components/RoleBottomBar.tsx`: Bottom navigation bar consuming `RoleTabItem` metadata with active highlights and numeric badges.
-- `src/components/ScreenHeader.tsx`: Role screen header (`ContextualHeader`) paired with circular icon actions (`IconCircleButton`).
-- `src/components/SearchField.tsx`: Search bar input component with icon prefix and quick-clear trigger.
-- `src/components/StatusBadge.tsx`: Status pill badges (`StatusBadge`), counter pills (`NumericBadge`), and notification indicators (`NotificationDot`).
+- `src/components/buttons/ActionButton.tsx`: Button primitive supporting `ButtonVariant` appearances, icons, and disabled or loading states.
+- `src/components/buttons/IconCircleButton.tsx`: Circular header button with optional numeric counter badge or notification dot.
+- `src/components/buttons/QuantityStepper.tsx`: Plus/minus quantity selector shared by product details and multi-shop cart cards.
+- `src/components/cards/BarChartCard.tsx`: Bar chart card displaying `BarDatum` values for sales, payouts, and platform GMV views.
+- `src/components/cards/MetricCard.tsx`: KPI tile presenting summary metrics, icon badges, and optional press navigation.
+- `src/components/common/AppIcon.tsx`: Vector icon wrapper normalizing Stitch icon names, size, and token colors.
+- `src/components/common/BrandLockup.tsx`: **Apna बाजार** brand mark and tagline header in compact or stacked layouts.
+- `src/components/common/EmptyState.tsx`: Centered empty-list state with icon, title, message, and optional action button.
+- `src/components/common/MobileViewportFrame.tsx`: Responsive frame locking web previews at `MAX_MOBILE_FRAME_WIDTH` (`430`px) while staying edge-to-edge on devices.
+- `src/components/common/ProgressBar.tsx`: Animated linear progress indicator built with `react-native-reanimated`.
+- `src/components/common/SectionHeader.tsx`: Shared section heading with optional status badge, right link action, or muted subtitle.
+- `src/components/common/StatusBadge.tsx`: Status pill badges (`StatusBadge`), counter pills (`NumericBadge`), and notification indicators (`NotificationDot`).
+- `src/components/forms/FilterChipRow.tsx`: Horizontal chip bar rendering `FilterChipOption` tabs for filtering queues and catalogs.
+- `src/components/forms/SearchField.tsx`: Search bar input component with icon prefix and quick-clear trigger.
+- `src/components/modals/BottomSheetModal.tsx`: Modal sheet container used for deal creation, checkout options, and inventory forms.
+- `src/components/navigation/ContextualHeader.tsx`: Contextual screen header with back navigation, title/mono subtitle, and optional right slot.
+- `src/components/navigation/RoleBottomBar.tsx`: Bottom navigation bar consuming `RoleTabItem` metadata with active highlights and focus handlers.
+- `src/components/navigation/StickyFooterBar.tsx`: Safe-area-aware bottom footer container for checkout, deal joining, pickup, and KYC decision bars.
 
 ### Constants, Hooks, Theme, Types & Utilities
 
@@ -219,60 +223,114 @@ Every file tracked in `Client/` (144 files total) serves a single bounded role:
 - `src/theme/typography.ts`: Loaded font definitions (`fontFamilies`) and shared text style presets (`typography`).
 - `src/types/api.ts`: API response envelopes (`ApiResponse<T>`, `PaginatedResponse<T>`) and typed mutation request contracts.
 - `src/types/domain.ts`: Domain interfaces and status unions for sessions, products, group deals, orders, delivery tasks, KYC docs, and building entities.
-- `src/utils/formatters.ts`: Display formatters (`formatRupees`, `formatInitials`, `clampPercentage`).
+- `src/utils/formatters.ts`: Display formatters (`formatRupees`, `formatUnitRate`, `formatInitials`, `clampPercentage`).
 
-### Feature Screens (`src/features/`)
+### Feature Screens, Components & Helpers (`src/features/`)
 
+#### Auth (`src/features/auth/`)
 - `src/features/auth/RegisterScreen.tsx`: New-user onboarding form validated with `react-hook-form` and `zod` for role and building selection.
 - `src/features/auth/RolePortalScreen.tsx`: Login and instant demo-role switcher validated via `react-hook-form` and `zod`.
-- `src/features/customer/CustomerHomeScreen.tsx`: Customer storefront displaying society address header, promo banner, quick categories, active group deals, and nearby shops.
+- `src/features/auth/components/RoleWorkspaceList.tsx`: Scrollable role workspace card selector (`ROLE_WORKSPACE_OPTIONS`) navigating to each role portal.
+
+#### Customer (`src/features/customer/`)
+- `src/features/customer/CustomerHomeScreen.tsx`: Customer storefront composing header, promo banner, category grid, active group deal, nearby shops, popular discounts, reorder card, and sheets.
 - `src/features/customer/CategoriesScreen.tsx`: Searchable grocery directory with category chips and quick cart controls.
-- `src/features/customer/ProductDetailsScreen.tsx`: Product page with pack options, vendor price comparison, group deal link, and quantity stepper.
-- `src/features/customer/GroupDealsScreen.tsx`: Filterable group-deal list plus a Zod-validated sheet to start new neighborhood deals.
-- `src/features/customer/GroupDealDetailsScreen.tsx`: Deal view showing quantity tiers, neighbor participant list, progress bar, and join dialog.
-- `src/features/customer/MultiShopCartScreen.tsx`: Vendor-grouped cart calculating item subtotals, savings, delivery fees, payment choice, and checkout.
+- `src/features/customer/ProductDetailsScreen.tsx`: Product page with pack options, vendor price comparison, group deal link, and footer actions.
+- `src/features/customer/GroupDealsScreen.tsx`: Filterable group-deal list plus modal launch workflow for starting new neighborhood deals.
+- `src/features/customer/GroupDealDetailsScreen.tsx`: Deal view pairing hero card, tier progress breakdown, price protection notice, participant list, and join stepper.
+- `src/features/customer/MultiShopCartScreen.tsx`: Vendor-grouped cart coordinating per-shop packages, bill summary, and checkout payment selection.
 - `src/features/customer/CustomerOrdersScreen.tsx`: Customer order history screen displaying status badges and one-tap reorder.
-- `src/features/customer/CustomerProfileScreen.tsx`: Customer profile for changing building/flat address, toggling preferences, and signing out.
-- `src/features/vendor/VendorHomeScreen.tsx`: Store overview showing open/closed toggle, sales KPIs, pending order alerts, and hourly revenue chart.
+- `src/features/customer/CustomerProfileScreen.tsx`: Customer profile for reviewing delivery address details and switching roles or signing out.
+- `src/features/customer/components/CustomerHomeHeader.tsx`: Customer home header displaying active building address, bag badge count, notifications button, brand mark, and search field.
+- `src/features/customer/components/GroupBuyingPromoBanner.tsx`: Hero group-buying banner showcasing collective neighbor savings and live deal count.
+- `src/features/customer/components/CategoryShortcutGrid.tsx`: Five-column category shortcut grid linking straight into filtered product browsing.
+- `src/features/customer/components/FeaturedGroupDealCard.tsx`: Active group-deal preview card on home showing progress, next tier price, and join action.
+- `src/features/customer/components/NearbyShopsCarousel.tsx`: Horizontal store strip highlighting nearby kirana ratings, ETAs, and active group deals.
+- `src/features/customer/components/ProductCatalogCard.tsx`: Shared 2-column grocery product card with discount tag, pricing, and quick add button.
+- `src/features/customer/components/DeliveryAddressSheet.tsx`: Modal address switcher (`SAVED_COMMUNITY_ADDRESSES`) updating the active residential community.
+- `src/features/customer/components/CustomerNotificationsSheet.tsx`: Modal alert tray surfacing live group-deal progress and order dispatch notices.
+- `src/features/customer/components/DealTierBreakdownCard.tsx`: Live group-deal pricing header, savings estimator, progress bar, and 4-column tier matrix.
+- `src/features/customer/components/PriceProtectionNoticeCard.tsx`: Notice box guaranteeing locked tier pricing even if higher volume thresholds are missed.
+- `src/features/customer/components/DealParticipantsListCard.tsx`: Neighbor participant list showing creator badge, flat details, and committed quantities.
+- `src/features/customer/components/VendorCartGroupCard.tsx`: Per-vendor package card displaying items, compact quantity steppers, and shop subtotal.
+- `src/features/customer/components/CartBillSummaryCard.tsx`: Multi-shop checkout summary breaking down MRP subtotal, group savings, building delivery fee, and net total.
+- `src/features/customer/components/CheckoutPaymentSheet.tsx`: Bottom sheet selecting `UPI`, `Card`, or `COD` payment method and confirming order placement.
+- `src/features/customer/components/GroupDealFeedCard.tsx`: Group-deal feed item displaying remaining time, neighbor count, progress bar, and next discount target.
+- `src/features/customer/components/CreateGroupDealSheet.tsx`: Zod-validated modal sheet letting residents start a new eligible product group deal.
+- `src/features/customer/components/ProductDiscountTiersCard.tsx`: 4-tile bulk discount preview card embedded inside product details.
+- `src/features/customer/components/NearbyShopOffersSection.tsx`: Interactive radio selector comparing nearby vendor unit prices and group-deal availability.
+- `src/features/customer/utils/cartPricing.ts`: Pure helpers grouping cart items by shop (`groupCartItemsByShop`) and computing bill totals (`calculateCartBillSummary`).
+- `src/features/customer/utils/groupDealTiers.ts`: Pure group-buying helpers resolving unlocked tiers (`resolveTierUnitPrice`), merging commitments (`applyGroupDealContribution`), and building new campaigns (`buildGroupDealRecord`).
+
+#### Vendor (`src/features/vendor/`)
+- `src/features/vendor/VendorHomeScreen.tsx`: Store dashboard composing shop header, 2x2 KPIs, hourly sales chart, active group deal card, latest incoming order, and low-stock alert.
 - `src/features/vendor/VendorOrdersScreen.tsx`: Order pipeline screen transitioning vendor orders (`new` -> `preparing` -> `ready` -> `done`) or rejecting requests.
-- `src/features/vendor/VendorProductsScreen.tsx`: Inventory manager supporting quick restock, price updates, and Zod-validated new item creation.
-- `src/features/vendor/VendorGroupDealsScreen.tsx`: Merchant group-deal console listing active bulk campaigns and publishing new tiered deals.
+- `src/features/vendor/VendorProductsScreen.tsx`: Searchable and filterable inventory screen managing restocks, edits, and new SKUs.
+- `src/features/vendor/VendorGroupDealsScreen.tsx`: Merchant group-deal console listing active bulk campaigns and triggering new deal launches.
 - `src/features/vendor/VendorEarningsScreen.tsx`: Merchant payout summary, transaction feed, and instant withdrawal trigger.
-- `src/features/delivery/DeliveryHomeScreen.tsx`: Partner shift dashboard with online/offline toggle, active task shortcut, and earnings summary.
+- `src/features/vendor/components/VendorDashboardHeader.tsx`: Storefront header displaying Sharma Grocery avatar, Open/Closed toggle, and notification action.
+- `src/features/vendor/components/VendorPendingOrderCard.tsx`: Incoming order alert card offering quick reject and accept-to-preparing buttons.
+- `src/features/vendor/components/VendorLowStockAlertCard.tsx`: Accent alert strip flagging low-stock staples and linking directly to inventory replenishment.
+- `src/features/vendor/components/VendorInventoryCard.tsx`: Inventory row card showing SKU stock status badge, pack size, unit price, and restock or edit action.
+- `src/features/vendor/components/VendorProductFormSheet.tsx`: Zod-validated bottom sheet adding new catalog SKUs or updating existing prices and stock counts.
+- `src/features/vendor/components/VendorActiveDealCard.tsx`: Merchant deal campaign card tracking committed quantity toward wholesale tiers.
+- `src/features/vendor/components/LaunchVendorDealSheet.tsx`: Zod-validated modal sheet publishing a new merchant group deal.
+
+#### Delivery Partner (`src/features/delivery/`)
+- `src/features/delivery/DeliveryHomeScreen.tsx`: Partner dashboard composing header, online/offline card, shift KPIs, active delivery card, next request preview, and rating card.
 - `src/features/delivery/DeliveryRequestsScreen.tsx`: Assignment queue enabling partners to inspect payout distance and accept or reject orders.
 - `src/features/delivery/DeliveryActiveMapScreen.tsx`: Active route preview displaying shop pickup and building handover waypoints.
-- `src/features/delivery/DeliveryShopPickupScreen.tsx`: Pickup checklist pairing `expo-camera` (`CameraView`) scanning and manual code verification before transit.
+- `src/features/delivery/DeliveryShopPickupScreen.tsx`: Shop pickup workflow pairing live QR scanning with package checklist confirmation before transit.
 - `src/features/delivery/DeliveryCustomerHandoverScreen.tsx`: Handover verification view completing the delivery trip and crediting partner earnings.
-- `src/features/delivery/DeliveryEarningsScreen.tsx`: Partner weekly earnings chart, payout ledger, and withdrawal sheet.
+- `src/features/delivery/DeliveryEarningsScreen.tsx`: Partner weekly earnings chart, payout ledger, and withdrawal trigger.
 - `src/features/delivery/DeliveryProfileScreen.tsx`: Partner account screen showing KYC badge, shift metrics, and role switcher.
-- `src/features/super-admin/SuperAdminHomeScreen.tsx`: Operations overview featuring GMV charts, order KPIs, and pending vendor review prompts.
-- `src/features/super-admin/SuperAdminCustomersScreen.tsx`: Searchable customer table supporting account suspension and reactivation.
+- `src/features/delivery/components/DeliveryPartnerHeader.tsx`: Partner header displaying Vikram Singh avatar, online/offline status badge, and request notifications button.
+- `src/features/delivery/components/DeliveryShiftStatusCard.tsx`: Hero shift availability toggle switching partner online/offline status for the Indiranagar zone.
+- `src/features/delivery/components/ActiveDeliverySummaryCard.tsx`: Current assignment card offering direct navigation and QR scan shortcuts.
+- `src/features/delivery/components/NextDeliveryRequestCard.tsx`: Incoming delivery preview card on home with details link and quick acceptance.
+- `src/features/delivery/components/RouteMapCanvas.tsx`: Annotated route canvas rendering Stitch map artwork, SVG path overlay, turn-by-turn banner, markers, and recenter control.
+- `src/features/delivery/components/DeliveryRouteBottomPanel.tsx`: Pull-up route panel summarizing pickup address, next drop stop, payment label, contact, and arrival actions.
+- `src/features/delivery/components/PickupQrScannerCard.tsx`: Camera viewfinder wrapper using `expo-camera` (`CameraView`) with fallback simulation on web.
+- `src/features/delivery/components/PickupPackageChecklist.tsx`: Interactive checklist confirming scanned QR labels per bag before departure.
+
+#### Super Admin (`src/features/super-admin/`)
+- `src/features/super-admin/SuperAdminHomeScreen.tsx`: Operations overview featuring GMV charts, order KPIs, pending vendor review prompts, and activity feed.
+- `src/features/super-admin/SuperAdminCustomersScreen.tsx`: Searchable customer directory supporting account suspension and reactivation.
 - `src/features/super-admin/SuperAdminOrdersScreen.tsx`: Marketplace order tracker across shops, partners, and delivery stages.
 - `src/features/super-admin/SuperAdminAnalyticsScreen.tsx`: Platform performance analytics comparing GMV bars and top-performing merchants.
-- `src/features/super-admin/SuperAdminVendorVerificationScreen.tsx`: Vendor KYC verification console reviewing submitted documents (`VendorVerificationDoc`) for approval or rejection.
+- `src/features/super-admin/SuperAdminVendorVerificationScreen.tsx`: Vendor KYC verification console reviewing submitted documents for approval, doc requests, or rejection.
 - `src/features/super-admin/SuperAdminMoreScreen.tsx`: Admin control center linking verification routes and session management.
-- `src/features/building-admin/BuildingHomeScreen.tsx`: Society dashboard displaying flat counts, pending resident alerts, and quick management routes.
+- `src/features/super-admin/components/VendorApplicationSummaryCard.tsx`: Merchant identity and registration metadata cards shown during KYC review.
+- `src/features/super-admin/components/VendorSubmittedDocumentsSection.tsx`: Submitted KYC documents list triggering individual document preview sheets.
+
+#### Building Admin (`src/features/building-admin/`)
+- `src/features/building-admin/BuildingHomeScreen.tsx`: Society dashboard displaying flat counts, pending resident alerts, next coordination slot, and quick routes.
 - `src/features/building-admin/BuildingFlatsScreen.tsx`: Hierarchical floor and flat browser supporting new floor and flat additions.
 - `src/features/building-admin/BuildingResidentsScreen.tsx`: Resident approval queue processing incoming flat verification requests.
-- `src/features/building-admin/BuildingDeliveriesScreen.tsx`: Delivery window coordinator toggling active gate slots and inspecting floor summaries.
-- `src/features/building-admin/BuildingAnnouncementsScreen.tsx`: Resident announcement CRUD workflow validated with `react-hook-form` and `zod`.
+- `src/features/building-admin/BuildingDeliveriesScreen.tsx`: Delivery window coordinator toggling active gate slots and inspecting privacy-safe floor overviews.
+- `src/features/building-admin/BuildingAnnouncementsScreen.tsx`: Resident announcement manager listing society notices and launching edit/create modals.
 - `src/features/building-admin/BuildingProfileScreen.tsx`: Building profile editor updating society name/address and managing session exit.
+- `src/features/building-admin/components/AnnouncementCard.tsx`: Society notice card displaying category pill, timestamp, recipient reach, edit, and delete controls.
+- `src/features/building-admin/components/AnnouncementFormSheet.tsx`: Zod-validated bottom sheet creating or editing resident notices across announcement categories.
 
 ### Mock Seeds, Services & Zustand Stores
 
-- `src/mocks/customerSeed.ts`: Seed categories, nearby shops, products, group deals, starter multi-shop cart items, and past customer orders.
+- `src/mocks/customer/categoriesAndShopsSeed.ts`: Seed product categories, nearby kirana stores, and base rice tier ladder.
+- `src/mocks/customer/productsCatalogSeed.ts`: Seed grocery catalog SKUs, pack sizes, nearby vendor offers, and featured homepage flags.
+- `src/mocks/customer/groupDealsSeed.ts`: Seed active neighborhood group deals, tier tables, and initial resident participant lists.
+- `src/mocks/customer/cartAndOrdersSeed.ts`: Seed starter multi-shop cart items and historical customer orders.
 - `src/mocks/vendorSeed.ts`: Seed vendor orders, inventory SKUs, active deals, hourly sales points, and financial transactions.
 - `src/mocks/deliverySeed.ts`: Seed delivery assignments, package QR codes, weekly trend bars, and payout history.
 - `src/mocks/superAdminSeed.ts`: Seed platform customers, pending vendor KYC applications, marketplace orders, GMV data, and top shop stats.
 - `src/mocks/buildingAdminSeed.ts`: Seed floors/flats, resident requests, delivery coordination windows, floor batch metrics, and announcements.
 - `src/services/apiClient.ts`: Shared JSON HTTP helper (`requestJson`) injecting auth headers and throwing typed `ApiRequestError` responses.
-- `src/services/customerService.ts`: Customer data adapter (`customerService.fetchCatalog`) delegating to REST or `customerSeed`.
+- `src/services/customerService.ts`: Customer data adapter (`customerService.fetchCatalog`) delegating to REST or split `src/mocks/customer/*` seeds.
 - `src/services/vendorService.ts`: Vendor data adapter (`vendorService.fetchDashboard`) delegating to REST or `vendorSeed`.
 - `src/services/deliveryService.ts`: Delivery data adapter (`deliveryService.fetchWorkspace`) delegating to REST or `deliverySeed`.
 - `src/services/superAdminService.ts`: Super-admin data adapter (`superAdminService.fetchOverview`) delegating to REST or `superAdminSeed`.
 - `src/services/buildingAdminService.ts`: Building-admin data adapter (`buildingAdminService.fetchBuildingState`) delegating to REST or `buildingAdminSeed`.
 - `src/store/sessionStore.ts`: Auth state store handling `switchRole`, `setDeliveryAddress`, and `signOut`.
-- `src/store/customerStore.ts`: Customer store managing search/category filters, multi-shop cart grouping (`getGroupedCart`), billing (`getBillSummary`), group deals, checkout, and reorder actions.
+- `src/store/customerStore.ts`: Customer store coordinating search/category filters, cart mutations, group deal joins/launches, checkout, and pure pricing helpers.
 - `src/store/vendorStore.ts`: Vendor store managing shop status, order transitions/rejection, product additions/restocking/pricing, deal creation, and withdrawals.
 - `src/store/deliveryStore.ts`: Delivery store managing duty toggle, assignment acceptance/rejection, QR verification (`verifyPackageByCode`), completion, and payouts.
 - `src/store/superAdminStore.ts`: Super-admin store managing customer suspension toggles and vendor KYC decisions.
@@ -280,7 +338,7 @@ Every file tracked in `Client/` (144 files total) serves a single bounded role:
 
 ## 9. Reusable Components
 
-- `AppIcon`, `BrandLockup`, `MobileViewportFrame`, `ContextualHeader`, `IconCircleButton`, `RoleBottomBar`
+- `AppIcon`, `BrandLockup`, `MobileViewportFrame`, `ContextualHeader`, `IconCircleButton`, `RoleBottomBar`, `StickyFooterBar`, `SectionHeader`
 - `ActionButton`, `StatusBadge`, `NumericBadge`, `NotificationDot`, `QuantityStepper`, `ProgressBar`
 - `SearchField`, `FilterChipRow`, `MetricCard`, `BarChartCard`, `EmptyState`, `BottomSheetModal`
 
@@ -296,6 +354,6 @@ Every file tracked in `Client/` (144 files total) serves a single bounded role:
 
 ## 12. Verification Status and Pending Tasks
 
-- **Completed checks**: `tsc --noEmit` (exit 0), `expo lint` (0 errors, 0 warnings), `expo-doctor` (20/20 passed), `expo export --platform web` (47 bundles + 74 assets), and `expo export --platform android` (Hermes bytecode bundle).
+- **Completed checks**: `tsc --noEmit` (exit 0), `expo lint` (0 errors, 0 warnings), `expo-doctor` (20/20 passed), `expo export --platform web` (1781 bundled modules), and `expo export --platform android` (5.8MB Hermes bytecode bundle).
 - **Pending integration**: Connect `src/services/*` and `socket.io-client` to the Node.js/Express/Prisma backend once `Server/` endpoints are built, and wire Supabase Auth inside `sessionStore`.
 - **Pending device/visual checks**: Live Chrome DevTools inspection (blocked by missing Chrome remote debugging session) and native Android/iOS emulator rendering (no AVD or JDK configured on this machine).

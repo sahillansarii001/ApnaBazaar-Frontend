@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ActionButton } from '@/components/ActionButton';
-import { EmptyState } from '@/components/EmptyState';
-import { FilterChipRow } from '@/components/FilterChipRow';
-import { StatusBadge } from '@/components/StatusBadge';
+import { ActionButton } from '@/components/buttons/ActionButton';
+import { EmptyState } from '@/components/common/EmptyState';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { FilterChipRow } from '@/components/forms/FilterChipRow';
 import { useVendorStore } from '@/store/vendorStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
@@ -16,63 +16,63 @@ export function VendorOrdersScreen() {
   const orders = useVendorStore((state) => state.orders);
   const updateOrderStatus = useVendorStore((state) => state.updateOrderStatus);
   const rejectOrder = useVendorStore((state) => state.rejectOrder);
-  const [selectedTab, setSelectedTab] = useState<'all' | VendorOrderStatus>('all');
+  const [selectedStageTab, setSelectedStageTab] = useState<'all' | VendorOrderStatus>('all');
 
-  const newCount = orders.filter((o) => o.status === 'new').length;
-  const prepCount = orders.filter((o) => o.status === 'preparing').length;
-  const readyCount = orders.filter((o) => o.status === 'ready').length;
-  const doneCount = orders.filter((o) => o.status === 'done').length;
+  const newOrdersCount = orders.filter((order) => order.status === 'new').length;
+  const preparingOrdersCount = orders.filter((order) => order.status === 'preparing').length;
+  const readyOrdersCount = orders.filter((order) => order.status === 'ready').length;
+  const completedOrdersCount = orders.filter((order) => order.status === 'done').length;
 
-  const tabs = [
-    { id: 'all', label: `New (${newCount + 2})` },
-    { id: 'preparing', label: `Preparing (${prepCount + 2})` },
-    { id: 'ready', label: `Ready (${readyCount + 1})` },
-    { id: 'done', label: `Done (${doneCount + 32})` },
+  const stageFilterOptions = [
+    { id: 'all', label: `New (${newOrdersCount + 2})` },
+    { id: 'preparing', label: `Preparing (${preparingOrdersCount + 2})` },
+    { id: 'ready', label: `Ready (${readyOrdersCount + 1})` },
+    { id: 'done', label: `Done (${completedOrdersCount + 32})` },
   ];
 
-  const visibleOrders = useMemo(() => {
-    if (selectedTab === 'all') return orders;
-    return orders.filter((order) => order.status === selectedTab);
-  }, [orders, selectedTab]);
+  const matchingOrders = useMemo(() => {
+    if (selectedStageTab === 'all') return orders;
+    return orders.filter((order) => order.status === selectedStageTab);
+  }, [orders, selectedStageTab]);
 
   return (
-    <View style={styles.screen}>
-      <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) }]}>
-        <View style={styles.headerTop}>
+    <View style={styles.screenContainer}>
+      <View style={[styles.stickyHeader, { paddingTop: Math.max(insets.top, 10) }]}>
+        <View style={styles.headerTopRow}>
           <View>
-            <Text style={[typography.headlineMd, styles.title]}>Orders</Text>
-            <Text style={[typography.bodySm, styles.subtitle]}>
+            <Text style={[typography.headlineMd, styles.titleText]}>Orders</Text>
+            <Text style={[typography.bodySm, styles.subtitleText]}>
               Sharma Grocery • {orders.length + 9} active today
             </Text>
           </View>
-          <StatusBadge label={`${newCount} New`} tone="accent" pill />
+          <StatusBadge label={`${newOrdersCount} New`} tone="accent" pill />
         </View>
 
         <FilterChipRow
-          options={tabs}
-          selectedId={selectedTab}
-          onSelect={(id) => setSelectedTab(id as 'all' | VendorOrderStatus)}
+          options={stageFilterOptions}
+          selectedId={selectedStageTab}
+          onSelect={(stageId) => setSelectedStageTab(stageId as 'all' | VendorOrderStatus)}
           equalWidthGrid
         />
       </View>
 
       <ScrollView
-        style={styles.scroll}
+        style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {visibleOrders.length === 0 ? (
+        {matchingOrders.length === 0 ? (
           <EmptyState
             icon="receipt_long"
             title="No orders in this stage"
             description="Orders move automatically as you accept, pack, and mark them ready."
           />
         ) : (
-          visibleOrders.map((order) => (
-            <View key={order.id} style={styles.card}>
-              <View style={styles.cardTop}>
-                <View style={styles.cardLeft}>
-                  <View style={styles.codeRow}>
+          matchingOrders.map((order) => (
+            <View key={order.id} style={styles.orderCard}>
+              <View style={styles.orderTopRow}>
+                <View style={styles.orderSummaryColumn}>
+                  <View style={styles.orderNumberRow}>
                     <Text
                       style={[
                         typography.monoMd,
@@ -96,14 +96,14 @@ export function VendorOrdersScreen() {
                       />
                     )}
                   </View>
-                  <Text style={[typography.titleMd, styles.title]}>{order.customerName}</Text>
-                  <Text style={[typography.bodySm, typography.tabular, styles.subtitle]}>
+                  <Text style={[typography.titleMd, styles.titleText]}>{order.customerName}</Text>
+                  <Text style={[typography.bodySm, typography.tabular, styles.subtitleText]}>
                     {order.summaryText}
                   </Text>
                 </View>
 
-                <View style={styles.priceCol}>
-                  <Text style={[typography.titleLg, typography.tabular, styles.title]}>
+                <View style={styles.orderAmountColumn}>
+                  <Text style={[typography.titleLg, typography.tabular, styles.titleText]}>
                     {formatRupees(order.amount)}
                   </Text>
                   <Text style={[typography.labelSm, styles.primaryText]}>
@@ -113,25 +113,25 @@ export function VendorOrdersScreen() {
               </View>
 
               <View style={styles.itemsBox}>
-                <Text style={[typography.bodySm, styles.title]}>{order.itemsLine}</Text>
-                <Text style={[typography.bodySm, styles.subtitle]}>{order.addressLine}</Text>
+                <Text style={[typography.bodySm, styles.titleText]}>{order.itemsLine}</Text>
+                <Text style={[typography.bodySm, styles.subtitleText]}>{order.addressLine}</Text>
               </View>
 
               {order.status === 'new' ? (
-                <View style={styles.btnGrid}>
+                <View style={styles.actionRow}>
                   <ActionButton
                     label="Reject"
                     variant="destructive"
                     compact
                     onPress={() => rejectOrder(order.id)}
-                    style={styles.flexBtn}
+                    style={styles.flexActionButton}
                   />
                   <ActionButton
                     label="Accept Order"
                     variant="primary"
                     compact
                     onPress={() => updateOrderStatus(order.id, 'preparing')}
-                    style={styles.flexBtn}
+                    style={styles.flexActionButton}
                   />
                 </View>
               ) : order.status === 'preparing' ? (
@@ -158,11 +158,11 @@ export function VendorOrdersScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: {
+  screenContainer: {
     flex: 1,
     backgroundColor: palette.background,
   },
-  header: {
+  stickyHeader: {
     backgroundColor: palette.surface,
     borderBottomWidth: 1,
     borderBottomColor: palette.outlineVariant,
@@ -170,21 +170,21 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.gutterMd,
     gap: spacing.gutterMd,
   },
-  headerTop: {
+  headerTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  title: {
+  titleText: {
     color: palette.onSurface,
   },
-  subtitle: {
+  subtitleText: {
     color: palette.onSurfaceVariant,
   },
   primaryText: {
     color: palette.primary,
   },
-  scroll: {
+  scrollView: {
     flex: 1,
   },
   scrollContent: {
@@ -192,29 +192,29 @@ const styles = StyleSheet.create({
     gap: spacing.gutterMd,
     paddingBottom: spacing.gutterXl,
   },
-  card: {
+  orderCard: {
     backgroundColor: palette.surface,
     borderRadius: radii.lg,
     padding: spacing.gutterMd,
     gap: spacing.gutterSm,
     ...cardElevation,
   },
-  cardTop: {
+  orderTopRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
     gap: spacing.gutterSm,
   },
-  cardLeft: {
+  orderSummaryColumn: {
     flex: 1,
     gap: 2,
   },
-  codeRow: {
+  orderNumberRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.gutterXs,
   },
-  priceCol: {
+  orderAmountColumn: {
     alignItems: 'flex-end',
   },
   itemsBox: {
@@ -225,12 +225,12 @@ const styles = StyleSheet.create({
     padding: spacing.gutterSm,
     gap: 2,
   },
-  btnGrid: {
+  actionRow: {
     flexDirection: 'row',
     gap: spacing.gutterSm,
     paddingTop: spacing.gutterXs,
   },
-  flexBtn: {
+  flexActionButton: {
     flex: 1,
   },
 });

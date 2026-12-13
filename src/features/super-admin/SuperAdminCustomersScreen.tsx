@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ActionButton } from '@/components/ActionButton';
-import { BottomSheetModal } from '@/components/BottomSheetModal';
-import { EmptyState } from '@/components/EmptyState';
-import { FilterChipRow } from '@/components/FilterChipRow';
-import { SearchField } from '@/components/SearchField';
-import { StatusBadge } from '@/components/StatusBadge';
+import { ActionButton } from '@/components/buttons/ActionButton';
+import { EmptyState } from '@/components/common/EmptyState';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { FilterChipRow } from '@/components/forms/FilterChipRow';
+import { SearchField } from '@/components/forms/SearchField';
+import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
 import { useSuperAdminStore } from '@/store/superAdminStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
@@ -28,8 +28,8 @@ export function SuperAdminCustomersScreen() {
   const [selectedFilter, setSelectedFilter] = useState('all');
   const [inspectingCustomer, setInspectingCustomer] = useState<PlatformCustomer | null>(null);
 
-  const filteredCustomers = useMemo(() => {
-    const q = query.trim().toLowerCase();
+  const matchingCustomers = useMemo(() => {
+    const normalizedQuery = query.trim().toLowerCase();
     return customers.filter((customer) => {
       const matchesFilter =
         selectedFilter === 'all' ||
@@ -37,10 +37,10 @@ export function SuperAdminCustomersScreen() {
           ? Boolean(customer.isNewToday)
           : customer.status === selectedFilter);
       const matchesQuery =
-        q.length === 0 ||
-        customer.fullName.toLowerCase().includes(q) ||
-        customer.zone.toLowerCase().includes(q) ||
-        customer.maskedPhone.toLowerCase().includes(q);
+        normalizedQuery.length === 0 ||
+        customer.fullName.toLowerCase().includes(normalizedQuery) ||
+        customer.zone.toLowerCase().includes(normalizedQuery) ||
+        customer.maskedPhone.toLowerCase().includes(normalizedQuery);
       return matchesFilter && matchesQuery;
     });
   }, [customers, query, selectedFilter]);
@@ -76,14 +76,14 @@ export function SuperAdminCustomersScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {filteredCustomers.length === 0 ? (
+        {matchingCustomers.length === 0 ? (
           <EmptyState
             icon="group"
             title="No matching customers"
             description="Adjust your search query or status filter."
           />
         ) : (
-          filteredCustomers.map((customer) => {
+          matchingCustomers.map((customer) => {
             const isBlocked = customer.status === 'blocked';
             return (
               <View key={customer.id} style={styles.card}>

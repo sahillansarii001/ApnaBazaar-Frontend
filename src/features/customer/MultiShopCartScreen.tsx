@@ -1,24 +1,24 @@
-import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ActionButton } from '@/components/ActionButton';
-import { AppIcon } from '@/components/AppIcon';
-import { BottomSheetModal } from '@/components/BottomSheetModal';
-import { EmptyState } from '@/components/EmptyState';
-import { QuantityStepper } from '@/components/QuantityStepper';
-import { ContextualHeader } from '@/components/ScreenHeader';
-import { StatusBadge } from '@/components/StatusBadge';
-import { stitchImages } from '@/constants/stitchImages';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActionButton } from '@/components/buttons/ActionButton';
+import { EmptyState } from '@/components/common/EmptyState';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { ContextualHeader } from '@/components/navigation/ContextualHeader';
+import { StickyFooterBar } from '@/components/navigation/StickyFooterBar';
+import { CartBillSummaryCard } from '@/features/customer/components/CartBillSummaryCard';
+import {
+  type CheckoutPaymentMethod,
+  CheckoutPaymentSheet,
+} from '@/features/customer/components/CheckoutPaymentSheet';
+import { VendorCartGroupCard } from '@/features/customer/components/VendorCartGroupCard';
 import { useCustomerStore } from '@/store/customerStore';
 import { useSessionStore } from '@/store/sessionStore';
-import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
+import { palette, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 import { formatRupees } from '@/utils/formatters';
 
 export function MultiShopCartScreen() {
-  const insets = useSafeAreaInsets();
   const router = useRouter();
   const selectedAddress = useSessionStore((state) => state.selectedAddress);
   const cartItems = useCustomerStore((state) => state.cartItems);
@@ -28,25 +28,26 @@ export function MultiShopCartScreen() {
   const getGroupedCart = useCustomerStore((state) => state.getGroupedCart);
   const getBillSummary = useCustomerStore((state) => state.getBillSummary);
 
-  const [checkoutOpen, setCheckoutOpen] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState<'UPI' | 'Card' | 'COD'>('UPI');
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [selectedPaymentMethod, setSelectedPaymentMethod] =
+    useState<CheckoutPaymentMethod>('UPI');
 
   const shopGroups = getGroupedCart();
-  const summary = getBillSummary();
+  const billSummary = getBillSummary();
 
-  const handleConfirmOrder = () => {
-    checkoutMultiShopCart(paymentMethod);
-    setCheckoutOpen(false);
+  const handleConfirmCheckout = () => {
+    checkoutMultiShopCart(selectedPaymentMethod);
+    setIsCheckoutOpen(false);
     router.replace('/(customer)/orders');
   };
 
   return (
-    <View style={styles.screen}>
+    <View style={styles.screenContainer}>
       <ContextualHeader
         title="Multi-Shop Cart"
         subtitle={
           cartItems.length > 0
-            ? `${summary.shopCount} local shops • ${summary.totalItemsCount} items`
+            ? `${billSummary.shopCount} local shops • ${billSummary.totalItemsCount} items`
             : 'No items in cart'
         }
         onBack={() => router.back()}
@@ -54,7 +55,7 @@ export function MultiShopCartScreen() {
       />
 
       <ScrollView
-        style={styles.scroll}
+        style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
@@ -68,215 +69,59 @@ export function MultiShopCartScreen() {
           />
         ) : (
           <>
-            {shopGroups.map((group, groupIndex) => {
-              const shopSubtotal = group.items.reduce(
-                (acc, item) => acc + item.unitPrice * item.quantity,
-                0
-              );
-
-              return (
-                <View key={group.shopId} style={styles.shopCard}>
-                  <View style={styles.shopHeader}>
-                    <View style={styles.shopHeaderLeft}>
-                      <AppIcon name="storefront" size={18} color={palette.primary} />
-                      <Text style={[typography.labelLg, styles.onSurfaceText]}>
-                        Shop {groupIndex + 1} – {group.shopName}
-                      </Text>
-                    </View>
-                    <Text style={[typography.labelSm, typography.tabular, styles.primaryText]}>
-                      {group.distanceKm} km • {group.packageLabel}
-                    </Text>
-                  </View>
-
-                  <View style={styles.itemsBody}>
-                    {group.items.map((item, idx) => (
-                      <View
-                        key={item.id}
-                        style={[
-                          styles.itemRow,
-                          idx > 0 && styles.itemDivider,
-                        ]}
-                      >
-                        <View style={styles.itemLeft}>
-                          {item.imageKey ? (
-                            <Image
-                              source={stitchImages[item.imageKey]}
-                              style={styles.itemImg}
-                              contentFit="cover"
-                            />
-                          ) : (
-                            <View style={styles.itemIconFallback}>
-                              <AppIcon
-                                name={item.fallbackIcon ?? 'grocery'}
-                                size={22}
-                                color={palette.primary}
-                              />
-                            </View>
-                          )}
-                          <View style={styles.itemMeta}>
-                            <View style={styles.itemTitleRow}>
-                              <Text
-                                style={[typography.labelLg, styles.onSurfaceText]}
-                                numberOfLines={1}
-                              >
-                                {item.name}
-                              </Text>
-                              {item.isGroupDeal ? (
-                                <StatusBadge label="Group" tone="primary" />
-                              ) : null}
-                            </View>
-                            <Text style={[typography.bodySm, typography.tabular, styles.mutedText]}>
-                              {item.unitDetail}
-                            </Text>
-                          </View>
-                        </View>
-
-                        <View style={styles.itemRight}>
-                          <QuantityStepper
-                            size="compact"
-                            valueText={String(item.quantity)}
-                            onDecrement={() => decrementCartItem(item.id)}
-                            onIncrement={() => incrementCartItem(item.id)}
-                          />
-                          <Text style={[typography.labelLg, typography.tabular, styles.lineTotal]}>
-                            {formatRupees(item.unitPrice * item.quantity)}
-                          </Text>
-                        </View>
-                      </View>
-                    ))}
-                  </View>
-
-                  <View style={styles.shopFooter}>
-                    <Text style={[typography.bodySm, styles.mutedText]}>
-                      {group.shopName.replace(' Store', '')} Subtotal
-                    </Text>
-                    <Text style={[typography.labelLg, typography.tabular, styles.onSurfaceText]}>
-                      {formatRupees(shopSubtotal)}
-                    </Text>
-                  </View>
-                </View>
-              );
-            })}
-
-            {/* Bill Summary */}
-            <View style={styles.billCard}>
-              <Text style={[typography.titleMd, styles.onSurfaceText]}>Bill Summary</Text>
-              <View style={styles.billRow}>
-                <Text style={[typography.bodyMd, styles.mutedText]}>
-                  Overall Subtotal ({summary.shopCount} shops)
-                </Text>
-                <Text style={[typography.bodyMd, typography.tabular, styles.onSurfaceText]}>
-                  {formatRupees(summary.regularSubtotal)}
-                </Text>
-              </View>
-              <View style={styles.billRow}>
-                <Text style={[typography.bodyMd, styles.primaryText]}>
-                  Group Discount Savings
-                </Text>
-                <Text style={[typography.labelLg, typography.tabular, styles.primaryText]}>
-                  {summary.groupSavings > 0 ? `−${formatRupees(summary.groupSavings)}` : '₹0'}
-                </Text>
-              </View>
-              <View style={styles.billRow}>
-                <Text style={[typography.bodyMd, styles.mutedText]}>Building Delivery Fee</Text>
-                <Text style={[typography.bodyMd, typography.tabular, styles.onSurfaceText]}>
-                  {formatRupees(summary.deliveryFee)}
-                </Text>
-              </View>
-              <View style={styles.billTotalRow}>
-                <Text style={[typography.titleMd, styles.onSurfaceText]}>Final Total</Text>
-                <Text style={[typography.titleLg, typography.tabular, styles.onSurfaceText]}>
-                  {formatRupees(summary.finalTotal)}
-                </Text>
-              </View>
-              <Text style={[typography.bodySm, styles.mutedText]}>
-                Each shop fulfils its own portion in separate sealed packages. You receive one combined checkout &amp; individual shop invoices.
-              </Text>
-            </View>
+            {shopGroups.map((shopGroup, shopIndex) => (
+              <VendorCartGroupCard
+                key={shopGroup.shopId}
+                shopGroup={shopGroup}
+                shopIndex={shopIndex}
+                onIncrementItem={incrementCartItem}
+                onDecrementItem={decrementCartItem}
+              />
+            ))}
+            <CartBillSummaryCard summary={billSummary} />
           </>
         )}
       </ScrollView>
 
-      {/* Sticky Checkout Bar */}
       {cartItems.length > 0 ? (
-        <View
-          style={[
-            styles.stickyFooter,
-            { paddingBottom: Math.max(insets.bottom, spacing.gutterMd) },
-          ]}
-        >
+        <StickyFooterBar>
           <View>
             <Text style={[typography.labelSm, typography.tabular, styles.primaryText]}>
-              Saved {formatRupees(summary.groupSavings)} via Group Deal
+              Saved {formatRupees(billSummary.groupSavings)} via Group Deal
             </Text>
             <Text style={[typography.titleLg, typography.tabular, styles.onSurfaceText]}>
-              {formatRupees(summary.finalTotal)}
+              {formatRupees(billSummary.finalTotal)}
             </Text>
           </View>
           <ActionButton
             label="Proceed to Checkout"
             icon="arrow_forward"
-            onPress={() => setCheckoutOpen(true)}
-            style={styles.checkoutBtn}
+            onPress={() => setIsCheckoutOpen(true)}
+            style={styles.checkoutButton}
           />
-        </View>
+        </StickyFooterBar>
       ) : null}
 
-      <BottomSheetModal
-        visible={checkoutOpen}
-        title="Confirm Combined Checkout"
-        subtitle={`Delivering to ${selectedAddress.buildingName} • ${selectedAddress.flatDetail}`}
-        onClose={() => setCheckoutOpen(false)}
-      >
-        <View style={styles.paymentMethods}>
-          {(['UPI', 'Card', 'COD'] as const).map((method) => {
-            const active = paymentMethod === method;
-            return (
-              <Pressable
-                key={method}
-                onPress={() => setPaymentMethod(method)}
-                style={[styles.paymentOption, active && styles.paymentOptionActive]}
-              >
-                <Text
-                  style={[
-                    typography.labelLg,
-                    { color: active ? palette.primary : palette.onSurface },
-                  ]}
-                >
-                  {method === 'UPI'
-                    ? 'UPI (GPay / PhonePe)'
-                    : method === 'Card'
-                      ? 'Debit / Credit Card'
-                      : 'Cash on Delivery'}
-                </Text>
-                {active ? <StatusBadge label="Selected" tone="soft" /> : null}
-              </Pressable>
-            );
-          })}
-        </View>
-
-        <View style={styles.confirmRow}>
-          <Text style={[typography.titleMd, styles.onSurfaceText]}>Payable Total</Text>
-          <Text style={[typography.headlineMd, typography.tabular, styles.primaryText]}>
-            {formatRupees(summary.finalTotal)}
-          </Text>
-        </View>
-
-        <ActionButton
-          label={`Place Order • ${formatRupees(summary.finalTotal)}`}
-          onPress={handleConfirmOrder}
-        />
-      </BottomSheetModal>
+      <CheckoutPaymentSheet
+        visible={isCheckoutOpen}
+        buildingName={selectedAddress.buildingName}
+        flatDetail={selectedAddress.flatDetail}
+        finalTotal={billSummary.finalTotal}
+        selectedPaymentMethod={selectedPaymentMethod}
+        onSelectPaymentMethod={setSelectedPaymentMethod}
+        onConfirmCheckout={handleConfirmCheckout}
+        onClose={() => setIsCheckoutOpen(false)}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
+  screenContainer: {
     flex: 1,
     backgroundColor: palette.background,
   },
-  scroll: {
+  scrollView: {
     flex: 1,
   },
   scrollContent: {
@@ -284,159 +129,13 @@ const styles = StyleSheet.create({
     gap: spacing.gutterLg,
     paddingBottom: spacing.gutterXl,
   },
-  shopCard: {
-    backgroundColor: palette.surface,
-    borderRadius: radii.lg,
-    overflow: 'hidden',
-    ...cardElevation,
-  },
-  shopHeader: {
-    backgroundColor: palette.surfaceContainerLow,
-    borderBottomWidth: 1,
-    borderBottomColor: palette.outlineVariant,
-    paddingHorizontal: spacing.gutterMd,
-    paddingVertical: spacing.gutterSm,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.gutterSm,
-  },
-  shopHeaderLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.gutterSm,
-    flex: 1,
-  },
-  itemsBody: {
-    paddingHorizontal: spacing.gutterMd,
-  },
-  itemRow: {
-    paddingVertical: spacing.gutterMd,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.gutterSm,
-  },
-  itemDivider: {
-    borderTopWidth: 1,
-    borderTopColor: palette.outlineVariant,
-  },
-  itemLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.gutterSm,
-    flex: 1,
-    minWidth: 0,
-  },
-  itemImg: {
-    width: 48,
-    height: 48,
-    borderRadius: radii.default,
-  },
-  itemIconFallback: {
-    width: 48,
-    height: 48,
-    borderRadius: radii.default,
-    backgroundColor: palette.surfaceContainer,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  itemMeta: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
-  },
-  itemTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  itemRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.gutterSm,
-  },
-  lineTotal: {
-    color: palette.onSurface,
-    minWidth: 44,
-    textAlign: 'right',
-  },
-  shopFooter: {
-    backgroundColor: palette.surfaceContainerLow,
-    borderTopWidth: 1,
-    borderTopColor: palette.outlineVariant,
-    paddingHorizontal: spacing.gutterMd,
-    paddingVertical: spacing.gutterSm,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  billCard: {
-    backgroundColor: palette.surface,
-    borderRadius: radii.lg,
-    padding: spacing.gutterMd,
-    gap: spacing.gutterSm,
-    ...cardElevation,
-  },
-  billRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  billTotalRow: {
-    paddingTop: spacing.gutterSm,
-    borderTopWidth: 1,
-    borderTopColor: palette.outlineVariant,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
   onSurfaceText: {
     color: palette.onSurface,
-  },
-  mutedText: {
-    color: palette.onSurfaceVariant,
   },
   primaryText: {
     color: palette.primary,
   },
-  stickyFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.gutterMd,
-    backgroundColor: palette.surface,
-    borderTopWidth: 1,
-    borderTopColor: palette.outlineVariant,
-    paddingHorizontal: spacing.pageMargin,
-    paddingTop: spacing.gutterMd,
-  },
-  checkoutBtn: {
+  checkoutButton: {
     flex: 1,
-  },
-  paymentMethods: {
-    gap: spacing.gutterSm,
-  },
-  paymentOption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: spacing.gutterMd,
-    borderRadius: radii.md,
-    backgroundColor: palette.background,
-    borderWidth: 1,
-    borderColor: palette.outlineVariant,
-  },
-  paymentOptionActive: {
-    borderColor: palette.primary,
-    backgroundColor: palette.surfaceContainerLow,
-  },
-  confirmRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: spacing.gutterSm,
-    borderTopWidth: 1,
-    borderTopColor: palette.outlineVariant,
   },
 });

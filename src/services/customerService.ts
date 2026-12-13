@@ -1,11 +1,8 @@
 import { appEnv } from '@/constants/env';
-import {
-  customerCategories,
-  customerOrdersSeed,
-  groupDealsSeed,
-  nearbyShopsSeed,
-  productsSeed,
-} from '@/mocks/customerSeed';
+import { customerOrdersSeed } from '@/mocks/customer/cartAndOrdersSeed';
+import { customerCategories, nearbyShopsSeed } from '@/mocks/customer/categoriesAndShopsSeed';
+import { groupDealsSeed } from '@/mocks/customer/groupDealsSeed';
+import { productsSeed } from '@/mocks/customer/productsCatalogSeed';
 import { requestJson } from '@/services/apiClient';
 import type {
   ApiResponse,
@@ -40,40 +37,41 @@ export const customerService = {
         orders: customerOrdersSeed,
       };
     }
-    const res = await requestJson<ApiResponse<CustomerCatalogSnapshot>>('/customer/catalog');
-    return res.data;
+    const apiResponse = await requestJson<ApiResponse<CustomerCatalogSnapshot>>('/customer/catalog');
+    return apiResponse.data;
   },
 
   async joinGroupDeal(payload: JoinGroupDealRequest, token?: string): Promise<GroupDeal> {
     if (appEnv.useMockData) {
-      const target = groupDealsSeed.find((deal) => deal.id === payload.dealId) ?? groupDealsSeed[0];
+      const targetDeal = groupDealsSeed.find((deal) => deal.id === payload.dealId) ?? groupDealsSeed[0];
       return {
-        ...target,
-        currentQuantity: target.currentQuantity + payload.quantity,
+        ...targetDeal,
+        currentQuantity: targetDeal.currentQuantity + payload.quantity,
         joinedByCurrentUser: true,
-        userCommittedQuantity: target.userCommittedQuantity + payload.quantity,
+        userCommittedQuantity: targetDeal.userCommittedQuantity + payload.quantity,
       };
     }
-    const res = await requestJson<ApiResponse<GroupDeal>>(`/group-deals/${payload.dealId}/join`, {
+    const apiResponse = await requestJson<ApiResponse<GroupDeal>>(`/group-deals/${payload.dealId}/join`, {
       method: 'POST',
       body: { quantity: payload.quantity },
       token,
     });
-    return res.data;
+    return apiResponse.data;
   },
 
   async createGroupDeal(payload: CreateGroupDealRequest, token?: string): Promise<GroupDeal> {
     if (appEnv.useMockData) {
-      const product = productsSeed.find((item) => item.id === payload.productId) ?? productsSeed[0];
+      const matchedProduct =
+        productsSeed.find((product) => product.id === payload.productId) ?? productsSeed[0];
       return {
         ...groupDealsSeed[0],
         id: `deal-${Date.now()}`,
         campaignCode: `#GRP-${Math.floor(4100 + Math.random() * 800)}`,
-        title: `${product.name} (${product.packOptions[0]?.weightText ?? '1 kg'})`,
-        productId: product.id,
-        productTitle: product.name,
-        shopId: product.shopId,
-        shopName: product.shopName,
+        title: `${matchedProduct.name} (${matchedProduct.packOptions[0]?.weightText ?? '1 kg'})`,
+        productId: matchedProduct.id,
+        productTitle: matchedProduct.name,
+        shopId: matchedProduct.shopId,
+        shopName: matchedProduct.shopName,
         currentQuantity: payload.initialQuantity,
         targetQuantity: payload.targetQuantity,
         participantsCount: 1,
@@ -86,12 +84,12 @@ export const customerService = {
         createdByCurrentUser: true,
       };
     }
-    const res = await requestJson<ApiResponse<GroupDeal>>('/group-deals', {
+    const apiResponse = await requestJson<ApiResponse<GroupDeal>>('/group-deals', {
       method: 'POST',
       body: payload,
       token,
     });
-    return res.data;
+    return apiResponse.data;
   },
 
   async placeMultiShopOrder(payload: PlaceOrderRequest, token?: string): Promise<CustomerOrderRecord> {
@@ -109,11 +107,11 @@ export const customerService = {
         isGroupOrder: true,
       };
     }
-    const res = await requestJson<ApiResponse<CustomerOrderRecord>>('/orders/checkout', {
+    const apiResponse = await requestJson<ApiResponse<CustomerOrderRecord>>('/orders/checkout', {
       method: 'POST',
       body: payload,
       token,
     });
-    return res.data;
+    return apiResponse.data;
   },
 };

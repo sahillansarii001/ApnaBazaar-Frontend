@@ -35,8 +35,8 @@ export const vendorService = {
         transactions: vendorTransactionsSeed,
       };
     }
-    const res = await requestJson<ApiResponse<VendorDashboardSnapshot>>('/vendor/dashboard');
-    return res.data;
+    const apiResponse = await requestJson<ApiResponse<VendorDashboardSnapshot>>('/vendor/dashboard');
+    return apiResponse.data;
   },
 
   async updateOrderStatus(orderId: string, status: VendorOrderStatus, token?: string): Promise<void> {
@@ -63,11 +63,11 @@ export const vendorService = {
         imageKey: 'basmatiRice',
       };
     }
-    const res = await requestJson<ApiResponse<VendorInventoryItem>>('/vendor/products', {
+    const apiResponse = await requestJson<ApiResponse<VendorInventoryItem>>('/vendor/products', {
       method: 'POST',
       body: payload,
       token,
     });
-    return res.data;
+    return apiResponse.data;
   },
 };

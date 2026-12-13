@@ -100,10 +100,13 @@ export const useBuildingAdminStore = create<BuildingAdminState>((set) => ({
 
   toggleWindowActive: (windowId) =>
     set((state) => ({
-      windows: state.windows.map((win) =>
-        win.id === windowId
-          ? { ...win, status: win.status === 'Active' ? 'Open' : 'Active' }
-          : win
+      windows: state.windows.map((deliveryWindow) =>
+        deliveryWindow.id === windowId
+          ? {
+              ...deliveryWindow,
+              status: deliveryWindow.status === 'Active' ? 'Open' : 'Active',
+            }
+          : deliveryWindow
       ),
     })),
 
@@ -124,14 +127,16 @@ export const useBuildingAdminStore = create<BuildingAdminState>((set) => ({
 
   updateAnnouncement: (id, title, body) =>
     set((state) => ({
-      announcements: state.announcements.map((item) =>
-        item.id === id ? { ...item, title: title.trim(), body: body.trim() } : item
+      announcements: state.announcements.map((announcement) =>
+        announcement.id === id
+          ? { ...announcement, title: title.trim(), body: body.trim() }
+          : announcement
       ),
     })),
 
   deleteAnnouncement: (id) =>
     set((state) => ({
-      announcements: state.announcements.filter((item) => item.id !== id),
+      announcements: state.announcements.filter((announcement) => announcement.id !== id),
     })),
 
   updateBuildingProfile: (buildingName, address) =>

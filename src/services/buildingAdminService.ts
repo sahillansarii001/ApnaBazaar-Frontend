@@ -34,8 +34,8 @@ export const buildingAdminService = {
         announcements: announcementsSeed,
       };
     }
-    const res = await requestJson<ApiResponse<BuildingAdminSnapshot>>('/building-admin/dashboard');
-    return res.data;
+    const apiResponse = await requestJson<ApiResponse<BuildingAdminSnapshot>>('/building-admin/dashboard');
+    return apiResponse.data;
   },
 
   async publishAnnouncement(
@@ -52,11 +52,11 @@ export const buildingAdminService = {
         recipientCount: 41,
       };
     }
-    const res = await requestJson<ApiResponse<BuildingAnnouncement>>('/building-admin/announcements', {
+    const apiResponse = await requestJson<ApiResponse<BuildingAnnouncement>>('/building-admin/announcements', {
       method: 'POST',
       body: payload,
       token,
     });
-    return res.data;
+    return apiResponse.data;
   },
 };

@@ -33,8 +33,8 @@ export const superAdminService = {
         topShops: topPerformingShopsSeed,
       };
     }
-    const res = await requestJson<ApiResponse<SuperAdminSnapshot>>('/admin/overview');
-    return res.data;
+    const apiResponse = await requestJson<ApiResponse<SuperAdminSnapshot>>('/admin/overview');
+    return apiResponse.data;
   },
 
   async reviewVendorApplication(

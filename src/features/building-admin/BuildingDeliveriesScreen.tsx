@@ -1,8 +1,8 @@
 import { Image } from 'expo-image';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppIcon } from '@/components/AppIcon';
-import { StatusBadge } from '@/components/StatusBadge';
+import { AppIcon } from '@/components/common/AppIcon';
+import { StatusBadge } from '@/components/common/StatusBadge';
 import { stitchImages } from '@/constants/stitchImages';
 import { useBuildingAdminStore } from '@/store/buildingAdminStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
@@ -31,7 +31,6 @@ export function BuildingDeliveriesScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Coordination Windows */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Text style={[typography.titleMd, styles.title]}>Coordination Windows</Text>
@@ -40,22 +39,22 @@ export function BuildingDeliveriesScreen() {
             </Pressable>
           </View>
 
-          {windows.map((win) => {
-            const isActive = win.status === 'Active';
+          {windows.map((deliveryWindow) => {
+            const isActive = deliveryWindow.status === 'Active';
             return (
               <Pressable
-                key={win.id}
-                onPress={() => toggleWindowActive(win.id)}
+                key={deliveryWindow.id}
+                onPress={() => toggleWindowActive(deliveryWindow.id)}
                 style={[styles.windowCard, isActive && styles.windowCardActive]}
               >
                 <View>
-                  <Text style={[typography.labelLg, styles.title]}>{win.title}</Text>
+                  <Text style={[typography.labelLg, styles.title]}>{deliveryWindow.title}</Text>
                   <Text style={[typography.bodySm, typography.tabular, styles.subtitle]}>
-                    {win.bookedCount} of {win.capacityCount} capacity booked
+                    {deliveryWindow.bookedCount} of {deliveryWindow.capacityCount} capacity booked
                   </Text>
                 </View>
                 <StatusBadge
-                  label={win.status}
+                  label={deliveryWindow.status}
                   tone={isActive ? 'primary' : 'neutral'}
                   pill
                 />
@@ -68,7 +67,6 @@ export function BuildingDeliveriesScreen() {
           </Text>
         </View>
 
-        {/* Incoming Delivery Partner */}
         <View style={styles.section}>
           <Text style={[typography.titleMd, styles.title]}>Incoming Delivery Partner</Text>
           <View style={styles.partnerCard}>
@@ -104,24 +102,25 @@ export function BuildingDeliveriesScreen() {
           </View>
         </View>
 
-        {/* Floor Overview (Privacy Protected) */}
         <View style={styles.section}>
           <Text style={[typography.titleMd, styles.title]}>
             Floor Overview (First Floor)
           </Text>
           <View style={styles.overviewCard}>
-            {floorDeliveries.map((row, idx) => (
+            {floorDeliveries.map((floorDelivery, rowIndex) => (
               <View
-                key={row.flatNumber}
-                style={[styles.overviewRow, idx > 0 && styles.overviewDivider]}
+                key={floorDelivery.flatNumber}
+                style={[styles.overviewRow, rowIndex > 0 && styles.overviewDivider]}
               >
-                <Text style={[typography.labelLg, styles.title]}>{row.flatNumber}</Text>
+                <Text style={[typography.labelLg, styles.title]}>
+                  {floorDelivery.flatNumber}
+                </Text>
                 <StatusBadge
-                  label={row.status}
+                  label={floorDelivery.status}
                   tone={
-                    row.status === 'Out for Delivery'
+                    floorDelivery.status === 'Out for Delivery'
                       ? 'primary'
-                      : row.status === 'Delivered'
+                      : floorDelivery.status === 'Delivered'
                         ? 'soft'
                         : 'neutral'
                   }

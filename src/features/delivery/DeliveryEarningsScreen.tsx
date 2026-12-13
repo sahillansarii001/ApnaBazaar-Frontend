@@ -1,9 +1,9 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppIcon } from '@/components/AppIcon';
-import { BarChartCard } from '@/components/BarChartCard';
-import { MetricCard } from '@/components/MetricCard';
-import { StatusBadge } from '@/components/StatusBadge';
+import { BarChartCard } from '@/components/cards/BarChartCard';
+import { MetricCard } from '@/components/cards/MetricCard';
+import { AppIcon } from '@/components/common/AppIcon';
+import { StatusBadge } from '@/components/common/StatusBadge';
 import { useDeliveryStore } from '@/store/deliveryStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
@@ -32,7 +32,6 @@ export function DeliveryEarningsScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Available Balance Hero Card */}
         <View style={styles.heroCard}>
           <View style={styles.heroTopRow}>
             <Text style={[typography.labelMd, styles.heroSub]}>Available Balance</Text>
@@ -61,7 +60,6 @@ export function DeliveryEarningsScreen() {
           </View>
         </View>
 
-        {/* 2x2 Earnings Grid */}
         <View style={styles.grid}>
           <View style={styles.gridRow}>
             <MetricCard
@@ -77,44 +75,44 @@ export function DeliveryEarningsScreen() {
           </View>
         </View>
 
-        {/* Weekly Earnings Chart */}
         <BarChartCard
           title="Weekly Trend"
           subtitle="Pending settlement: ₹190"
           rightSlot={<StatusBadge label="+12% vs last wk" tone="accent" pill />}
-          bars={weeklyTrend.map((item) => ({
-            label: item.day,
-            heightPercent: item.heightPercent,
-            color: item.color,
+          bars={weeklyTrend.map((dayEntry) => ({
+            label: dayEntry.day,
+            heightPercent: dayEntry.heightPercent,
+            color: dayEntry.color,
           }))}
         />
 
-        {/* Delivery-Wise Earnings & Payout History */}
         <View style={styles.card}>
           <Text style={[typography.titleMd, styles.title]}>
             Recent Deliveries &amp; Payouts
           </Text>
-          {payouts.map((entry, idx) => (
+          {payouts.map((payoutEntry, entryIndex) => (
             <View
-              key={entry.id}
-              style={[styles.txRow, idx > 0 && styles.txDivider]}
+              key={payoutEntry.id}
+              style={[styles.txRow, entryIndex > 0 && styles.txDivider]}
             >
               <View style={styles.txMeta}>
                 <Text style={[typography.labelMd, styles.title]} numberOfLines={1}>
-                  {entry.title}
+                  {payoutEntry.title}
                 </Text>
-                <Text style={[typography.bodySm, styles.subtitle]}>{entry.subtitle}</Text>
+                <Text style={[typography.bodySm, styles.subtitle]}>
+                  {payoutEntry.subtitle}
+                </Text>
               </View>
               <Text
                 style={[
                   typography.labelMd,
                   typography.tabular,
-                  { color: entry.amount >= 0 ? palette.primary : palette.onSurface },
+                  { color: payoutEntry.amount >= 0 ? palette.primary : palette.onSurface },
                 ]}
               >
-                {entry.amount >= 0
-                  ? `+${formatRupees(entry.amount)}`
-                  : formatRupees(entry.amount)}
+                {payoutEntry.amount >= 0
+                  ? `+${formatRupees(payoutEntry.amount)}`
+                  : formatRupees(payoutEntry.amount)}
               </Text>
             </View>
           ))}

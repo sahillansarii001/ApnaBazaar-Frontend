@@ -94,11 +94,11 @@ export const useVendorStore = create<VendorState>((set) => ({
 
   restockProduct: (productId, extraUnits) =>
     set((state) => ({
-      products: state.products.map((item) => {
-        if (item.id !== productId) return item;
-        const nextStock = item.stockCount + extraUnits;
+      products: state.products.map((inventoryItem) => {
+        if (inventoryItem.id !== productId) return inventoryItem;
+        const nextStock = inventoryItem.stockCount + extraUnits;
         return {
-          ...item,
+          ...inventoryItem,
           stockCount: nextStock,
           isLowStock: nextStock <= 10,
         };
@@ -107,10 +107,10 @@ export const useVendorStore = create<VendorState>((set) => ({
 
   updateProductPrice: (productId, price, stockCount) =>
     set((state) => ({
-      products: state.products.map((item) =>
-        item.id === productId
-          ? { ...item, price, stockCount, isLowStock: stockCount <= 10 }
-          : item
+      products: state.products.map((inventoryItem) =>
+        inventoryItem.id === productId
+          ? { ...inventoryItem, price, stockCount, isLowStock: stockCount <= 10 }
+          : inventoryItem
       ),
     })),
 

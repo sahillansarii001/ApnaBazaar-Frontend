@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ActionButton } from '@/components/ActionButton';
-import { EmptyState } from '@/components/EmptyState';
-import { FilterChipRow } from '@/components/FilterChipRow';
-import { StatusBadge } from '@/components/StatusBadge';
+import { ActionButton } from '@/components/buttons/ActionButton';
+import { EmptyState } from '@/components/common/EmptyState';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { FilterChipRow } from '@/components/forms/FilterChipRow';
 import { useBuildingAdminStore } from '@/store/buildingAdminStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
@@ -17,19 +17,25 @@ export function BuildingResidentsScreen() {
 
   const [selectedFilter, setSelectedFilter] = useState<'all' | 'pending' | 'verified' | 'rejected'>('all');
 
-  const pendingCount = residents.filter((r) => r.status === 'pending').length;
-  const verifiedCount = residents.filter((r) => r.status === 'verified').length;
-  const rejectedCount = residents.filter((r) => r.status === 'rejected').length;
+  const pendingCount = residents.filter(
+    (residentRequest) => residentRequest.status === 'pending'
+  ).length;
+  const verifiedCount = residents.filter(
+    (residentRequest) => residentRequest.status === 'verified'
+  ).length;
+  const rejectedCount = residents.filter(
+    (residentRequest) => residentRequest.status === 'rejected'
+  ).length;
 
-  const chips = [
+  const residentFilterOptions = [
     { id: 'all', label: `Pending (${pendingCount + 1})` },
     { id: 'verified', label: `Verified (${verifiedCount + 40})` },
     { id: 'rejected', label: `Rejected (${rejectedCount + 2})` },
   ];
 
-  const visibleResidents = useMemo(() => {
+  const matchingResidents = useMemo(() => {
     if (selectedFilter === 'all') return residents;
-    return residents.filter((item) => item.status === selectedFilter);
+    return residents.filter((residentRequest) => residentRequest.status === selectedFilter);
   }, [residents, selectedFilter]);
 
   return (
@@ -46,10 +52,10 @@ export function BuildingResidentsScreen() {
         </View>
 
         <FilterChipRow
-          options={chips}
+          options={residentFilterOptions}
           selectedId={selectedFilter}
-          onSelect={(id) =>
-            setSelectedFilter(id as 'all' | 'pending' | 'verified' | 'rejected')
+          onSelect={(filterId) =>
+            setSelectedFilter(filterId as 'all' | 'pending' | 'verified' | 'rejected')
           }
         />
       </View>
@@ -59,14 +65,14 @@ export function BuildingResidentsScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {visibleResidents.length === 0 ? (
+        {matchingResidents.length === 0 ? (
           <EmptyState
             icon="group"
             title="No residents in this tab"
             description="Pending approval requests and verified flat occupants appear here."
           />
         ) : (
-          visibleResidents.map((resident) => {
+          matchingResidents.map((resident) => {
             const isPending = resident.status === 'pending';
             const isVerified = resident.status === 'verified';
 

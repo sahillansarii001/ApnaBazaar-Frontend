@@ -2,26 +2,27 @@ import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ActionButton } from '@/components/ActionButton';
-import { AppIcon } from '@/components/AppIcon';
-import { ContextualHeader, IconCircleButton } from '@/components/ScreenHeader';
-import { StatusBadge } from '@/components/StatusBadge';
+import { ActionButton } from '@/components/buttons/ActionButton';
+import { IconCircleButton } from '@/components/buttons/IconCircleButton';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { ContextualHeader } from '@/components/navigation/ContextualHeader';
+import { StickyFooterBar } from '@/components/navigation/StickyFooterBar';
 import { stitchImages } from '@/constants/stitchImages';
+import { NearbyShopOffersSection } from '@/features/customer/components/NearbyShopOffersSection';
+import { ProductDiscountTiersCard } from '@/features/customer/components/ProductDiscountTiersCard';
 import { useCustomerStore } from '@/store/customerStore';
-import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
+import { palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
-import { formatRupees } from '@/utils/formatters';
+import { formatUnitRate } from '@/utils/formatters';
 
 export function ProductDetailsScreen() {
-  const insets = useSafeAreaInsets();
   const router = useRouter();
   const { productId } = useLocalSearchParams<{ productId: string }>();
   const products = useCustomerStore((state) => state.products);
   const cartItems = useCustomerStore((state) => state.cartItems);
   const addToCart = useCustomerStore((state) => state.addToCart);
 
-  const product = products.find((item) => item.id === productId) ?? products[0];
+  const product = products.find((candidate) => candidate.id === productId) ?? products[0];
   const [selectedPackId, setSelectedPackId] = useState(
     product.packOptions[0]?.id ?? 'pack-1'
   );
@@ -30,10 +31,10 @@ export function ProductDetailsScreen() {
   );
 
   const selectedPack =
-    product.packOptions.find((pack) => pack.id === selectedPackId) ??
+    product.packOptions.find((packOption) => packOption.id === selectedPackId) ??
     product.packOptions[0];
   const selectedOffer =
-    product.nearbyOffers.find((offer) => offer.shopId === selectedShopId) ??
+    product.nearbyOffers.find((shopOffer) => shopOffer.shopId === selectedShopId) ??
     product.nearbyOffers[0];
 
   const handleAddToCart = () => {
@@ -61,7 +62,7 @@ export function ProductDetailsScreen() {
   };
 
   return (
-    <View style={styles.screen}>
+    <View style={styles.screenContainer}>
       <ContextualHeader
         title="Product Details"
         centeredTitle
@@ -77,23 +78,21 @@ export function ProductDetailsScreen() {
       />
 
       <ScrollView
-        style={styles.scroll}
+        style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Large Product Image */}
         <View style={styles.heroBanner}>
-          <View style={styles.heroImgFrame}>
+          <View style={styles.heroImageFrame}>
             <Image
               source={stitchImages[product.imageKey]}
-              style={styles.heroImg}
+              style={styles.heroImage}
               contentFit="cover"
             />
           </View>
         </View>
 
-        <View style={styles.bodyPad}>
-          {/* Title, Brand & Regular Price */}
+        <View style={styles.bodyContent}>
           <View style={styles.titleSection}>
             <View style={styles.metaRow}>
               <Text style={[typography.labelMd, styles.primaryText]}>
@@ -108,34 +107,31 @@ export function ProductDetailsScreen() {
             <Text style={[typography.bodyMd, styles.mutedText]}>{product.description}</Text>
             <View style={styles.priceRow}>
               <Text style={[typography.headlineLg, typography.tabular, styles.onSurfaceText]}>
-                {formatRupees(selectedPack?.regularPrice ?? product.price)}/{product.unitLabel}
+                {formatUnitRate(selectedPack?.regularPrice ?? product.price, product.unitLabel)}
               </Text>
-              <Text style={[typography.bodySm, styles.mutedText]}>
-                Regular Individual Price
-              </Text>
+              <Text style={[typography.bodySm, styles.mutedText]}>Regular Individual Price</Text>
             </View>
           </View>
 
-          {/* Select Pack Size */}
-          <View style={styles.sectionGap}>
+          <View style={styles.sectionBlock}>
             <Text style={[typography.labelLg, styles.onSurfaceText]}>Select Pack Size</Text>
             <View style={styles.packGrid}>
-              {product.packOptions.map((pack) => {
-                const active = pack.id === selectedPack?.id;
+              {product.packOptions.map((packOption) => {
+                const isSelected = packOption.id === selectedPack?.id;
                 return (
                   <Pressable
-                    key={pack.id}
-                    onPress={() => setSelectedPackId(pack.id)}
-                    style={[styles.packBtn, active && styles.packBtnActive]}
+                    key={packOption.id}
+                    onPress={() => setSelectedPackId(packOption.id)}
+                    style={[styles.packButton, isSelected && styles.packButtonSelected]}
                   >
                     <Text
                       style={[
                         typography.labelMd,
                         typography.tabular,
-                        { color: active ? palette.primary : palette.onSurface },
+                        { color: isSelected ? palette.primary : palette.onSurface },
                       ]}
                     >
-                      {pack.label}
+                      {packOption.label}
                     </Text>
                   </Pressable>
                 );
@@ -143,147 +139,46 @@ export function ProductDetailsScreen() {
             </View>
           </View>
 
-          {/* Group Discount Tiers */}
           {product.discountTiers.length > 0 ? (
-            <View style={styles.tiersCard}>
-              <View style={styles.tiersHeader}>
-                <View style={styles.tiersTitleGroup}>
-                  <AppIcon name="groups" size={20} color={palette.primary} />
-                  <Text style={[typography.titleMd, styles.onSurfaceText]}>
-                    Group Discount Tiers
-                  </Text>
-                </View>
-                <StatusBadge label="Up to 20% OFF" tone="accent" />
-              </View>
-
-              <View style={styles.tiersGrid}>
-                {product.discountTiers.map((tier, idx) => {
-                  const isLiveTier = idx === 2;
-                  const isMaxTier = idx === product.discountTiers.length - 1;
-                  return (
-                    <View
-                      key={tier.id}
-                      style={[
-                        styles.tierBox,
-                        isLiveTier && styles.tierBoxLive,
-                        isMaxTier && styles.tierBoxMax,
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          typography.bodySm,
-                          typography.tabular,
-                          {
-                            color: isLiveTier
-                              ? palette.onPrimaryContainer
-                              : isMaxTier
-                                ? palette.onAccentContainer
-                                : palette.onSurfaceVariant,
-                          },
-                        ]}
-                      >
-                        {tier.rangeLabel}
-                        {isLiveTier ? ' (Live)' : ''}
-                      </Text>
-                      <Text
-                        style={[
-                          typography.labelLg,
-                          typography.tabular,
-                          {
-                            color: isLiveTier
-                              ? palette.onPrimaryContainer
-                              : isMaxTier
-                                ? palette.onAccentContainer
-                                : palette.onSurface,
-                          },
-                        ]}
-                      >
-                        ₹{tier.pricePerUnit}/{product.unitLabel}
-                      </Text>
-                    </View>
-                  );
-                })}
-              </View>
-
-              <Text style={[typography.bodySm, styles.mutedText]}>
-                Final group discount depends on the eligible combined quantity for the same shop, product, and active campaign before deadline.
-              </Text>
-            </View>
+            <ProductDiscountTiersCard
+              tiers={product.discountTiers}
+              unitLabel={product.unitLabel}
+            />
           ) : null}
 
-          {/* Available at Nearby Shops */}
-          <View style={styles.sectionGap}>
-            <Text style={[typography.titleMd, styles.onSurfaceText]}>
-              Available at Nearby Shops
-            </Text>
-            {product.nearbyOffers.map((offer) => {
-              const selected = offer.shopId === selectedOffer?.shopId;
-              return (
-                <Pressable
-                  key={offer.shopId}
-                  onPress={() => setSelectedShopId(offer.shopId)}
-                  style={[styles.shopOfferCard, selected && styles.shopOfferCardSelected]}
-                >
-                  <View style={styles.offerLeft}>
-                    <View style={styles.offerTitleRow}>
-                      <Text style={[typography.labelLg, styles.onSurfaceText]}>
-                        {offer.shopName}
-                      </Text>
-                      {selected ? <StatusBadge label="Selected" tone="soft" /> : null}
-                    </View>
-                    <Text style={[typography.bodySm, styles.mutedText]}>
-                      {offer.distanceKm} km •{' '}
-                      {offer.hasActiveGroupDeal
-                        ? offer.joinedQuantityText
-                        : 'Individual order only'}
-                    </Text>
-                  </View>
-                  <Text
-                    style={[
-                      typography.labelLg,
-                      typography.tabular,
-                      { color: selected ? palette.primary : palette.onSurface },
-                    ]}
-                  >
-                    ₹{offer.unitPrice}/{product.unitLabel}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          <NearbyShopOffersSection
+            offers={product.nearbyOffers}
+            selectedShopId={selectedOffer?.shopId}
+            unitLabel={product.unitLabel}
+            onSelectShop={setSelectedShopId}
+          />
         </View>
       </ScrollView>
 
-      {/* Dual Action Footer */}
-      <View
-        style={[
-          styles.stickyFooter,
-          { paddingBottom: Math.max(insets.bottom, spacing.gutterMd) },
-        ]}
-      >
+      <StickyFooterBar style={styles.dualFooter}>
         <ActionButton
           label="Add to Cart"
           variant="secondary"
           onPress={handleAddToCart}
-          style={styles.footerBtn}
+          style={styles.footerActionButton}
         />
         <ActionButton
           label="Join Group Deal"
           icon="groups"
           onPress={handleJoinGroupDeal}
-          style={styles.footerBtn}
+          style={styles.footerActionButton}
         />
-      </View>
+      </StickyFooterBar>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
+  screenContainer: {
     flex: 1,
     backgroundColor: palette.background,
   },
-  scroll: {
+  scrollView: {
     flex: 1,
   },
   scrollContent: {
@@ -295,18 +190,18 @@ const styles = StyleSheet.create({
     borderBottomColor: palette.outlineVariant,
     padding: spacing.gutterLg,
   },
-  heroImgFrame: {
+  heroImageFrame: {
     width: '100%',
     height: 224,
     borderRadius: radii.lg,
     backgroundColor: palette.surfaceContainerLow,
     overflow: 'hidden',
   },
-  heroImg: {
+  heroImage: {
     width: '100%',
     height: '100%',
   },
-  bodyPad: {
+  bodyContent: {
     padding: spacing.pageMargin,
     gap: spacing.gutterLg,
   },
@@ -334,14 +229,14 @@ const styles = StyleSheet.create({
     gap: spacing.gutterSm,
     paddingTop: spacing.gutterXs,
   },
-  sectionGap: {
+  sectionBlock: {
     gap: spacing.gutterSm,
   },
   packGrid: {
     flexDirection: 'row',
     gap: spacing.gutterSm,
   },
-  packBtn: {
+  packButton: {
     flex: 1,
     paddingVertical: spacing.gutterSm,
     paddingHorizontal: spacing.gutterSm,
@@ -351,86 +246,14 @@ const styles = StyleSheet.create({
     borderColor: palette.outlineVariant,
     alignItems: 'center',
   },
-  packBtnActive: {
+  packButtonSelected: {
     backgroundColor: palette.primarySoft,
     borderColor: palette.primary,
   },
-  tiersCard: {
-    backgroundColor: palette.surface,
-    borderRadius: radii.lg,
-    padding: spacing.gutterMd,
-    gap: spacing.gutterMd,
-    ...cardElevation,
-  },
-  tiersHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  dualFooter: {
     gap: spacing.gutterSm,
   },
-  tiersTitleGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.gutterXs,
-  },
-  tiersGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.gutterSm,
-  },
-  tierBox: {
-    width: '48.5%',
-    padding: spacing.gutterSm,
-    borderRadius: radii.md,
-    backgroundColor: palette.surfaceContainerLow,
-    borderWidth: 1,
-    borderColor: palette.outlineVariant,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  tierBoxLive: {
-    backgroundColor: palette.primaryContainer,
-    borderColor: palette.primary,
-  },
-  tierBoxMax: {
-    backgroundColor: palette.accentContainer,
-    borderColor: palette.accent,
-  },
-  shopOfferCard: {
-    backgroundColor: palette.surface,
-    borderWidth: 1,
-    borderColor: palette.outlineVariant,
-    borderRadius: radii.lg,
-    padding: spacing.gutterMd,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.gutterSm,
-  },
-  shopOfferCardSelected: {
-    borderColor: palette.primary,
-  },
-  offerLeft: {
-    flex: 1,
-    gap: 2,
-  },
-  offerTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.gutterXs,
-  },
-  stickyFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.gutterSm,
-    backgroundColor: palette.surface,
-    borderTopWidth: 1,
-    borderTopColor: palette.outlineVariant,
-    paddingHorizontal: spacing.pageMargin,
-    paddingTop: spacing.gutterMd,
-  },
-  footerBtn: {
+  footerActionButton: {
     flex: 1,
   },
 });

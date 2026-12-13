@@ -20,7 +20,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { MobileViewportFrame } from '@/components/MobileViewportFrame';
+import { MobileViewportFrame } from '@/components/common/MobileViewportFrame';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 

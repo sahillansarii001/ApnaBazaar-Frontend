@@ -1,11 +1,11 @@
 import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ActionButton } from '@/components/ActionButton';
-import { AppIcon } from '@/components/AppIcon';
-import { MetricCard } from '@/components/MetricCard';
-import { IconCircleButton } from '@/components/ScreenHeader';
-import { StatusBadge } from '@/components/StatusBadge';
+import { ActionButton } from '@/components/buttons/ActionButton';
+import { IconCircleButton } from '@/components/buttons/IconCircleButton';
+import { MetricCard } from '@/components/cards/MetricCard';
+import { AppIcon } from '@/components/common/AppIcon';
+import { StatusBadge } from '@/components/common/StatusBadge';
 import { useBuildingAdminStore } from '@/store/buildingAdminStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
@@ -17,9 +17,11 @@ export function BuildingHomeScreen() {
   const residents = useBuildingAdminStore((state) => state.residents);
   const windows = useBuildingAdminStore((state) => state.windows);
 
-  const pendingResidents = residents.filter((r) => r.status === 'pending');
-  const firstPending = pendingResidents[0];
-  const morningWindow = windows[0];
+  const pendingResidents = residents.filter(
+    (residentRequest) => residentRequest.status === 'pending'
+  );
+  const firstPendingResident = pendingResidents[0];
+  const morningDeliveryWindow = windows[0];
 
   return (
     <View style={styles.screen}>
@@ -53,7 +55,6 @@ export function BuildingHomeScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* 2x2 Summary KPI Cards */}
         <View style={styles.grid}>
           <View style={styles.gridRow}>
             <MetricCard
@@ -88,7 +89,6 @@ export function BuildingHomeScreen() {
           </View>
         </View>
 
-        {/* Quick Actions */}
         <View style={styles.section}>
           <Text style={[typography.titleMd, styles.title]}>Quick Actions</Text>
           <View style={styles.grid}>
@@ -127,8 +127,7 @@ export function BuildingHomeScreen() {
           </View>
         </View>
 
-        {/* Upcoming Delivery Window */}
-        {morningWindow ? (
+        {morningDeliveryWindow ? (
           <View style={styles.card}>
             <View style={styles.cardHeader}>
               <Text style={[typography.titleMd, styles.title]}>Next Coordination Window</Text>
@@ -142,16 +141,15 @@ export function BuildingHomeScreen() {
                   Morning Slot: 9 AM – 11 AM
                 </Text>
                 <Text style={[typography.bodySm, styles.subtitle]}>
-                  {morningWindow.bookedCount} scheduled deliveries • Gate 1 Entry
+                  {morningDeliveryWindow.bookedCount} scheduled deliveries • Gate 1 Entry
                 </Text>
               </View>
-              <StatusBadge label={morningWindow.status} tone="primary" pill />
+              <StatusBadge label={morningDeliveryWindow.status} tone="primary" pill />
             </View>
           </View>
         ) : null}
 
-        {/* Recent Resident Requests */}
-        {firstPending ? (
+        {firstPendingResident ? (
           <View style={styles.card}>
             <View style={styles.cardHeader}>
               <Text style={[typography.titleMd, styles.title]}>
@@ -166,7 +164,7 @@ export function BuildingHomeScreen() {
             <View style={styles.pendingRow}>
               <View style={styles.pendingMeta}>
                 <Text style={[typography.labelMd, styles.title]} numberOfLines={1}>
-                  {firstPending.fullName} • Flat 203
+                  {firstPendingResident.fullName} • Flat 203
                 </Text>
                 <Text style={[typography.bodySm, styles.subtitle]}>
                   Requested 09 Dec • Second Floor

@@ -81,6 +81,7 @@ export interface ProductItem {
   discountTiers: GroupDiscountTier[];
   nearbyOffers: ProductOfferByShop[];
   linkedDealId?: string;
+  isFeaturedPopular?: boolean;
 }
 
 export interface GroupParticipant {

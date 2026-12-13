@@ -4,16 +4,19 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { z } from 'zod';
-import { ActionButton } from '@/components/ActionButton';
-import { AppIcon } from '@/components/AppIcon';
-import { BrandLockup } from '@/components/BrandLockup';
-import { StatusBadge } from '@/components/StatusBadge';
+import { ActionButton } from '@/components/buttons/ActionButton';
+import { BrandLockup } from '@/components/common/BrandLockup';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import {
+  ROLE_WORKSPACE_OPTIONS,
+  RoleWorkspaceList,
+} from '@/features/auth/components/RoleWorkspaceList';
 import { useSessionStore } from '@/store/sessionStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 import type { UserRole } from '@/types/domain';
 
-const signInSchema = z.object({
+const signInFormSchema = z.object({
   phone: z
     .string()
     .trim()
@@ -21,57 +24,7 @@ const signInSchema = z.object({
   role: z.enum(['customer', 'vendor', 'delivery', 'super-admin', 'building-admin']),
 });
 
-type SignInFormValues = z.infer<typeof signInSchema>;
-
-const ROLE_CARDS: {
-  role: UserRole;
-  title: string;
-  subtitle: string;
-  icon: string;
-  badge: string;
-  route: '/(customer)' | '/(vendor)' | '/(delivery)' | '/(super-admin)' | '/(building-admin)';
-}[] = [
-  {
-    role: 'customer',
-    title: 'Customer App',
-    subtitle: 'Browse kirana shops, Group Deals & Multi-Shop Cart',
-    icon: 'shopping_bag',
-    badge: '5 Screens',
-    route: '/(customer)',
-  },
-  {
-    role: 'vendor',
-    title: 'Vendor App',
-    subtitle: 'Sharma Grocery • Orders, inventory, deals & payouts',
-    icon: 'storefront',
-    badge: '5 Screens',
-    route: '/(vendor)',
-  },
-  {
-    role: 'delivery',
-    title: 'Delivery Partner App',
-    subtitle: 'Vikram Singh • Route map, QR pickup & handover',
-    icon: 'two_wheeler',
-    badge: '6 Screens',
-    route: '/(delivery)',
-  },
-  {
-    role: 'super-admin',
-    title: 'Super Admin App',
-    subtitle: 'Platform GMV, KYC approvals, orders & analytics',
-    icon: 'bar_chart',
-    badge: '6 Screens',
-    route: '/(super-admin)',
-  },
-  {
-    role: 'building-admin',
-    title: 'Building Admin App',
-    subtitle: 'Green Heights • Flats, residents, slots & notices',
-    icon: 'apartment',
-    badge: '6 Screens',
-    route: '/(building-admin)',
-  },
-];
+type SignInFormValues = z.infer<typeof signInFormSchema>;
 
 export function RolePortalScreen() {
   const insets = useSafeAreaInsets();
@@ -84,7 +37,7 @@ export function RolePortalScreen() {
     setValue,
     formState: { errors },
   } = useForm<SignInFormValues>({
-    resolver: zodResolver(signInSchema),
+    resolver: zodResolver(signInFormSchema),
     defaultValues: {
       phone: '9845012345',
       role: 'customer',
@@ -93,21 +46,26 @@ export function RolePortalScreen() {
 
   const selectedRole = useWatch({ control, name: 'role' });
 
-  const openRole = (role: UserRole, phone?: string) => {
-    switchRole(role, undefined, phone ? `+91 ${phone}` : undefined);
-    const card = ROLE_CARDS.find((item) => item.role === role);
-    router.replace(card?.route ?? '/(customer)');
+  const navigateToRoleWorkspace = (role: UserRole, mobileDigits?: string) => {
+    switchRole(role, undefined, mobileDigits ? `+91 ${mobileDigits}` : undefined);
+    const matchingWorkspace = ROLE_WORKSPACE_OPTIONS.find(
+      (workspace) => workspace.role === role
+    );
+    router.replace(matchingWorkspace?.entryRoute ?? '/(customer)');
   };
 
-  const onSubmit = (values: SignInFormValues) => {
-    openRole(values.role, values.phone);
+  const handleSignInSubmit = (formValues: SignInFormValues) => {
+    navigateToRoleWorkspace(formValues.role, formValues.phone);
   };
+
+  const selectedWorkspaceTitle =
+    ROLE_WORKSPACE_OPTIONS.find((workspace) => workspace.role === selectedRole)?.title ?? 'App';
 
   return (
     <ScrollView
       style={styles.screen}
       contentContainerStyle={[
-        styles.content,
+        styles.scrollContent,
         {
           paddingTop: Math.max(insets.top + 12, 24),
           paddingBottom: Math.max(insets.bottom + 24, 32),
@@ -115,20 +73,20 @@ export function RolePortalScreen() {
       ]}
       showsVerticalScrollIndicator={false}
     >
-      <View style={styles.brandCard}>
-        <View style={styles.brandTop}>
+      <View style={styles.brandIntroCard}>
+        <View style={styles.brandHeaderRow}>
           <BrandLockup size="large" showTagline />
-          <StatusBadge label="Stitch 28 Screens" tone="soft" pill />
+          <StatusBadge label="5 Portals" tone="soft" pill />
         </View>
-        <Text style={[typography.bodyMd, styles.brandBody]}>
-          Smart multi-vendor neighbourhood grocery marketplace with live Group Deals.
+        <Text style={[typography.bodyMd, styles.brandSubtitle]}>
+          Multi-vendor neighbourhood grocery marketplace with live Group Deals.
         </Text>
       </View>
 
-      <View style={styles.card}>
+      <View style={styles.signInCard}>
         <Text style={[typography.titleMd, styles.sectionTitle]}>Sign in with mobile</Text>
-        <Text style={[typography.bodySm, styles.sectionSub]}>
-          Select your interface role or jump straight into any portal below.
+        <Text style={[typography.bodySm, styles.sectionSubtitle]}>
+          Select your role below or enter a mobile number to sign in.
         </Text>
 
         <View style={styles.fieldGroup}>
@@ -137,15 +95,15 @@ export function RolePortalScreen() {
             control={control}
             name="phone"
             render={({ field: { onChange, value } }) => (
-              <View style={styles.phoneInputRow}>
-                <Text style={[typography.labelLg, styles.countryCode]}>+91</Text>
+              <View style={styles.phoneInputWrapper}>
+                <Text style={[typography.labelLg, styles.countryPrefix]}>+91</Text>
                 <TextInput
                   value={value}
                   onChangeText={onChange}
                   keyboardType="phone-pad"
                   placeholder="9845012345"
                   placeholderTextColor={palette.onSurfaceVariant}
-                  style={[typography.bodyMd, styles.input]}
+                  style={[typography.bodyMd, styles.phoneTextInput]}
                 />
               </View>
             )}
@@ -156,8 +114,8 @@ export function RolePortalScreen() {
         </View>
 
         <ActionButton
-          label={`Continue to ${ROLE_CARDS.find((c) => c.role === selectedRole)?.title ?? 'App'}`}
-          onPress={handleSubmit(onSubmit)}
+          label={`Continue to ${selectedWorkspaceTitle}`}
+          onPress={handleSubmit(handleSignInSubmit)}
           icon="arrow_forward"
         />
 
@@ -172,38 +130,13 @@ export function RolePortalScreen() {
         </Pressable>
       </View>
 
-      <View style={styles.portalList}>
-        <Text style={[typography.titleMd, styles.sectionTitle]}>Open Role Workspace</Text>
-        {ROLE_CARDS.map((card) => {
-          const isSelected = selectedRole === card.role;
-          return (
-            <Pressable
-              key={card.role}
-              onPress={() => {
-                setValue('role', card.role);
-                openRole(card.role);
-              }}
-              style={({ pressed }) => [
-                styles.roleCard,
-                isSelected && styles.roleCardSelected,
-                pressed && styles.roleCardPressed,
-              ]}
-            >
-              <View style={styles.roleIconBox}>
-                <AppIcon name={card.icon} size={22} color={palette.primary} />
-              </View>
-              <View style={styles.roleMeta}>
-                <View style={styles.roleHeaderRow}>
-                  <Text style={[typography.titleMd, styles.roleTitle]}>{card.title}</Text>
-                  <StatusBadge label={card.badge} tone="soft" pill />
-                </View>
-                <Text style={[typography.bodySm, styles.roleSubtitle]}>{card.subtitle}</Text>
-              </View>
-              <AppIcon name="arrow_forward" size={18} color={palette.primary} />
-            </Pressable>
-          );
-        })}
-      </View>
+      <RoleWorkspaceList
+        selectedRole={selectedRole}
+        onOpenWorkspace={(targetRole) => {
+          setValue('role', targetRole);
+          navigateToRoleWorkspace(targetRole);
+        }}
+      />
     </ScrollView>
   );
 }
@@ -213,27 +146,27 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: palette.background,
   },
-  content: {
+  scrollContent: {
     paddingHorizontal: spacing.pageMargin,
     gap: spacing.gutterLg,
   },
-  brandCard: {
+  brandIntroCard: {
     backgroundColor: palette.surface,
     borderRadius: radii.xl,
     padding: spacing.gutterLg,
     gap: spacing.gutterSm,
     ...cardElevation,
   },
-  brandTop: {
+  brandHeaderRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
     gap: spacing.gutterSm,
   },
-  brandBody: {
+  brandSubtitle: {
     color: palette.onSurfaceVariant,
   },
-  card: {
+  signInCard: {
     backgroundColor: palette.surface,
     borderRadius: radii.lg,
     padding: spacing.gutterLg,
@@ -243,7 +176,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     color: palette.onSurface,
   },
-  sectionSub: {
+  sectionSubtitle: {
     color: palette.onSurfaceVariant,
     marginTop: -6,
   },
@@ -253,7 +186,7 @@ const styles = StyleSheet.create({
   fieldLabel: {
     color: palette.onSurface,
   },
-  phoneInputRow: {
+  phoneInputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: palette.background,
@@ -264,10 +197,10 @@ const styles = StyleSheet.create({
     height: 44,
     gap: spacing.gutterSm,
   },
-  countryCode: {
+  countryPrefix: {
     color: palette.primary,
   },
-  input: {
+  phoneTextInput: {
     flex: 1,
     color: palette.onSurface,
   },
@@ -280,49 +213,5 @@ const styles = StyleSheet.create({
   },
   registerLinkText: {
     color: palette.primary,
-  },
-  portalList: {
-    gap: spacing.gutterSm,
-  },
-  roleCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.gutterMd,
-    backgroundColor: palette.surface,
-    borderRadius: radii.lg,
-    padding: spacing.gutterMd,
-    ...cardElevation,
-  },
-  roleCardSelected: {
-    borderColor: palette.primary,
-  },
-  roleCardPressed: {
-    backgroundColor: palette.surfaceContainerLow,
-  },
-  roleIconBox: {
-    width: 44,
-    height: 44,
-    borderRadius: radii.default,
-    backgroundColor: palette.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  roleMeta: {
-    flex: 1,
-    gap: 2,
-    minWidth: 0,
-  },
-  roleHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.gutterXs,
-  },
-  roleTitle: {
-    color: palette.onSurface,
-    flexShrink: 1,
-  },
-  roleSubtitle: {
-    color: palette.onSurfaceVariant,
   },
 });

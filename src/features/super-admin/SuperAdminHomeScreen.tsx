@@ -1,12 +1,13 @@
 import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ActionButton } from '@/components/ActionButton';
-import { BarChartCard } from '@/components/BarChartCard';
-import { BrandLockup } from '@/components/BrandLockup';
-import { MetricCard } from '@/components/MetricCard';
-import { IconCircleButton } from '@/components/ScreenHeader';
-import { StatusBadge } from '@/components/StatusBadge';
+import { ActionButton } from '@/components/buttons/ActionButton';
+import { IconCircleButton } from '@/components/buttons/IconCircleButton';
+import { BarChartCard } from '@/components/cards/BarChartCard';
+import { MetricCard } from '@/components/cards/MetricCard';
+import { BrandLockup } from '@/components/common/BrandLockup';
+import { SectionHeader } from '@/components/common/SectionHeader';
+import { StatusBadge } from '@/components/common/StatusBadge';
 import { useSuperAdminStore } from '@/store/superAdminStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
@@ -17,7 +18,7 @@ export function SuperAdminHomeScreen() {
   const vendorApplications = useSuperAdminStore((state) => state.vendorApplications);
   const gmvBars = useSuperAdminStore((state) => state.gmvBars);
 
-  const pendingApp = vendorApplications[0];
+  const nextPendingVendor = vendorApplications[0];
 
   return (
     <View style={styles.screen}>
@@ -48,7 +49,6 @@ export function SuperAdminHomeScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* 6 Platform KPI Cards (2x3 Grid) */}
         <View style={styles.grid}>
           <View style={styles.gridRow}>
             <MetricCard
@@ -97,7 +97,6 @@ export function SuperAdminHomeScreen() {
           </View>
         </View>
 
-        {/* Daily Platform GMV Chart */}
         <BarChartCard
           title="Daily Platform GMV"
           subtitle="Individual vs. Group Deal volume"
@@ -106,45 +105,41 @@ export function SuperAdminHomeScreen() {
               <Text style={[typography.labelMd, styles.primaryText]}>Reports →</Text>
             </Pressable>
           }
-          bars={gmvBars.map((bar) => ({
-            label: bar.label,
-            heightPercent: bar.heightPercent,
-            color: bar.color,
+          bars={gmvBars.map((gmvBar) => ({
+            label: gmvBar.label,
+            heightPercent: gmvBar.heightPercent,
+            color: gmvBar.color,
           }))}
         />
 
-        {/* Pending Vendor Approvals */}
-        {pendingApp ? (
+        {nextPendingVendor ? (
           <View style={styles.section}>
-            <View style={styles.sectionHeader}>
-              <Text style={[typography.titleMd, styles.title]}>
-                Pending Vendor Approvals
-              </Text>
-              <Pressable onPress={() => router.push('/(super-admin)/vendor-verification')}>
-                <Text style={[typography.labelMd, styles.primaryText]}>Review (5)</Text>
-              </Pressable>
-            </View>
+            <SectionHeader
+              title="Pending Vendor Approvals"
+              actionLabel="Review (5)"
+              onActionPress={() => router.push('/(super-admin)/vendor-verification')}
+            />
 
             <View style={styles.approvalCard}>
               <View style={styles.approvalInfo}>
                 <View style={styles.approvalTitleRow}>
                   <Text style={[typography.titleMd, styles.title]} numberOfLines={1}>
-                    {pendingApp.shopName}
+                    {nextPendingVendor.shopName}
                   </Text>
                   <StatusBadge
                     label={
-                      pendingApp.status === 'approved'
+                      nextPendingVendor.status === 'approved'
                         ? 'Approved'
-                        : pendingApp.status === 'rejected'
+                        : nextPendingVendor.status === 'rejected'
                           ? 'Rejected'
                           : 'KYC Ready'
                     }
-                    tone={pendingApp.status === 'approved' ? 'primary' : 'accent'}
+                    tone={nextPendingVendor.status === 'approved' ? 'primary' : 'accent'}
                     pill
                   />
                 </View>
                 <Text style={[typography.bodySm, styles.subtitle]}>
-                  {pendingApp.ownerName} • Koramangala 4th Block
+                  {nextPendingVendor.ownerName} • Koramangala 4th Block
                 </Text>
               </View>
               <ActionButton
@@ -156,14 +151,12 @@ export function SuperAdminHomeScreen() {
           </View>
         ) : null}
 
-        {/* Platform Activity */}
         <View style={styles.card}>
-          <View style={styles.sectionHeader}>
-            <Text style={[typography.titleMd, styles.title]}>Platform Activity</Text>
-            <Pressable onPress={() => router.push('/(super-admin)/orders')}>
-              <Text style={[typography.labelMd, styles.primaryText]}>All Orders</Text>
-            </Pressable>
-          </View>
+          <SectionHeader
+            title="Platform Activity"
+            actionLabel="All Orders"
+            onActionPress={() => router.push('/(super-admin)/orders')}
+          />
 
           <View style={styles.activityRow}>
             <View style={styles.activityText}>

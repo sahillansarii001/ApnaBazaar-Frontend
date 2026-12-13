@@ -1,183 +1,114 @@
-import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ActionButton } from '@/components/ActionButton';
-import { AppIcon } from '@/components/AppIcon';
-import { BottomSheetModal } from '@/components/BottomSheetModal';
-import { ContextualHeader } from '@/components/ScreenHeader';
-import { StatusBadge } from '@/components/StatusBadge';
-import { stitchImages } from '@/constants/stitchImages';
+import { ActionButton } from '@/components/buttons/ActionButton';
+import { AppIcon } from '@/components/common/AppIcon';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
+import { ContextualHeader } from '@/components/navigation/ContextualHeader';
+import { StickyFooterBar } from '@/components/navigation/StickyFooterBar';
+import { VendorApplicationSummaryCard } from '@/features/super-admin/components/VendorApplicationSummaryCard';
+import { VendorSubmittedDocumentsSection } from '@/features/super-admin/components/VendorSubmittedDocumentsSection';
 import { useSuperAdminStore } from '@/store/superAdminStore';
-import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
+import { palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 import type { VendorVerificationDoc } from '@/types/domain';
 
 export function SuperAdminVendorVerificationScreen() {
-  const insets = useSafeAreaInsets();
   const router = useRouter();
   const vendorApplications = useSuperAdminStore((state) => state.vendorApplications);
   const setVendorDecision = useSuperAdminStore((state) => state.setVendorDecision);
 
-  const application = vendorApplications[0];
-  const [previewDoc, setPreviewDoc] = useState<VendorVerificationDoc | null>(null);
+  const pendingApplication = vendorApplications[0];
+  const [previewDocument, setPreviewDocument] = useState<VendorVerificationDoc | null>(null);
 
-  if (!application) return null;
+  if (!pendingApplication) return null;
 
-  const badgeTone =
-    application.status === 'approved'
+  const statusTone =
+    pendingApplication.status === 'approved'
       ? 'primary'
-      : application.status === 'rejected'
+      : pendingApplication.status === 'rejected'
         ? 'error'
         : 'accent';
 
-  const badgeLabel =
-    application.status === 'approved'
+  const statusLabel =
+    pendingApplication.status === 'approved'
       ? 'Approved'
-      : application.status === 'rejected'
+      : pendingApplication.status === 'rejected'
         ? 'Rejected'
-        : application.status === 'docs-requested'
+        : pendingApplication.status === 'docs-requested'
           ? 'Docs Requested'
           : 'Pending Review';
 
   return (
-    <View style={styles.screen}>
+    <View style={styles.screenContainer}>
       <ContextualHeader
         title="Vendor Verification"
-        subtitle={application.applicationCode}
+        subtitle={pendingApplication.applicationCode}
         monoSubtitle
         onBack={() => router.back()}
-        rightSlot={<StatusBadge label={badgeLabel} tone={badgeTone} pill />}
+        rightSlot={<StatusBadge label={statusLabel} tone={statusTone} pill />}
       />
 
       <ScrollView
-        style={styles.scroll}
+        style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Shop Summary Card */}
-        <View style={styles.summaryCard}>
-          <Image
-            source={stitchImages[application.imageKey]}
-            style={styles.shopImg}
-            contentFit="cover"
-          />
-          <View style={styles.summaryMeta}>
-            <Text style={[typography.titleLg, styles.title]} numberOfLines={1}>
-              {application.shopName}
-            </Text>
-            <Text style={[typography.bodySm, styles.subtitle]}>
-              Owner: {application.ownerName}
-            </Text>
-            <Text style={[typography.bodySm, styles.subtitle]}>
-              Submitted {application.submittedDate}
-            </Text>
-          </View>
-        </View>
+        <VendorApplicationSummaryCard application={pendingApplication} />
 
-        {/* Registration Details */}
-        <View style={styles.card}>
-          <Text style={[typography.titleMd, styles.title]}>Registration Details</Text>
-          <View style={styles.detailsList}>
-            <View style={styles.detailRow}>
-              <Text style={[typography.bodySm, styles.subtitle]}>Shop Address</Text>
-              <Text style={[typography.labelMd, styles.detailValue]}>
-                {application.address}
-              </Text>
-            </View>
-            <View style={styles.detailRow}>
-              <Text style={[typography.bodySm, styles.subtitle]}>Contact Phone</Text>
-              <Text style={[typography.labelMd, typography.tabular, styles.detailValue]}>
-                {application.maskedPhone}
-              </Text>
-            </View>
-            <View style={styles.detailRow}>
-              <Text style={[typography.bodySm, styles.subtitle]}>Categories</Text>
-              <Text style={[typography.labelMd, styles.detailValue]}>
-                {application.categories}
-              </Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Submitted Documents */}
-        <View style={styles.section}>
-          <Text style={[typography.titleMd, styles.title]}>
-            Submitted Documents ({application.documents.length})
-          </Text>
-          {application.documents.map((doc) => (
-            <View key={doc.id} style={styles.docCard}>
-              <View style={styles.docLeft}>
-                <View style={styles.docIconBox}>
-                  <AppIcon name={doc.icon} size={20} color={palette.primary} />
-                </View>
-                <View style={styles.docMeta}>
-                  <Text style={[typography.labelMd, styles.title]} numberOfLines={1}>
-                    {doc.title}
-                  </Text>
-                  <Text style={[typography.monoMd, styles.subtitle]}>
-                    {doc.referenceNumber}
-                  </Text>
-                </View>
-              </View>
-              <ActionButton
-                label="Preview"
-                variant="neutral"
-                compact
-                onPress={() => setPreviewDoc(doc)}
-              />
-            </View>
-          ))}
-        </View>
+        <VendorSubmittedDocumentsSection
+          documents={pendingApplication.documents}
+          onPreviewDocument={setPreviewDocument}
+        />
 
         <ActionButton
           label={
-            application.status === 'docs-requested'
+            pendingApplication.status === 'docs-requested'
               ? 'Additional Documents Requested'
               : 'Request Additional Documents'
           }
           variant="secondary"
-          onPress={() => setVendorDecision(application.id, 'docs-requested')}
+          onPress={() => setVendorDecision(pendingApplication.id, 'docs-requested')}
         />
       </ScrollView>
 
-      {/* Sticky Bottom Decision Bar */}
-      <View
-        style={[
-          styles.stickyFooter,
-          { paddingBottom: Math.max(insets.bottom, spacing.gutterMd) },
-        ]}
-      >
+      <StickyFooterBar style={styles.footerRow}>
         <ActionButton
           label="Reject Application"
           variant="destructive"
           onPress={() => {
-            setVendorDecision(application.id, 'rejected');
+            setVendorDecision(pendingApplication.id, 'rejected');
             router.back();
           }}
-          style={styles.flexBtn}
+          style={styles.flexActionButton}
         />
         <ActionButton
           label="Approve Vendor"
           onPress={() => {
-            setVendorDecision(application.id, 'approved');
+            setVendorDecision(pendingApplication.id, 'approved');
             router.back();
           }}
-          style={styles.flexBtn}
+          style={styles.flexActionButton}
         />
-      </View>
+      </StickyFooterBar>
 
       <BottomSheetModal
-        visible={Boolean(previewDoc)}
-        title={previewDoc?.title ?? 'Document Preview'}
-        subtitle={`Reference: ${previewDoc?.referenceNumber ?? ''}`}
-        onClose={() => setPreviewDoc(null)}
+        visible={Boolean(previewDocument)}
+        title={previewDocument?.title ?? 'Document Preview'}
+        subtitle={`Reference: ${previewDocument?.referenceNumber ?? ''}`}
+        onClose={() => setPreviewDocument(null)}
       >
         <View style={styles.docPreviewBox}>
-          <AppIcon name={previewDoc?.icon ?? 'description'} size={36} color={palette.primary} />
-          <Text style={[typography.labelLg, styles.title]}>{application.shopName}</Text>
-          <Text style={[typography.bodySm, styles.subtitle]}>
+          <AppIcon
+            name={previewDocument?.icon ?? 'description'}
+            size={36}
+            color={palette.primary}
+          />
+          <Text style={[typography.labelLg, styles.titleText]}>
+            {pendingApplication.shopName}
+          </Text>
+          <Text style={[typography.bodySm, styles.subtitleText]}>
             Document verified against KYC registry format and legible for audit.
           </Text>
         </View>
@@ -187,11 +118,11 @@ export function SuperAdminVendorVerificationScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: {
+  screenContainer: {
     flex: 1,
     backgroundColor: palette.background,
   },
-  scroll: {
+  scrollView: {
     flex: 1,
   },
   scrollContent: {
@@ -199,96 +130,16 @@ const styles = StyleSheet.create({
     gap: spacing.gutterLg,
     paddingBottom: spacing.gutterXl,
   },
-  summaryCard: {
-    backgroundColor: palette.surface,
-    borderRadius: radii.lg,
-    padding: spacing.gutterMd,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.gutterMd,
-    ...cardElevation,
-  },
-  shopImg: {
-    width: 64,
-    height: 64,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    borderColor: palette.outlineVariant,
-  },
-  summaryMeta: {
-    flex: 1,
-    minWidth: 0,
-  },
-  title: {
+  titleText: {
     color: palette.onSurface,
   },
-  subtitle: {
+  subtitleText: {
     color: palette.onSurfaceVariant,
   },
-  card: {
-    backgroundColor: palette.surface,
-    borderRadius: radii.lg,
-    padding: spacing.gutterMd,
-    gap: spacing.gutterSm,
-    ...cardElevation,
-  },
-  detailsList: {
-    gap: 10,
-    paddingTop: 4,
-  },
-  detailRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  footerRow: {
     gap: spacing.gutterSm,
   },
-  detailValue: {
-    color: palette.onSurface,
-    textAlign: 'right',
-    flexShrink: 1,
-  },
-  section: {
-    gap: spacing.gutterSm,
-  },
-  docCard: {
-    backgroundColor: palette.surface,
-    borderRadius: radii.lg,
-    padding: spacing.gutterMd,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.gutterSm,
-    ...cardElevation,
-  },
-  docLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.gutterMd,
-    flex: 1,
-    minWidth: 0,
-  },
-  docIconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: radii.md,
-    backgroundColor: palette.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  docMeta: {
-    flex: 1,
-    minWidth: 0,
-  },
-  stickyFooter: {
-    flexDirection: 'row',
-    gap: spacing.gutterSm,
-    backgroundColor: palette.surface,
-    borderTopWidth: 1,
-    borderTopColor: palette.outlineVariant,
-    paddingHorizontal: spacing.pageMargin,
-    paddingTop: spacing.gutterMd,
-  },
-  flexBtn: {
+  flexActionButton: {
     flex: 1,
   },
   docPreviewBox: {

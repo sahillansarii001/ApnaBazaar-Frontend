@@ -23,8 +23,8 @@ export const deliveryService = {
         payouts: deliveryPayoutsSeed,
       };
     }
-    const res = await requestJson<ApiResponse<DeliveryWorkspaceSnapshot>>('/delivery/workspace');
-    return res.data;
+    const apiResponse = await requestJson<ApiResponse<DeliveryWorkspaceSnapshot>>('/delivery/workspace');
+    return apiResponse.data;
   },
 
   async updateDutyState(isOnline: boolean, token?: string): Promise<void> {

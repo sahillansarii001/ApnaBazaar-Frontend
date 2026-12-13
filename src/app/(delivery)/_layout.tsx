@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { RoleBottomBar, type RoleTabItem } from '@/components/RoleBottomBar';
+import { RoleBottomBar, type RoleTabItem } from '@/components/navigation/RoleBottomBar';
 
 const DELIVERY_TABS: RoleTabItem[] = [
   { routeName: 'index', label: 'Home', icon: 'home' },
