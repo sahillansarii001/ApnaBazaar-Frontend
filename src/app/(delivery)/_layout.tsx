@@ -1,5 +1,7 @@
-import { Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
 import { RoleBottomBar, type RoleTabItem } from '@/components/navigation/RoleBottomBar';
+import { useRoleWorkspaceGuard } from '@/hooks/useRoleWorkspaceGuard';
+import { useDeliveryStore } from '@/store/deliveryStore';
 
 const DELIVERY_TABS: RoleTabItem[] = [
   { routeName: 'index', label: 'Home', icon: 'home' },
@@ -8,7 +10,22 @@ const DELIVERY_TABS: RoleTabItem[] = [
   { routeName: 'profile', label: 'Profile', icon: 'person' },
 ];
 
+const DELIVERY_SOCKET_EVENTS = ['delivery:assigned', 'package:qr_verified', 'notification:new'];
+
 export default function DeliveryLayout() {
+  const hydrateDeliveryWorkspace = useDeliveryStore(
+    (state) => state.hydrateDeliveryWorkspace
+  );
+  const authorized = useRoleWorkspaceGuard(
+    'delivery',
+    hydrateDeliveryWorkspace,
+    DELIVERY_SOCKET_EVENTS
+  );
+
+  if (!authorized) {
+    return <Redirect href="/(auth)/role-portal" />;
+  }
+
   return (
     <Tabs
       screenOptions={{ headerShown: false }}

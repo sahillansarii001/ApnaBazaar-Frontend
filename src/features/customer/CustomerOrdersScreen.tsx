@@ -70,8 +70,8 @@ export function CustomerOrdersScreen() {
                   label="Reorder"
                   variant="soft"
                   compact
-                  onPress={() => {
-                    reorderLastOrder();
+                  onPress={async () => {
+                    await reorderLastOrder(order.id);
                     router.push('/(customer)/cart');
                   }}
                 />

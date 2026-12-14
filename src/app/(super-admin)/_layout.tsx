@@ -1,5 +1,7 @@
-import { Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
 import { RoleBottomBar, type RoleTabItem } from '@/components/navigation/RoleBottomBar';
+import { useRoleWorkspaceGuard } from '@/hooks/useRoleWorkspaceGuard';
+import { useSuperAdminStore } from '@/store/superAdminStore';
 
 const SUPER_ADMIN_TABS: RoleTabItem[] = [
   { routeName: 'index', label: 'Home', icon: 'home' },
@@ -9,7 +11,22 @@ const SUPER_ADMIN_TABS: RoleTabItem[] = [
   { routeName: 'more', label: 'More', icon: 'apps' },
 ];
 
+const ADMIN_SOCKET_EVENTS = ['order:created', 'order:status_updated', 'notification:new'];
+
 export default function SuperAdminLayout() {
+  const hydrateAdminOverview = useSuperAdminStore(
+    (state) => state.hydrateAdminOverview
+  );
+  const authorized = useRoleWorkspaceGuard(
+    'super-admin',
+    hydrateAdminOverview,
+    ADMIN_SOCKET_EVENTS
+  );
+
+  if (!authorized) {
+    return <Redirect href="/(auth)/role-portal" />;
+  }
+
   return (
     <Tabs
       screenOptions={{ headerShown: false }}

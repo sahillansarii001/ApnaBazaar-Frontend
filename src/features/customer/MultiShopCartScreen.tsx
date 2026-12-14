@@ -29,16 +29,28 @@ export function MultiShopCartScreen() {
   const getBillSummary = useCustomerStore((state) => state.getBillSummary);
 
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [isSubmittingCheckout, setIsSubmittingCheckout] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [selectedPaymentMethod, setSelectedPaymentMethod] =
     useState<CheckoutPaymentMethod>('UPI');
 
   const shopGroups = getGroupedCart();
   const billSummary = getBillSummary();
 
-  const handleConfirmCheckout = () => {
-    checkoutMultiShopCart(selectedPaymentMethod);
-    setIsCheckoutOpen(false);
-    router.replace('/(customer)/orders');
+  const handleConfirmCheckout = async () => {
+    setCheckoutError(null);
+    setIsSubmittingCheckout(true);
+    try {
+      await checkoutMultiShopCart(selectedPaymentMethod);
+      setIsCheckoutOpen(false);
+      router.replace('/(customer)/orders');
+    } catch (error) {
+      setCheckoutError(
+        error instanceof Error ? error.message : 'Unable to place order right now.'
+      );
+    } finally {
+      setIsSubmittingCheckout(false);
+    }
   };
 
   return (
@@ -108,9 +120,16 @@ export function MultiShopCartScreen() {
         flatDetail={selectedAddress.flatDetail}
         finalTotal={billSummary.finalTotal}
         selectedPaymentMethod={selectedPaymentMethod}
+        isSubmitting={isSubmittingCheckout}
+        errorMessage={checkoutError}
         onSelectPaymentMethod={setSelectedPaymentMethod}
-        onConfirmCheckout={handleConfirmCheckout}
-        onClose={() => setIsCheckoutOpen(false)}
+        onConfirmCheckout={() => {
+          void handleConfirmCheckout();
+        }}
+        onClose={() => {
+          setCheckoutError(null);
+          setIsCheckoutOpen(false);
+        }}
       />
     </View>
   );

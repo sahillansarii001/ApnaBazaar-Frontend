@@ -7,26 +7,37 @@ import { StatusBadge } from '@/components/common/StatusBadge';
 import { FilterChipRow } from '@/components/forms/FilterChipRow';
 import { SearchField } from '@/components/forms/SearchField';
 import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
+import { appEnv } from '@/constants/env';
 import { useSuperAdminStore } from '@/store/superAdminStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 import type { PlatformCustomer } from '@/types/domain';
 
-const FILTER_CHIPS = [
-  { id: 'all', label: 'All' },
-  { id: 'active', label: 'Active' },
-  { id: 'blocked', label: 'Blocked (120)' },
-  { id: 'new', label: 'New' },
-];
-
 export function SuperAdminCustomersScreen() {
   const insets = useSafeAreaInsets();
   const customers = useSuperAdminStore((state) => state.customers);
+  const platformStats = useSuperAdminStore((state) => state.platformStats);
   const toggleCustomerAccount = useSuperAdminStore((state) => state.toggleCustomerAccount);
 
   const [query, setQuery] = useState('');
   const [selectedFilter, setSelectedFilter] = useState('all');
   const [inspectingCustomer, setInspectingCustomer] = useState<PlatformCustomer | null>(null);
+
+  const blockedCount = customers.filter((c) => c.status === 'blocked').length;
+  const activeCount = customers.filter((c) => c.status === 'active').length;
+  const totalCustomers = !appEnv.useMockData && platformStats
+    ? platformStats.customersCount
+    : 24810;
+
+  const filterChips = [
+    { id: 'all', label: 'All' },
+    { id: 'active', label: 'Active' },
+    {
+      id: 'blocked',
+      label: appEnv.useMockData ? 'Blocked (120)' : `Blocked (${blockedCount})`,
+    },
+    { id: 'new', label: 'New' },
+  ];
 
   const matchingCustomers = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
@@ -52,10 +63,16 @@ export function SuperAdminCustomersScreen() {
           <View>
             <Text style={[typography.titleLg, styles.title]}>Customers</Text>
             <Text style={[typography.bodySm, typography.tabular, styles.subtitle]}>
-              24,810 total • 142 new today
+              {appEnv.useMockData
+                ? '24,810 total • 142 new today'
+                : `${totalCustomers} total • ${customers.length} loaded`}
             </Text>
           </View>
-          <StatusBadge label="24,690 Active" tone="soft" pill />
+          <StatusBadge
+            label={appEnv.useMockData ? '24,690 Active' : `${activeCount} Active`}
+            tone="soft"
+            pill
+          />
         </View>
 
         <SearchField
@@ -65,7 +82,7 @@ export function SuperAdminCustomersScreen() {
         />
 
         <FilterChipRow
-          options={FILTER_CHIPS}
+          options={filterChips}
           selectedId={selectedFilter}
           onSelect={setSelectedFilter}
         />

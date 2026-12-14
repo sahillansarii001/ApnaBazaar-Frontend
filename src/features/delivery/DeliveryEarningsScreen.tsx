@@ -4,15 +4,19 @@ import { BarChartCard } from '@/components/cards/BarChartCard';
 import { MetricCard } from '@/components/cards/MetricCard';
 import { AppIcon } from '@/components/common/AppIcon';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { appEnv } from '@/constants/env';
 import { useDeliveryStore } from '@/store/deliveryStore';
+import { useSessionStore } from '@/store/sessionStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 import { formatRupees } from '@/utils/formatters';
 
 export function DeliveryEarningsScreen() {
   const insets = useSafeAreaInsets();
+  const partnerName = useSessionStore((state) => state.session?.fullName ?? 'Vikram Singh');
   const availableBalance = useDeliveryStore((state) => state.availableBalance);
   const todayEarnings = useDeliveryStore((state) => state.todayEarnings);
+  const completedOrders = useDeliveryStore((state) => state.completedOrders);
   const weeklyTrend = useDeliveryStore((state) => state.weeklyTrend);
   const payouts = useDeliveryStore((state) => state.payouts);
   const withdrawPayout = useDeliveryStore((state) => state.withdrawPayout);
@@ -22,7 +26,7 @@ export function DeliveryEarningsScreen() {
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) }]}>
         <View>
           <Text style={[typography.titleLg, styles.title]}>Partner Earnings</Text>
-          <Text style={[typography.bodySm, styles.subtitle]}>Vikram Singh • Dec 2026</Text>
+          <Text style={[typography.bodySm, styles.subtitle]}>{partnerName} • Dec 2026</Text>
         </View>
         <StatusBadge label="KYC Verified" tone="soft" pill />
       </View>
@@ -71,7 +75,10 @@ export function DeliveryEarningsScreen() {
           </View>
           <View style={styles.gridRow}>
             <MetricCard label="MONTHLY EARNINGS" value="₹19,450" />
-            <MetricCard label="COMPLETED TRIPS" value="318" />
+            <MetricCard
+              label="COMPLETED TRIPS"
+              value={appEnv.useMockData ? '318' : String(completedOrders)}
+            />
           </View>
         </View>
 

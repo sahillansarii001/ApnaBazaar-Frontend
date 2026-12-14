@@ -4,38 +4,44 @@ import { customerService } from '@/services/customerService';
 import { deliveryService } from '@/services/deliveryService';
 import { superAdminService } from '@/services/superAdminService';
 import { vendorService } from '@/services/vendorService';
+import { useSessionStore } from '@/store/sessionStore';
 
 export function useCustomerCatalogQuery() {
+  const token = useSessionStore((state) => state.session?.token);
   return useQuery({
-    queryKey: ['customer', 'catalog'],
-    queryFn: customerService.fetchCatalog,
+    queryKey: ['customer', 'catalog', token],
+    queryFn: () => customerService.fetchCatalog(token),
   });
 }
 
 export function useVendorDashboardQuery() {
+  const token = useSessionStore((state) => state.session?.token);
   return useQuery({
-    queryKey: ['vendor', 'dashboard'],
-    queryFn: vendorService.fetchDashboard,
+    queryKey: ['vendor', 'dashboard', token],
+    queryFn: () => vendorService.fetchDashboard(token),
   });
 }
 
 export function useDeliveryWorkspaceQuery() {
+  const token = useSessionStore((state) => state.session?.token);
   return useQuery({
-    queryKey: ['delivery', 'workspace'],
-    queryFn: deliveryService.fetchWorkspace,
+    queryKey: ['delivery', 'workspace', token],
+    queryFn: () => deliveryService.fetchWorkspace(token),
   });
 }
 
 export function useSuperAdminOverviewQuery() {
+  const token = useSessionStore((state) => state.session?.token);
   return useQuery({
-    queryKey: ['super-admin', 'overview'],
-    queryFn: superAdminService.fetchOverview,
+    queryKey: ['super-admin', 'overview', token],
+    queryFn: () => superAdminService.fetchOverview(token),
   });
 }
 
 export function useBuildingAdminQuery() {
+  const token = useSessionStore((state) => state.session?.token);
   return useQuery({
-    queryKey: ['building-admin', 'dashboard'],
-    queryFn: buildingAdminService.fetchBuildingState,
+    queryKey: ['building-admin', 'dashboard', token],
+    queryFn: () => buildingAdminService.fetchBuildingState(token),
   });
 }

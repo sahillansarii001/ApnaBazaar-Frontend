@@ -10,18 +10,21 @@ import { ROLE_WORKSPACE_OPTIONS } from '@/features/auth/components/RoleWorkspace
 import { useSessionStore } from '@/store/sessionStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
-import type { UserRole } from '@/types/domain';
 
 const accountRegistrationSchema = z.object({
   fullName: z.string().trim().min(2, 'Enter your full name'),
   phone: z.string().trim().min(10, 'Enter a valid 10-digit mobile number'),
+  password: z.string().min(6, 'Password must be at least 6 characters'),
   buildingName: z.string().trim().min(2, 'Enter your apartment or shop name'),
-  role: z.enum(['customer', 'vendor', 'delivery', 'super-admin', 'building-admin']),
+  role: z.enum(['customer', 'vendor', 'delivery', 'building-admin']),
 });
 
 type AccountRegistrationValues = z.infer<typeof accountRegistrationSchema>;
 
-const SELECTABLE_ROLES: { id: UserRole; label: string }[] = [
+const SELECTABLE_ROLES: {
+  id: AccountRegistrationValues['role'];
+  label: string;
+}[] = [
   { id: 'customer', label: 'Customer' },
   { id: 'vendor', label: 'Vendor' },
   { id: 'delivery', label: 'Delivery' },
@@ -31,8 +34,10 @@ const SELECTABLE_ROLES: { id: UserRole; label: string }[] = [
 export function RegisterScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const switchRole = useSessionStore((state) => state.switchRole);
-  const setDeliveryAddress = useSessionStore((state) => state.setDeliveryAddress);
+  const registerAccount = useSessionStore((state) => state.registerAccount);
+  const isAuthenticating = useSessionStore((state) => state.isAuthenticating);
+  const authError = useSessionStore((state) => state.authError);
+  const clearAuthError = useSessionStore((state) => state.clearAuthError);
 
   const {
     control,
@@ -44,6 +49,7 @@ export function RegisterScreen() {
     defaultValues: {
       fullName: '',
       phone: '',
+      password: '',
       buildingName: 'Green Park Residency',
       role: 'customer',
     },
@@ -51,15 +57,22 @@ export function RegisterScreen() {
 
   const selectedRole = useWatch({ control, name: 'role' });
 
-  const handleAccountRegistration = (formValues: AccountRegistrationValues) => {
-    switchRole(formValues.role, formValues.fullName, `+91 ${formValues.phone}`);
-    if (formValues.role === 'customer') {
-      setDeliveryAddress(formValues.buildingName, 'Flat 402, Indiranagar, Bengaluru');
+  const handleAccountRegistration = async (formValues: AccountRegistrationValues) => {
+    try {
+      const created = await registerAccount({
+        fullName: formValues.fullName,
+        phone: formValues.phone,
+        password: formValues.password,
+        buildingName: formValues.buildingName,
+        role: formValues.role,
+      });
+      const matchingWorkspace = ROLE_WORKSPACE_OPTIONS.find(
+        (workspace) => workspace.role === created.role
+      );
+      router.replace(matchingWorkspace?.entryRoute ?? '/(customer)');
+    } catch {
+      // Surfacing error from sessionStore.authError
     }
-    const matchingWorkspace = ROLE_WORKSPACE_OPTIONS.find(
-      (workspace) => workspace.role === formValues.role
-    );
-    router.replace(matchingWorkspace?.entryRoute ?? '/(customer)');
   };
 
   return (
@@ -67,7 +80,10 @@ export function RegisterScreen() {
       <ContextualHeader
         title="Create Account"
         subtitle="Join your neighbourhood bazaar"
-        onBack={() => router.back()}
+        onBack={() => {
+          clearAuthError();
+          router.back();
+        }}
       />
       <ScrollView
         contentContainerStyle={[
@@ -83,7 +99,10 @@ export function RegisterScreen() {
               return (
                 <Pressable
                   key={roleOption.id}
-                  onPress={() => setValue('role', roleOption.id)}
+                  onPress={() => {
+                    clearAuthError();
+                    setValue('role', roleOption.id);
+                  }}
                   style={[styles.roleChip, isSelected && styles.roleChipSelected]}
                 >
                   <Text
@@ -141,6 +160,27 @@ export function RegisterScreen() {
           </View>
 
           <View style={styles.fieldGroup}>
+            <Text style={[typography.labelMd, styles.fieldLabel]}>Password</Text>
+            <Controller
+              control={control}
+              name="password"
+              render={({ field: { onChange, value } }) => (
+                <TextInput
+                  value={value}
+                  onChangeText={onChange}
+                  secureTextEntry
+                  placeholder="Minimum 6 characters"
+                  placeholderTextColor={palette.onSurfaceVariant}
+                  style={[typography.bodyMd, styles.textInput]}
+                />
+              )}
+            />
+            {errors.password ? (
+              <Text style={[typography.bodySm, styles.errorText]}>{errors.password.message}</Text>
+            ) : null}
+          </View>
+
+          <View style={styles.fieldGroup}>
             <Text style={[typography.labelMd, styles.fieldLabel]}>Building / Shop Name</Text>
             <Controller
               control={control}
@@ -162,8 +202,15 @@ export function RegisterScreen() {
             ) : null}
           </View>
 
+          {authError ? (
+            <View style={styles.errorBanner}>
+              <Text style={[typography.bodySm, styles.errorBannerText]}>{authError}</Text>
+            </View>
+          ) : null}
+
           <ActionButton
             label="Create Account"
+            loading={isAuthenticating}
             onPress={handleSubmit(handleAccountRegistration)}
           />
         </View>
@@ -222,5 +269,14 @@ const styles = StyleSheet.create({
   },
   errorText: {
     color: palette.error,
+  },
+  errorBanner: {
+    backgroundColor: palette.errorContainer,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.gutterMd,
+    paddingVertical: spacing.gutterSm,
+  },
+  errorBannerText: {
+    color: palette.onErrorContainer,
   },
 });

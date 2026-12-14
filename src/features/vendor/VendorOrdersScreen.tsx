@@ -5,6 +5,7 @@ import { ActionButton } from '@/components/buttons/ActionButton';
 import { EmptyState } from '@/components/common/EmptyState';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { FilterChipRow } from '@/components/forms/FilterChipRow';
+import { appEnv } from '@/constants/env';
 import { useVendorStore } from '@/store/vendorStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
@@ -24,10 +25,19 @@ export function VendorOrdersScreen() {
   const completedOrdersCount = orders.filter((order) => order.status === 'done').length;
 
   const stageFilterOptions = [
-    { id: 'all', label: `New (${newOrdersCount + 2})` },
-    { id: 'preparing', label: `Preparing (${preparingOrdersCount + 2})` },
-    { id: 'ready', label: `Ready (${readyOrdersCount + 1})` },
-    { id: 'done', label: `Done (${completedOrdersCount + 32})` },
+    { id: 'all', label: `New (${appEnv.useMockData ? newOrdersCount + 2 : newOrdersCount})` },
+    {
+      id: 'preparing',
+      label: `Preparing (${appEnv.useMockData ? preparingOrdersCount + 2 : preparingOrdersCount})`,
+    },
+    {
+      id: 'ready',
+      label: `Ready (${appEnv.useMockData ? readyOrdersCount + 1 : readyOrdersCount})`,
+    },
+    {
+      id: 'done',
+      label: `Done (${appEnv.useMockData ? completedOrdersCount + 32 : completedOrdersCount})`,
+    },
   ];
 
   const matchingOrders = useMemo(() => {
@@ -42,7 +52,7 @@ export function VendorOrdersScreen() {
           <View>
             <Text style={[typography.headlineMd, styles.titleText]}>Orders</Text>
             <Text style={[typography.bodySm, styles.subtitleText]}>
-              Sharma Grocery • {orders.length + 9} active today
+              Sharma Grocery • {appEnv.useMockData ? orders.length + 9 : orders.length} active today
             </Text>
           </View>
           <StatusBadge label={`${newOrdersCount} New`} tone="accent" pill />

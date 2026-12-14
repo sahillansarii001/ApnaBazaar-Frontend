@@ -6,6 +6,7 @@ import { IconCircleButton } from '@/components/buttons/IconCircleButton';
 import { MetricCard } from '@/components/cards/MetricCard';
 import { AppIcon } from '@/components/common/AppIcon';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { appEnv } from '@/constants/env';
 import { useBuildingAdminStore } from '@/store/buildingAdminStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
@@ -13,27 +14,49 @@ import { typography } from '@/theme/typography';
 export function BuildingHomeScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const buildingName = useBuildingAdminStore((state) => state.buildingName);
+  const societyFullName = useBuildingAdminStore((state) => state.societyFullName);
+  const adminName = useBuildingAdminStore((state) => state.adminName);
+  const totalFlatsCount = useBuildingAdminStore((state) => state.totalFlatsCount);
+  const verifiedResidentsCount = useBuildingAdminStore((state) => state.verifiedResidentsCount);
   const floors = useBuildingAdminStore((state) => state.floors);
   const residents = useBuildingAdminStore((state) => state.residents);
   const windows = useBuildingAdminStore((state) => state.windows);
+  const floorDeliveries = useBuildingAdminStore((state) => state.floorDeliveries);
 
   const pendingResidents = residents.filter(
     (residentRequest) => residentRequest.status === 'pending'
   );
   const firstPendingResident = pendingResidents[0];
   const morningDeliveryWindow = windows[0];
+  const adminFirstName = adminName.split(' ')[0] ?? 'Ramesh';
+  const adminInitials = adminName
+    .split(' ')
+    .map((part) => part[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+  const scheduledDeliveriesTotal = windows.reduce(
+    (sum, item) => sum + item.bookedCount,
+    0
+  );
+  const liveIncomingDeliveries = floorDeliveries.filter(
+    (item) => item.status === 'Out for Delivery' || item.status === 'Pending'
+  ).length;
 
   return (
     <View style={styles.screen}>
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) }]}>
         <View style={styles.headerLeft}>
           <View style={styles.avatar}>
-            <Text style={[typography.labelMd, styles.onPrimaryText]}>RK</Text>
+            <Text style={[typography.labelMd, styles.onPrimaryText]}>{adminInitials || 'RK'}</Text>
           </View>
           <View style={styles.headerMeta}>
-            <Text style={[typography.bodySm, styles.subtitle]}>Good Morning, Ramesh</Text>
+            <Text style={[typography.bodySm, styles.subtitle]}>
+              Good Morning, {adminFirstName}
+            </Text>
             <Text style={[typography.titleMd, styles.title]} numberOfLines={1}>
-              Green Heights Society
+              {societyFullName || buildingName}
             </Text>
           </View>
         </View>
@@ -59,13 +82,13 @@ export function BuildingHomeScreen() {
           <View style={styles.gridRow}>
             <MetricCard
               label="TOTAL FLATS"
-              value="48"
-              subtitle={`${floors.length + 1} Floors`}
+              value={appEnv.useMockData ? '48' : String(totalFlatsCount)}
+              subtitle={`${appEnv.useMockData ? floors.length + 1 : floors.length} Floors`}
               onPress={() => router.push('/(building-admin)/floors-flats')}
             />
             <MetricCard
               label="RESIDENTS"
-              value="41"
+              value={appEnv.useMockData ? '41' : String(verifiedResidentsCount)}
               valueColor={palette.primary}
               subtitle="Verified"
               subtitleColor={palette.primary}
@@ -75,15 +98,17 @@ export function BuildingHomeScreen() {
           <View style={styles.gridRow}>
             <MetricCard
               label="PENDING APPROVALS"
-              value={String(pendingResidents.length + 1)}
+              value={String(
+                appEnv.useMockData ? pendingResidents.length + 1 : pendingResidents.length
+              )}
               trailingSlot={<StatusBadge label="Review" tone="accent" pill />}
               onPress={() => router.push('/(building-admin)/residents')}
             />
             <MetricCard
               label="TODAY'S DELIVERIES"
-              value="14"
+              value={appEnv.useMockData ? '14' : String(scheduledDeliveriesTotal)}
               valueColor={palette.primary}
-              subtitle="6 active"
+              subtitle={appEnv.useMockData ? '6 active' : `${liveIncomingDeliveries} active`}
               onPress={() => router.push('/(building-admin)/deliveries')}
             />
           </View>
@@ -138,7 +163,7 @@ export function BuildingHomeScreen() {
             <View style={styles.windowBox}>
               <View style={styles.windowText}>
                 <Text style={[typography.labelMd, styles.title]}>
-                  Morning Slot: 9 AM – 11 AM
+                  {morningDeliveryWindow.title}
                 </Text>
                 <Text style={[typography.bodySm, styles.subtitle]}>
                   {morningDeliveryWindow.bookedCount} scheduled deliveries • Gate 1 Entry
@@ -157,17 +182,18 @@ export function BuildingHomeScreen() {
               </Text>
               <Pressable onPress={() => router.push('/(building-admin)/residents')}>
                 <Text style={[typography.labelMd, styles.primaryText]}>
-                  View all ({pendingResidents.length + 1})
+                  View all (
+                  {appEnv.useMockData ? pendingResidents.length + 1 : pendingResidents.length})
                 </Text>
               </Pressable>
             </View>
             <View style={styles.pendingRow}>
               <View style={styles.pendingMeta}>
                 <Text style={[typography.labelMd, styles.title]} numberOfLines={1}>
-                  {firstPendingResident.fullName} • Flat 203
+                  {firstPendingResident.fullName} • {firstPendingResident.flatInfo}
                 </Text>
                 <Text style={[typography.bodySm, styles.subtitle]}>
-                  Requested 09 Dec • Second Floor
+                  {firstPendingResident.documentNote}
                 </Text>
               </View>
               <ActionButton

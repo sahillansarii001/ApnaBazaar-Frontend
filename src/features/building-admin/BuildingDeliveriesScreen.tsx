@@ -3,6 +3,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon } from '@/components/common/AppIcon';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { appEnv } from '@/constants/env';
 import { stitchImages } from '@/constants/stitchImages';
 import { useBuildingAdminStore } from '@/store/buildingAdminStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
@@ -14,13 +15,23 @@ export function BuildingDeliveriesScreen() {
   const floorDeliveries = useBuildingAdminStore((state) => state.floorDeliveries);
   const toggleWindowActive = useBuildingAdminStore((state) => state.toggleWindowActive);
 
+  const scheduledOrdersTotal = windows.reduce(
+    (sum, item) => sum + item.bookedCount,
+    0
+  );
+  const incomingGroupsCount = floorDeliveries.filter(
+    (item) => item.status !== 'Delivered'
+  ).length;
+
   return (
     <View style={styles.screen}>
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) }]}>
         <View>
           <Text style={[typography.titleLg, styles.title]}>Delivery Coordination</Text>
           <Text style={[typography.bodySm, typography.tabular, styles.subtitle]}>
-            14 scheduled today • 6 incoming
+            {appEnv.useMockData
+              ? '14 scheduled today • 6 incoming'
+              : `${scheduledOrdersTotal} scheduled today • ${incomingGroupsCount} incoming`}
           </Text>
         </View>
         <StatusBadge label="Privacy Safe" tone="soft" pill />

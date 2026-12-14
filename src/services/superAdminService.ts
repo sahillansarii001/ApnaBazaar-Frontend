@@ -20,10 +20,56 @@ export interface SuperAdminSnapshot {
   orders: PlatformOrderRecord[];
   gmvBars: typeof platformGmvBarsSeed;
   topShops: typeof topPerformingShopsSeed;
+  platformStats?: {
+    totalRevenue: number;
+    totalOrders: number;
+    customersCount: number;
+    vendorsCount: number;
+    pendingVendorsCount: number;
+    deliveryPartnersCount: number;
+    onlinePartnersCount: number;
+    activeGroupDealsCount: number;
+    openTicketsCount: number;
+    pendingRefundsCount: number;
+    groupSharePercent: number;
+  };
+  deliveryPartners?: {
+    id: string;
+    partnerCode: string;
+    fullName: string;
+    phone: string;
+    zone: string;
+    isOnline: boolean;
+    verificationStatus: string;
+    completedTrips: number;
+  }[];
+  refunds?: {
+    _id: string;
+    amount: number;
+    reason: string;
+    status: string;
+  }[];
+  supportTickets?: {
+    _id: string;
+    ticketCode: string;
+    subject: string;
+    status: string;
+    priority: string;
+  }[];
+  buildings?: { _id: string; name: string; area: string; approvalStatus: string }[];
+  coupons?: { _id: string; code: string; title: string; isActive: boolean }[];
+  groupCampaigns?: {
+    _id: string;
+    campaignCode: string;
+    title: string;
+    currentQuantity: number;
+    targetQuantity: number;
+    status: string;
+  }[];
 }
 
 export const superAdminService = {
-  async fetchOverview(): Promise<SuperAdminSnapshot> {
+  async fetchOverview(token?: string): Promise<SuperAdminSnapshot> {
     if (appEnv.useMockData) {
       return {
         customers: platformCustomersSeed,
@@ -33,7 +79,10 @@ export const superAdminService = {
         topShops: topPerformingShopsSeed,
       };
     }
-    const apiResponse = await requestJson<ApiResponse<SuperAdminSnapshot>>('/admin/overview');
+    const apiResponse = await requestJson<ApiResponse<SuperAdminSnapshot>>(
+      '/admin/overview',
+      { token }
+    );
     return apiResponse.data;
   },
 
@@ -44,6 +93,32 @@ export const superAdminService = {
   ): Promise<void> {
     if (appEnv.useMockData) return;
     await requestJson(`/admin/vendors/applications/${applicationId}`, {
+      method: 'PATCH',
+      body: { decision },
+      token,
+    });
+  },
+
+  async updateCustomerStatus(
+    customerId: string,
+    status: 'active' | 'blocked',
+    token?: string
+  ): Promise<void> {
+    if (appEnv.useMockData) return;
+    await requestJson(`/admin/customers/${customerId}/status`, {
+      method: 'PATCH',
+      body: { status },
+      token,
+    });
+  },
+
+  async decideRefund(
+    refundId: string,
+    decision: 'APPROVED' | 'REJECTED',
+    token?: string
+  ): Promise<void> {
+    if (appEnv.useMockData) return;
+    await requestJson(`/refunds/${refundId}/decision`, {
       method: 'PATCH',
       body: { decision },
       token,

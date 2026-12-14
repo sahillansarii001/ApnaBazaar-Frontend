@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
+import { EmptyState } from '@/components/common/EmptyState';
 import { ContextualHeader } from '@/components/navigation/ContextualHeader';
 import { DeliveryRouteBottomPanel } from '@/features/delivery/components/DeliveryRouteBottomPanel';
 import { RouteMapCanvas } from '@/features/delivery/components/RouteMapCanvas';
@@ -14,6 +15,21 @@ export function DeliveryActiveMapScreen() {
   const activeAssignment =
     assignments.find((assignment) => assignment.status === 'active') ?? assignments[0];
   const [isRecentered, setIsRecentered] = useState(false);
+
+  if (!activeAssignment) {
+    return (
+      <View style={styles.screenContainer}>
+        <ContextualHeader title="Active Route" onBack={() => router.back()} />
+        <EmptyState
+          icon="local_shipping"
+          title="No active delivery route"
+          description="Accept an incoming delivery request to view pickup and customer drop navigation."
+          actionLabel="View Requests"
+          onActionPress={() => router.replace('/(delivery)/requests')}
+        />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.screenContainer}>

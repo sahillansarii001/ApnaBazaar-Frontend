@@ -20,6 +20,8 @@ interface CheckoutPaymentSheetProps {
   flatDetail: string;
   finalTotal: number;
   selectedPaymentMethod: CheckoutPaymentMethod;
+  isSubmitting?: boolean;
+  errorMessage?: string | null;
   onSelectPaymentMethod: (method: CheckoutPaymentMethod) => void;
   onConfirmCheckout: () => void;
   onClose: () => void;
@@ -31,6 +33,8 @@ export function CheckoutPaymentSheet({
   flatDetail,
   finalTotal,
   selectedPaymentMethod,
+  isSubmitting = false,
+  errorMessage = null,
   onSelectPaymentMethod,
   onConfirmCheckout,
   onClose,
@@ -72,8 +76,13 @@ export function CheckoutPaymentSheet({
         </Text>
       </View>
 
+      {errorMessage ? (
+        <Text style={[typography.bodySm, styles.errorText]}>{errorMessage}</Text>
+      ) : null}
+
       <ActionButton
         label={`Place Order • ${formatRupees(finalTotal)}`}
+        loading={isSubmitting}
         onPress={onConfirmCheckout}
       />
     </BottomSheetModal>
@@ -111,5 +120,8 @@ const styles = StyleSheet.create({
   },
   primaryText: {
     color: palette.primary,
+  },
+  errorText: {
+    color: palette.error,
   },
 });

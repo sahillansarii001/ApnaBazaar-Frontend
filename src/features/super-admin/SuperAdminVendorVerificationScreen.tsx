@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { AppIcon } from '@/components/common/AppIcon';
+import { EmptyState } from '@/components/common/EmptyState';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
 import { ContextualHeader } from '@/components/navigation/ContextualHeader';
@@ -22,7 +23,20 @@ export function SuperAdminVendorVerificationScreen() {
   const pendingApplication = vendorApplications[0];
   const [previewDocument, setPreviewDocument] = useState<VendorVerificationDoc | null>(null);
 
-  if (!pendingApplication) return null;
+  if (!pendingApplication) {
+    return (
+      <View style={styles.screenContainer}>
+        <ContextualHeader title="Vendor Verification" onBack={() => router.back()} />
+        <EmptyState
+          icon="verified"
+          title="All applications reviewed"
+          description="There are no pending vendor KYC applications waiting for approval."
+          actionLabel="Back to Dashboard"
+          onActionPress={() => router.back()}
+        />
+      </View>
+    );
+  }
 
   const statusTone =
     pendingApplication.status === 'approved'

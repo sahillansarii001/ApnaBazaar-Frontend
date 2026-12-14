@@ -8,6 +8,7 @@ import { ProgressBar } from '@/components/common/ProgressBar';
 import { SectionHeader } from '@/components/common/SectionHeader';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
+import { appEnv } from '@/constants/env';
 import { stitchImages } from '@/constants/stitchImages';
 import { VendorDashboardHeader } from '@/features/vendor/components/VendorDashboardHeader';
 import { VendorLowStockAlertCard } from '@/features/vendor/components/VendorLowStockAlertCard';
@@ -78,9 +79,9 @@ export function VendorHomeScreen() {
             />
             <MetricCard
               label="GROUP DEALS"
-              value={`${deals.length + 1} Live`}
+              value={`${appEnv.useMockData ? deals.length + 1 : deals.length} Live`}
               valueColor={palette.primary}
-              subtitle="38 buyers"
+              subtitle={`${deals.reduce((sum, deal) => sum + deal.participantsCount, 0)} buyers`}
               onPress={() => router.push('/(vendor)/group-deals')}
             />
           </View>
@@ -167,7 +168,9 @@ export function VendorHomeScreen() {
             {newOrdersCount} new {newOrdersCount === 1 ? 'order' : 'orders'} waiting for acceptance
           </Text>
           <Text style={[typography.bodySm, styles.subtitleText]}>
-            Order #AB-8492 includes Group Deal Basmati Rice (5 kg).
+            {latestOrder
+              ? `Order ${latestOrder.orderNumber} (${latestOrder.itemsLine}).`
+              : 'All current customer orders have been processed.'}
           </Text>
         </View>
       </BottomSheetModal>

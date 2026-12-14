@@ -2,12 +2,23 @@ import { useCameraPermissions } from 'expo-camera';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Linking,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { AppIcon } from '@/components/common/AppIcon';
+import { EmptyState } from '@/components/common/EmptyState';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { ContextualHeader } from '@/components/navigation/ContextualHeader';
 import { StickyFooterBar } from '@/components/navigation/StickyFooterBar';
+import { appEnv } from '@/constants/env';
 import { stitchImages } from '@/constants/stitchImages';
 import { PickupPackageChecklist } from '@/features/delivery/components/PickupPackageChecklist';
 import { PickupQrScannerCard } from '@/features/delivery/components/PickupQrScannerCard';
@@ -19,11 +30,31 @@ export function DeliveryShopPickupScreen() {
   const router = useRouter();
   const assignments = useDeliveryStore((state) => state.assignments);
   const verifyPackageByCode = useDeliveryStore((state) => state.verifyPackageByCode);
+  const verifyPackageQrToken = useDeliveryStore((state) => state.verifyPackageQrToken);
   const activeAssignment =
     assignments.find((assignment) => assignment.status === 'active') ?? assignments[0];
 
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const [isLiveScannerOpen, setIsLiveScannerOpen] = useState(false);
+  const [manualQrInput, setManualQrInput] = useState('');
+  const [isManualEntryVisible, setIsManualEntryVisible] = useState(false);
+  const [isVerifyingQr, setIsVerifyingQr] = useState(false);
+  const [qrError, setQrError] = useState<string | null>(null);
+
+  if (!activeAssignment) {
+    return (
+      <View style={styles.screenContainer}>
+        <ContextualHeader title="Shop Pickup" onBack={() => router.back()} />
+        <EmptyState
+          icon="qr_code_scanner"
+          title="No active pickup task"
+          description="Accept an active order from your requests queue before scanning packages."
+          actionLabel="View Requests"
+          onActionPress={() => router.replace('/(delivery)/requests')}
+        />
+      </View>
+    );
+  }
 
   const verifiedPackageCount = activeAssignment.packages.filter(
     (packageItem) => packageItem.verified
@@ -32,7 +63,42 @@ export function DeliveryShopPickupScreen() {
     (packageItem) => !packageItem.verified
   );
 
+  const handleVerifyScannedQrToken = async (rawToken: string) => {
+    const tokenValue = rawToken.trim();
+    if (!tokenValue) {
+      setQrError('Scan or paste a valid signed package QR token.');
+      return;
+    }
+    setQrError(null);
+    if (appEnv.useMockData) {
+      verifyPackageByCode(activeAssignment.id, tokenValue);
+      return;
+    }
+
+    setIsVerifyingQr(true);
+    try {
+      const verifiedCode = await verifyPackageQrToken(
+        activeAssignment.id,
+        tokenValue,
+        'PICKUP'
+      );
+      if (!verifiedCode) {
+        setQrError('QR token could not be verified for this package.');
+      } else {
+        setManualQrInput('');
+        setIsManualEntryVisible(false);
+      }
+    } catch (error) {
+      setQrError(
+        error instanceof Error ? error.message : 'Package QR verification failed.'
+      );
+    } finally {
+      setIsVerifyingQr(false);
+    }
+  };
+
   const handleScanPackagePress = async () => {
+    setQrError(null);
     if (Platform.OS !== 'web' && cameraPermission?.granted) {
       setIsLiveScannerOpen((wasOpen) => !wasOpen);
       return;
@@ -44,7 +110,11 @@ export function DeliveryShopPickupScreen() {
         return;
       }
     }
-    verifyPackageByCode(activeAssignment.id);
+    if (appEnv.useMockData) {
+      verifyPackageByCode(activeAssignment.id);
+      return;
+    }
+    setIsManualEntryVisible((wasOpen) => !wasOpen);
   };
 
   return (
@@ -98,16 +168,49 @@ export function DeliveryShopPickupScreen() {
           cameraGranted={Boolean(cameraPermission?.granted)}
           pendingPackage={nextPendingPackage}
           onBarcodeScanned={(scannedCode) => {
-            verifyPackageByCode(activeAssignment.id, scannedCode);
             setIsLiveScannerOpen(false);
+            void handleVerifyScannedQrToken(scannedCode);
           }}
         />
 
+        {isManualEntryVisible || !appEnv.useMockData ? (
+          <View style={styles.qrTokenBox}>
+            <Text style={[typography.labelMd, styles.onSurfaceText]}>
+              Verify Signed Pickup QR Token
+            </Text>
+            <View style={styles.qrTokenInputRow}>
+              <TextInput
+                value={manualQrInput}
+                onChangeText={setManualQrInput}
+                placeholder="Paste ABQR1... package token"
+                placeholderTextColor={palette.onSurfaceVariant}
+                autoCapitalize="none"
+                autoCorrect={false}
+                style={[typography.monoMd, styles.qrTokenInput]}
+              />
+              <ActionButton
+                label="Verify"
+                compact
+                loading={isVerifyingQr}
+                onPress={() => {
+                  void handleVerifyScannedQrToken(manualQrInput);
+                }}
+              />
+            </View>
+            {qrError ? <Text style={[typography.bodySm, styles.errorText]}>{qrError}</Text> : null}
+          </View>
+        ) : null}
+
         <PickupPackageChecklist
           packages={activeAssignment.packages}
-          onVerifyPackageCode={(packageCode) =>
-            verifyPackageByCode(activeAssignment.id, packageCode)
-          }
+          onVerifyPackageCode={(packageCode) => {
+            if (appEnv.useMockData) {
+              verifyPackageByCode(activeAssignment.id, packageCode);
+              return;
+            }
+            setIsManualEntryVisible(true);
+            setQrError(`Scan or paste the signed ABQR1 token for ${packageCode}.`);
+          }}
         />
 
         <View style={styles.instructionsCard}>
@@ -134,7 +237,12 @@ export function DeliveryShopPickupScreen() {
           label="Mark Picked Up"
           onPress={() => {
             if (nextPendingPackage) {
-              verifyPackageByCode(activeAssignment.id);
+              if (appEnv.useMockData) {
+                verifyPackageByCode(activeAssignment.id);
+              } else {
+                setQrError('Scan and verify every pending package QR token before pickup.');
+                return;
+              }
             }
             router.push('/(delivery)/customer-delivery');
           }}
@@ -219,5 +327,31 @@ const styles = StyleSheet.create({
   },
   flexActionButton: {
     flex: 1,
+  },
+  qrTokenBox: {
+    backgroundColor: palette.surface,
+    borderWidth: 1,
+    borderColor: palette.outlineVariant,
+    borderRadius: radii.lg,
+    padding: spacing.gutterMd,
+    gap: spacing.gutterSm,
+  },
+  qrTokenInputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.gutterSm,
+  },
+  qrTokenInput: {
+    flex: 1,
+    backgroundColor: palette.background,
+    borderWidth: 1,
+    borderColor: palette.outlineVariant,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.gutterSm,
+    paddingVertical: 10,
+    color: palette.onSurface,
+  },
+  errorText: {
+    color: palette.error,
   },
 });

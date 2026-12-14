@@ -16,6 +16,12 @@ import type {
 } from '@/types/domain';
 
 export interface BuildingAdminSnapshot {
+  buildingName?: string;
+  societyFullName?: string;
+  address?: string;
+  adminName?: string;
+  totalFlatsCount?: number;
+  verifiedResidentsCount?: number;
   floors: BuildingFloor[];
   residents: ResidentRequest[];
   windows: CoordinationWindow[];
@@ -24,9 +30,15 @@ export interface BuildingAdminSnapshot {
 }
 
 export const buildingAdminService = {
-  async fetchBuildingState(): Promise<BuildingAdminSnapshot> {
+  async fetchBuildingState(token?: string): Promise<BuildingAdminSnapshot> {
     if (appEnv.useMockData) {
       return {
+        buildingName: 'Green Heights',
+        societyFullName: 'Green Heights Cooperative Society',
+        address: '100 Feet Road, Indiranagar, Bengaluru 560038',
+        adminName: 'Ramesh Kulkarni',
+        totalFlatsCount: 48,
+        verifiedResidentsCount: 41,
         floors: buildingFloorsSeed,
         residents: residentRequestsSeed,
         windows: coordinationWindowsSeed,
@@ -34,8 +46,50 @@ export const buildingAdminService = {
         announcements: announcementsSeed,
       };
     }
-    const apiResponse = await requestJson<ApiResponse<BuildingAdminSnapshot>>('/building-admin/dashboard');
+    const apiResponse = await requestJson<ApiResponse<BuildingAdminSnapshot>>(
+      '/buildings/me/dashboard',
+      { token }
+    );
     return apiResponse.data;
+  },
+
+  async addFloor(name: string, token?: string) {
+    if (appEnv.useMockData) return null;
+    const apiResponse = await requestJson<ApiResponse<{ _id: string; name: string }>>(
+      '/buildings/me/floors',
+      { method: 'POST', body: { name }, token }
+    );
+    return apiResponse.data;
+  },
+
+  async addFlat(floorId: string, flatNumber: string, token?: string) {
+    if (appEnv.useMockData) return null;
+    const apiResponse = await requestJson<ApiResponse<{ _id: string; flatNumber: string }>>(
+      `/buildings/me/floors/${floorId}/flats`,
+      { method: 'POST', body: { flatNumber }, token }
+    );
+    return apiResponse.data;
+  },
+
+  async reviewResident(
+    membershipId: string,
+    decision: 'APPROVED' | 'REJECTED',
+    token?: string
+  ): Promise<void> {
+    if (appEnv.useMockData) return;
+    await requestJson(`/residents/${membershipId}/review`, {
+      method: 'PATCH',
+      body: { decision },
+      token,
+    });
+  },
+
+  async toggleWindow(slotId: string, token?: string): Promise<void> {
+    if (appEnv.useMockData) return;
+    await requestJson(`/buildings/me/slots/${slotId}/toggle`, {
+      method: 'PATCH',
+      token,
+    });
   },
 
   async publishAnnouncement(
@@ -52,11 +106,47 @@ export const buildingAdminService = {
         recipientCount: 41,
       };
     }
-    const apiResponse = await requestJson<ApiResponse<BuildingAnnouncement>>('/building-admin/announcements', {
-      method: 'POST',
+    const apiResponse = await requestJson<ApiResponse<BuildingAnnouncement>>(
+      '/announcements',
+      {
+        method: 'POST',
+        body: payload,
+        token,
+      }
+    );
+    return apiResponse.data;
+  },
+
+  async updateAnnouncement(
+    announcementId: string,
+    payload: { title: string; body: string },
+    token?: string
+  ): Promise<void> {
+    if (appEnv.useMockData) return;
+    await requestJson(`/announcements/${announcementId}`, {
+      method: 'PATCH',
       body: payload,
       token,
     });
-    return apiResponse.data;
+  },
+
+  async deleteAnnouncement(announcementId: string, token?: string): Promise<void> {
+    if (appEnv.useMockData) return;
+    await requestJson(`/announcements/${announcementId}`, {
+      method: 'DELETE',
+      token,
+    });
+  },
+
+  async updateBuildingProfile(
+    payload: { buildingName: string; address: string },
+    token?: string
+  ): Promise<void> {
+    if (appEnv.useMockData) return;
+    await requestJson('/buildings/me/profile', {
+      method: 'PATCH',
+      body: payload,
+      token,
+    });
   },
 };

@@ -1,5 +1,7 @@
-import { Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
 import { RoleBottomBar, type RoleTabItem } from '@/components/navigation/RoleBottomBar';
+import { useRoleWorkspaceGuard } from '@/hooks/useRoleWorkspaceGuard';
+import { useVendorStore } from '@/store/vendorStore';
 
 const VENDOR_TABS: RoleTabItem[] = [
   { routeName: 'index', label: 'Home', icon: 'home' },
@@ -9,7 +11,20 @@ const VENDOR_TABS: RoleTabItem[] = [
   { routeName: 'earnings', label: 'Profile', icon: 'person' },
 ];
 
+const VENDOR_SOCKET_EVENTS = ['order:created', 'order:status_updated', 'notification:new'];
+
 export default function VendorLayout() {
+  const hydrateVendorWorkspace = useVendorStore((state) => state.hydrateVendorWorkspace);
+  const authorized = useRoleWorkspaceGuard(
+    'vendor',
+    hydrateVendorWorkspace,
+    VENDOR_SOCKET_EVENTS
+  );
+
+  if (!authorized) {
+    return <Redirect href="/(auth)/role-portal" />;
+  }
+
   return (
     <Tabs
       screenOptions={{ headerShown: false }}

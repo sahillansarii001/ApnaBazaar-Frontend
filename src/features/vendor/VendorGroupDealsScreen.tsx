@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/buttons/ActionButton';
+import { appEnv } from '@/constants/env';
 import { LaunchVendorDealSheet } from '@/features/vendor/components/LaunchVendorDealSheet';
 import { VendorActiveDealCard } from '@/features/vendor/components/VendorActiveDealCard';
 import { useVendorStore } from '@/store/vendorStore';
@@ -20,7 +21,8 @@ export function VendorGroupDealsScreen() {
         <View style={styles.headerTitleBlock}>
           <Text style={[typography.headlineMd, styles.titleText]}>Group Deals</Text>
           <Text style={[typography.bodySm, typography.tabular, styles.subtitleText]}>
-            {deals.length + 1} live campaigns • 38 buyers
+            {appEnv.useMockData ? deals.length + 1 : deals.length} live campaigns •{' '}
+            {deals.reduce((sum, deal) => sum + deal.participantsCount, 0)} buyers
           </Text>
         </View>
         <ActionButton
@@ -47,7 +49,9 @@ export function VendorGroupDealsScreen() {
 
       <LaunchVendorDealSheet
         visible={isLaunchSheetOpen}
-        onPublishDeal={createDeal}
+        onPublishDeal={(values) => {
+          void createDeal(values);
+        }}
         onClose={() => setIsLaunchSheetOpen(false)}
       />
     </View>

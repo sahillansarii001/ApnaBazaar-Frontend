@@ -7,6 +7,7 @@ import { ActionButton } from '@/components/buttons/ActionButton';
 import { AppIcon } from '@/components/common/AppIcon';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
+import { appEnv } from '@/constants/env';
 import { stitchImages } from '@/constants/stitchImages';
 import { useBuildingAdminStore } from '@/store/buildingAdminStore';
 import { useSessionStore } from '@/store/sessionStore';
@@ -22,6 +23,9 @@ export function BuildingProfileScreen() {
   const address = useBuildingAdminStore((state) => state.address);
   const adminName = useBuildingAdminStore((state) => state.adminName);
   const adminPhone = useBuildingAdminStore((state) => state.adminPhone);
+  const floors = useBuildingAdminStore((state) => state.floors);
+  const totalFlatsCount = useBuildingAdminStore((state) => state.totalFlatsCount);
+  const verifiedResidentsCount = useBuildingAdminStore((state) => state.verifiedResidentsCount);
   const updateBuildingProfile = useBuildingAdminStore((state) => state.updateBuildingProfile);
 
   const [editOpen, setEditOpen] = useState(false);
@@ -77,16 +81,20 @@ export function BuildingProfileScreen() {
 
         <View style={styles.metricsRow}>
           <View style={styles.metricTile}>
-            <Text style={[typography.headlineMd, typography.tabular, styles.title]}>4</Text>
+            <Text style={[typography.headlineMd, typography.tabular, styles.title]}>
+              {appEnv.useMockData ? 4 : floors.length}
+            </Text>
             <Text style={[typography.bodySm, styles.subtitle]}>Floors</Text>
           </View>
           <View style={styles.metricTile}>
-            <Text style={[typography.headlineMd, typography.tabular, styles.title]}>48</Text>
+            <Text style={[typography.headlineMd, typography.tabular, styles.title]}>
+              {appEnv.useMockData ? 48 : totalFlatsCount}
+            </Text>
             <Text style={[typography.bodySm, styles.subtitle]}>Flats</Text>
           </View>
           <View style={styles.metricTile}>
             <Text style={[typography.headlineMd, typography.tabular, styles.primaryText]}>
-              41
+              {appEnv.useMockData ? 41 : verifiedResidentsCount}
             </Text>
             <Text style={[typography.bodySm, styles.subtitle]}>Residents</Text>
           </View>

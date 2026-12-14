@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { IconCircleButton } from '@/components/buttons/IconCircleButton';
+import { EmptyState } from '@/components/common/EmptyState';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { ContextualHeader } from '@/components/navigation/ContextualHeader';
 import { StickyFooterBar } from '@/components/navigation/StickyFooterBar';
@@ -24,11 +25,26 @@ export function ProductDetailsScreen() {
 
   const product = products.find((candidate) => candidate.id === productId) ?? products[0];
   const [selectedPackId, setSelectedPackId] = useState(
-    product.packOptions[0]?.id ?? 'pack-1'
+    product?.packOptions[0]?.id ?? 'pack-1'
   );
   const [selectedShopId, setSelectedShopId] = useState(
-    product.nearbyOffers[0]?.shopId ?? product.shopId
+    product?.nearbyOffers[0]?.shopId ?? product?.shopId ?? ''
   );
+
+  if (!product) {
+    return (
+      <View style={styles.screenContainer}>
+        <ContextualHeader title="Product Details" centeredTitle onBack={() => router.back()} />
+        <EmptyState
+          icon="inventory_2"
+          title="Product unavailable"
+          description="Return to categories to browse available items from nearby shops."
+          actionLabel="Browse Categories"
+          onActionPress={() => router.replace('/(customer)/categories')}
+        />
+      </View>
+    );
+  }
 
   const selectedPack =
     product.packOptions.find((packOption) => packOption.id === selectedPackId) ??

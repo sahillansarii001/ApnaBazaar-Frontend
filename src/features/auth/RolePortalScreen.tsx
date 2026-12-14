@@ -7,11 +7,12 @@ import { z } from 'zod';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { BrandLockup } from '@/components/common/BrandLockup';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { appEnv } from '@/constants/env';
 import {
   ROLE_WORKSPACE_OPTIONS,
   RoleWorkspaceList,
 } from '@/features/auth/components/RoleWorkspaceList';
-import { useSessionStore } from '@/store/sessionStore';
+import { ROLE_DEMO_PHONES, useSessionStore } from '@/store/sessionStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 import type { UserRole } from '@/types/domain';
@@ -21,6 +22,9 @@ const signInFormSchema = z.object({
     .string()
     .trim()
     .min(10, 'Enter a valid 10-digit mobile number'),
+  password: z
+    .string()
+    .min(6, 'Password must be at least 6 characters'),
   role: z.enum(['customer', 'vendor', 'delivery', 'super-admin', 'building-admin']),
 });
 
@@ -29,33 +33,59 @@ type SignInFormValues = z.infer<typeof signInFormSchema>;
 export function RolePortalScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const switchRole = useSessionStore((state) => state.switchRole);
+  const isAuthenticating = useSessionStore((state) => state.isAuthenticating);
+  const authError = useSessionStore((state) => state.authError);
+  const clearAuthError = useSessionStore((state) => state.clearAuthError);
+  const loginWithCredentials = useSessionStore((state) => state.loginWithCredentials);
 
   const {
     control,
     handleSubmit,
     setValue,
+    getValues,
     formState: { errors },
   } = useForm<SignInFormValues>({
     resolver: zodResolver(signInFormSchema),
     defaultValues: {
       phone: '9845012345',
+      password: 'ApnaBazaar@2026',
       role: 'customer',
     },
   });
 
   const selectedRole = useWatch({ control, name: 'role' });
 
-  const navigateToRoleWorkspace = (role: UserRole, mobileDigits?: string) => {
-    switchRole(role, undefined, mobileDigits ? `+91 ${mobileDigits}` : undefined);
-    const matchingWorkspace = ROLE_WORKSPACE_OPTIONS.find(
-      (workspace) => workspace.role === role
-    );
-    router.replace(matchingWorkspace?.entryRoute ?? '/(customer)');
+  const executeRoleSignIn = async (
+    role: UserRole,
+    phoneDigits: string,
+    passwordValue: string
+  ) => {
+    try {
+      const authenticated = await loginWithCredentials({
+        phone: phoneDigits,
+        password: passwordValue,
+        role,
+      });
+      const matchingWorkspace = ROLE_WORKSPACE_OPTIONS.find(
+        (workspace) => workspace.role === authenticated.role
+      );
+      router.replace(matchingWorkspace?.entryRoute ?? '/(customer)');
+    } catch {
+      // Error surfaced directly from sessionStore.authError
+    }
   };
 
   const handleSignInSubmit = (formValues: SignInFormValues) => {
-    navigateToRoleWorkspace(formValues.role, formValues.phone);
+    void executeRoleSignIn(formValues.role, formValues.phone, formValues.password);
+  };
+
+  const handleWorkspaceCardSelect = (targetRole: UserRole) => {
+    clearAuthError();
+    const rolePhone = ROLE_DEMO_PHONES[targetRole];
+    setValue('role', targetRole);
+    setValue('phone', rolePhone);
+    const currentPassword = getValues('password') || 'ApnaBazaar@2026';
+    void executeRoleSignIn(targetRole, rolePhone, currentPassword);
   };
 
   const selectedWorkspaceTitle =
@@ -84,10 +114,43 @@ export function RolePortalScreen() {
       </View>
 
       <View style={styles.signInCard}>
-        <Text style={[typography.titleMd, styles.sectionTitle]}>Sign in with mobile</Text>
+        <View style={styles.signInHeader}>
+          <Text style={[typography.titleMd, styles.sectionTitle]}>Role-Based Sign In</Text>
+          <StatusBadge
+            label={appEnv.useMockData ? 'Offline Seed' : 'Live API'}
+            tone={appEnv.useMockData ? 'neutral' : 'primary'}
+            pill
+          />
+        </View>
         <Text style={[typography.bodySm, styles.sectionSubtitle]}>
-          Select your role below or enter a mobile number to sign in.
+          Sign in with your mobile number &amp; password, or pick a workspace below.
         </Text>
+
+        <View style={styles.roleChipsRow}>
+          {ROLE_WORKSPACE_OPTIONS.map((workspaceOption) => {
+            const isActive = selectedRole === workspaceOption.role;
+            return (
+              <Pressable
+                key={workspaceOption.role}
+                onPress={() => {
+                  clearAuthError();
+                  setValue('role', workspaceOption.role);
+                  setValue('phone', ROLE_DEMO_PHONES[workspaceOption.role]);
+                }}
+                style={[styles.rolePill, isActive && styles.rolePillSelected]}
+              >
+                <Text
+                  style={[
+                    typography.labelSm,
+                    { color: isActive ? palette.onPrimary : palette.onSurfaceVariant },
+                  ]}
+                >
+                  {workspaceOption.title.replace(' App', '')}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
 
         <View style={styles.fieldGroup}>
           <Text style={[typography.labelMd, styles.fieldLabel]}>Mobile Number</Text>
@@ -99,7 +162,10 @@ export function RolePortalScreen() {
                 <Text style={[typography.labelLg, styles.countryPrefix]}>+91</Text>
                 <TextInput
                   value={value}
-                  onChangeText={onChange}
+                  onChangeText={(nextValue) => {
+                    clearAuthError();
+                    onChange(nextValue);
+                  }}
                   keyboardType="phone-pad"
                   placeholder="9845012345"
                   placeholderTextColor={palette.onSurfaceVariant}
@@ -113,14 +179,52 @@ export function RolePortalScreen() {
           ) : null}
         </View>
 
+        <View style={styles.fieldGroup}>
+          <Text style={[typography.labelMd, styles.fieldLabel]}>Password</Text>
+          <Controller
+            control={control}
+            name="password"
+            render={({ field: { onChange, value } }) => (
+              <View style={styles.phoneInputWrapper}>
+                <TextInput
+                  value={value}
+                  onChangeText={(nextValue) => {
+                    clearAuthError();
+                    onChange(nextValue);
+                  }}
+                  secureTextEntry
+                  placeholder="Enter your password"
+                  placeholderTextColor={palette.onSurfaceVariant}
+                  style={[typography.bodyMd, styles.phoneTextInput]}
+                />
+              </View>
+            )}
+          />
+          {errors.password ? (
+            <Text style={[typography.bodySm, styles.errorText]}>
+              {errors.password.message}
+            </Text>
+          ) : null}
+        </View>
+
+        {authError ? (
+          <View style={styles.errorBanner}>
+            <Text style={[typography.bodySm, styles.errorBannerText]}>{authError}</Text>
+          </View>
+        ) : null}
+
         <ActionButton
-          label={`Continue to ${selectedWorkspaceTitle}`}
+          label={`Sign in to ${selectedWorkspaceTitle}`}
+          loading={isAuthenticating}
           onPress={handleSubmit(handleSignInSubmit)}
           icon="arrow_forward"
         />
 
         <Pressable
-          onPress={() => router.push('/(auth)/register')}
+          onPress={() => {
+            clearAuthError();
+            router.push('/(auth)/register');
+          }}
           accessibilityRole="button"
           style={styles.registerLink}
         >
@@ -132,10 +236,7 @@ export function RolePortalScreen() {
 
       <RoleWorkspaceList
         selectedRole={selectedRole}
-        onOpenWorkspace={(targetRole) => {
-          setValue('role', targetRole);
-          navigateToRoleWorkspace(targetRole);
-        }}
+        onOpenWorkspace={handleWorkspaceCardSelect}
       />
     </ScrollView>
   );
@@ -173,12 +274,35 @@ const styles = StyleSheet.create({
     gap: spacing.gutterMd,
     ...cardElevation,
   },
+  signInHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.gutterSm,
+  },
   sectionTitle: {
     color: palette.onSurface,
   },
   sectionSubtitle: {
     color: palette.onSurfaceVariant,
-    marginTop: -6,
+    marginTop: -4,
+  },
+  roleChipsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  rolePill: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: radii.full,
+    backgroundColor: palette.background,
+    borderWidth: 1,
+    borderColor: palette.outlineVariant,
+  },
+  rolePillSelected: {
+    backgroundColor: palette.primary,
+    borderColor: palette.primary,
   },
   fieldGroup: {
     gap: spacing.gutterXs,
@@ -206,6 +330,15 @@ const styles = StyleSheet.create({
   },
   errorText: {
     color: palette.error,
+  },
+  errorBanner: {
+    backgroundColor: palette.errorContainer,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.gutterMd,
+    paddingVertical: spacing.gutterSm,
+  },
+  errorBannerText: {
+    color: palette.onErrorContainer,
   },
   registerLink: {
     alignItems: 'center',

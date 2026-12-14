@@ -5,6 +5,7 @@ import { ActionButton } from '@/components/buttons/ActionButton';
 import { EmptyState } from '@/components/common/EmptyState';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { FilterChipRow } from '@/components/forms/FilterChipRow';
+import { appEnv } from '@/constants/env';
 import { useBuildingAdminStore } from '@/store/buildingAdminStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
@@ -27,10 +28,14 @@ export function BuildingResidentsScreen() {
     (residentRequest) => residentRequest.status === 'rejected'
   ).length;
 
+  const displayedPending = appEnv.useMockData ? pendingCount + 1 : pendingCount;
+  const displayedVerified = appEnv.useMockData ? verifiedCount + 40 : verifiedCount;
+  const displayedRejected = appEnv.useMockData ? rejectedCount + 2 : rejectedCount;
+
   const residentFilterOptions = [
-    { id: 'all', label: `Pending (${pendingCount + 1})` },
-    { id: 'verified', label: `Verified (${verifiedCount + 40})` },
-    { id: 'rejected', label: `Rejected (${rejectedCount + 2})` },
+    { id: 'all', label: `Pending (${displayedPending})` },
+    { id: 'verified', label: `Verified (${displayedVerified})` },
+    { id: 'rejected', label: `Rejected (${displayedRejected})` },
   ];
 
   const matchingResidents = useMemo(() => {
@@ -45,10 +50,10 @@ export function BuildingResidentsScreen() {
           <View>
             <Text style={[typography.titleLg, styles.title]}>Residents</Text>
             <Text style={[typography.bodySm, typography.tabular, styles.subtitle]}>
-              {verifiedCount + 40} verified • {pendingCount + 1} pending approval
+              {displayedVerified} verified • {displayedPending} pending approval
             </Text>
           </View>
-          <StatusBadge label={`${pendingCount + 1} Pending`} tone="accent" pill />
+          <StatusBadge label={`${displayedPending} Pending`} tone="accent" pill />
         </View>
 
         <FilterChipRow

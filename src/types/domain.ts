@@ -12,6 +12,7 @@ export interface UserSession {
   role: UserRole;
   fullName: string;
   phone: string;
+  email?: string | null;
   buildingName: string;
   flatLabel: string;
   addressLine: string;

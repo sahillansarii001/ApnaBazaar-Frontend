@@ -1,9 +1,12 @@
 import { create } from 'zustand';
+import { appEnv } from '@/constants/env';
 import {
   deliveryAssignmentsSeed,
   deliveryPayoutsSeed,
   deliveryWeeklyTrendSeed,
 } from '@/mocks/deliverySeed';
+import { deliveryService } from '@/services/deliveryService';
+import { useSessionStore } from '@/store/sessionStore';
 import type { DeliveryAssignment, DeliveryPayoutEntry } from '@/types/domain';
 
 interface DeliveryState {
@@ -15,12 +18,20 @@ interface DeliveryState {
   assignments: DeliveryAssignment[];
   weeklyTrend: typeof deliveryWeeklyTrendSeed;
   payouts: DeliveryPayoutEntry[];
+  isLoading: boolean;
+  syncError: string | null;
+  hydrateDeliveryWorkspace: (token?: string) => Promise<void>;
   toggleOnline: () => void;
   acceptAssignment: (assignmentId: string) => void;
   rejectAssignment: (assignmentId: string) => void;
   verifyPackageByCode: (assignmentId: string, packageCode?: string) => string | null;
-  completeActiveDelivery: (assignmentId: string) => void;
+  verifyPackageQrToken: (assignmentId: string, qrToken: string, purpose?: 'PICKUP' | 'HANDOVER') => Promise<string | null>;
+  completeActiveDelivery: (assignmentId: string, handoverQrToken?: string) => Promise<void>;
   withdrawPayout: () => void;
+}
+
+function getToken(): string | undefined {
+  return useSessionStore.getState().session?.token;
 }
 
 export const useDeliveryStore = create<DeliveryState>((set, get) => ({
@@ -29,25 +40,75 @@ export const useDeliveryStore = create<DeliveryState>((set, get) => ({
   todayEarnings: 685,
   completedOrders: 11,
   availableBalance: 4820,
-  assignments: deliveryAssignmentsSeed,
+  assignments: appEnv.useMockData ? deliveryAssignmentsSeed : [],
   weeklyTrend: deliveryWeeklyTrendSeed,
-  payouts: deliveryPayoutsSeed,
+  payouts: appEnv.useMockData ? deliveryPayoutsSeed : [],
+  isLoading: false,
+  syncError: null,
 
-  toggleOnline: () => set((state) => ({ isOnline: !state.isOnline })),
+  hydrateDeliveryWorkspace: async (explicitToken) => {
+    const token = explicitToken ?? getToken();
+    set({ isLoading: true, syncError: null });
+    try {
+      const workspace = await deliveryService.fetchWorkspace(token);
+      set({
+        isOnline: workspace.partner?.isOnline ?? true,
+        todayDeliveries: workspace.partner?.todayDeliveries ?? 12,
+        todayEarnings: workspace.partner?.todayEarnings ?? 685,
+        completedOrders: workspace.partner?.completedOrders ?? 11,
+        availableBalance: workspace.partner?.availableBalance ?? 4820,
+        assignments: workspace.assignments,
+        weeklyTrend: workspace.weeklyTrend,
+        payouts: workspace.payouts,
+        isLoading: false,
+      });
+    } catch (error) {
+      set({
+        isLoading: false,
+        syncError: error instanceof Error ? error.message : 'Unable to sync delivery workspace',
+      });
+    }
+  },
 
-  acceptAssignment: (assignmentId) =>
+  toggleOnline: () => {
+    const nextOnline = !get().isOnline;
+    set({ isOnline: nextOnline });
+    const token = getToken();
+    if (!appEnv.useMockData && token) {
+      deliveryService.updateDutyState(nextOnline, token).catch((error) => {
+        set({
+          isOnline: !nextOnline,
+          syncError: error instanceof Error ? error.message : 'Duty status update failed',
+        });
+      });
+    }
+  },
+
+  acceptAssignment: (assignmentId) => {
     set((state) => ({
       assignments: state.assignments.map((assignment) =>
         assignment.id === assignmentId
           ? { ...assignment, status: 'active', tagLabel: 'Heading to Shop' }
           : assignment
       ),
-    })),
+    }));
+    const token = getToken();
+    if (!appEnv.useMockData && token) {
+      deliveryService.acceptAssignment(assignmentId, token).catch((error) => {
+        set({ syncError: error instanceof Error ? error.message : 'Accept failed' });
+      });
+    }
+  },
 
-  rejectAssignment: (assignmentId) =>
+  rejectAssignment: (assignmentId) => {
     set((state) => ({
       assignments: state.assignments.filter((assignment) => assignment.id !== assignmentId),
-    })),
+    }));
+    const token = getToken();
+    if (!appEnv.useMockData && token) {
+      deliveryService.rejectAssignment(assignmentId, token).catch(() => {});
+    }
+  },
 
   verifyPackageByCode: (assignmentId, packageCode) => {
     const matchingAssignment = get().assignments.find(
@@ -62,6 +123,15 @@ export const useDeliveryStore = create<DeliveryState>((set, get) => ({
       : matchingAssignment.packages.find((packageItem) => !packageItem.verified);
 
     if (!targetPackage) return null;
+
+    if (!appEnv.useMockData) {
+      // Live mode requires cryptographic QR token verification rather than plain code matching
+      if (packageCode && packageCode.startsWith('ABQR1.')) {
+        void get().verifyPackageQrToken(assignmentId, packageCode, 'PICKUP');
+        return packageCode;
+      }
+      return null;
+    }
 
     set((state) => ({
       assignments: state.assignments.map((assignment) =>
@@ -81,7 +151,26 @@ export const useDeliveryStore = create<DeliveryState>((set, get) => ({
     return targetPackage.code;
   },
 
-  completeActiveDelivery: (assignmentId) =>
+  verifyPackageQrToken: async (assignmentId, qrToken, purpose = 'PICKUP') => {
+    const authToken = getToken();
+    if (!authToken) return null;
+
+    const verified = await deliveryService.verifyPackageQr(qrToken, purpose, authToken);
+    if (verified.verified) {
+      await get().hydrateDeliveryWorkspace(authToken);
+      return verified.packageCode;
+    }
+    return null;
+  },
+
+  completeActiveDelivery: async (assignmentId, handoverQrToken) => {
+    const token = getToken();
+    if (!appEnv.useMockData && token) {
+      await deliveryService.completeDelivery(assignmentId, handoverQrToken, token);
+      await get().hydrateDeliveryWorkspace(token);
+      return;
+    }
+
     set((state) => {
       const completedAssignment = state.assignments.find(
         (assignment) => assignment.id === assignmentId
@@ -107,23 +196,29 @@ export const useDeliveryStore = create<DeliveryState>((set, get) => ({
             ]
           : state.payouts,
       };
-    }),
+    });
+  },
 
-  withdrawPayout: () =>
-    set((state) => {
-      if (state.availableBalance <= 0) return state;
-      const amount = state.availableBalance;
-      return {
-        availableBalance: 0,
-        payouts: [
-          {
-            id: `dp-${Date.now()}`,
-            title: 'Bank Payout • SBI ••7104',
-            subtitle: 'Just now • Requested',
-            amount: -amount,
-          },
-          ...state.payouts,
-        ],
-      };
-    }),
+  withdrawPayout: () => {
+    const amount = get().availableBalance;
+    if (amount <= 0) return;
+
+    set((state) => ({
+      availableBalance: 0,
+      payouts: [
+        {
+          id: `dp-${Date.now()}`,
+          title: 'Bank Payout • SBI ••7104',
+          subtitle: 'Just now • Requested',
+          amount: -amount,
+        },
+        ...state.payouts,
+      ],
+    }));
+
+    const token = getToken();
+    if (!appEnv.useMockData && token) {
+      deliveryService.withdrawPayout(token).catch(() => {});
+    }
+  },
 }));

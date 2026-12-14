@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { appEnv } from '@/constants/env';
 import {
   announcementsSeed,
   buildingFloorsSeed,
@@ -6,6 +7,8 @@ import {
   floorDeliveryOverviewSeed,
   residentRequestsSeed,
 } from '@/mocks/buildingAdminSeed';
+import { buildingAdminService } from '@/services/buildingAdminService';
+import { useSessionStore } from '@/store/sessionStore';
 import type {
   BuildingAnnouncement,
   BuildingFloor,
@@ -19,11 +22,16 @@ interface BuildingAdminState {
   address: string;
   adminName: string;
   adminPhone: string;
+  totalFlatsCount: number;
+  verifiedResidentsCount: number;
   floors: BuildingFloor[];
   residents: ResidentRequest[];
   windows: CoordinationWindow[];
   floorDeliveries: typeof floorDeliveryOverviewSeed;
   announcements: BuildingAnnouncement[];
+  isLoading: boolean;
+  syncError: string | null;
+  hydrateBuildingWorkspace: (token?: string) => Promise<void>;
   addFloor: (floorName: string) => void;
   addFlat: (floorId: string, flatNumber: string) => void;
   approveResident: (residentId: string) => void;
@@ -39,31 +47,73 @@ interface BuildingAdminState {
   updateBuildingProfile: (buildingName: string, address: string) => void;
 }
 
+function getToken(): string | undefined {
+  return useSessionStore.getState().session?.token;
+}
+
 export const useBuildingAdminStore = create<BuildingAdminState>((set) => ({
   buildingName: 'Green Heights',
   societyFullName: 'Green Heights Cooperative Society',
   address: '100 Feet Road, Indiranagar, Bengaluru 560038',
   adminName: 'Ramesh Kulkarni',
   adminPhone: '+91 98455 ••102',
-  floors: buildingFloorsSeed,
-  residents: residentRequestsSeed,
-  windows: coordinationWindowsSeed,
-  floorDeliveries: floorDeliveryOverviewSeed,
-  announcements: announcementsSeed,
+  totalFlatsCount: 48,
+  verifiedResidentsCount: 41,
+  floors: appEnv.useMockData ? buildingFloorsSeed : [],
+  residents: appEnv.useMockData ? residentRequestsSeed : [],
+  windows: appEnv.useMockData ? coordinationWindowsSeed : [],
+  floorDeliveries: appEnv.useMockData ? floorDeliveryOverviewSeed : [],
+  announcements: appEnv.useMockData ? announcementsSeed : [],
+  isLoading: false,
+  syncError: null,
 
-  addFloor: (floorName) =>
+  hydrateBuildingWorkspace: async (explicitToken) => {
+    const token = explicitToken ?? getToken();
+    set({ isLoading: true, syncError: null });
+    try {
+      const snapshot = await buildingAdminService.fetchBuildingState(token);
+      set({
+        buildingName: snapshot.buildingName ?? 'Green Heights',
+        societyFullName: snapshot.societyFullName ?? 'Green Heights Cooperative Society',
+        address: snapshot.address ?? '100 Feet Road, Indiranagar, Bengaluru 560038',
+        adminName: snapshot.adminName ?? 'Ramesh Kulkarni',
+        totalFlatsCount: snapshot.totalFlatsCount ?? snapshot.floors.flatMap((f) => f.flats).length,
+        verifiedResidentsCount:
+          snapshot.verifiedResidentsCount ??
+          snapshot.residents.filter((r) => r.status === 'verified').length,
+        floors: snapshot.floors,
+        residents: snapshot.residents,
+        windows: snapshot.windows,
+        floorDeliveries: snapshot.floorDeliveries,
+        announcements: snapshot.announcements,
+        isLoading: false,
+      });
+    } catch (error) {
+      set({
+        isLoading: false,
+        syncError: error instanceof Error ? error.message : 'Unable to sync building state',
+      });
+    }
+  },
+
+  addFloor: (floorName) => {
+    const token = getToken();
     set((state) => ({
       floors: [
         ...state.floors,
-        {
-          id: `floor-${Date.now()}`,
-          name: floorName.trim(),
-          flats: [],
-        },
+        { id: `floor-${Date.now()}`, name: floorName.trim(), flats: [] },
       ],
-    })),
+    }));
+    if (!appEnv.useMockData && token) {
+      buildingAdminService
+        .addFloor(floorName, token)
+        .then(() => useBuildingAdminStore.getState().hydrateBuildingWorkspace(token))
+        .catch(() => {});
+    }
+  },
 
-  addFlat: (floorId, flatNumber) =>
+  addFlat: (floorId, flatNumber) => {
+    const token = getToken();
     set((state) => ({
       floors: state.floors.map((floor) =>
         floor.id !== floorId
@@ -82,23 +132,41 @@ export const useBuildingAdminStore = create<BuildingAdminState>((set) => ({
               ],
             }
       ),
-    })),
+    }));
+    if (!appEnv.useMockData && token) {
+      buildingAdminService
+        .addFlat(floorId, flatNumber, token)
+        .then(() => useBuildingAdminStore.getState().hydrateBuildingWorkspace(token))
+        .catch(() => {});
+    }
+  },
 
-  approveResident: (residentId) =>
+  approveResident: (residentId) => {
+    const token = getToken();
     set((state) => ({
       residents: state.residents.map((resident) =>
         resident.id === residentId ? { ...resident, status: 'verified' } : resident
       ),
-    })),
+    }));
+    if (!appEnv.useMockData && token) {
+      buildingAdminService.reviewResident(residentId, 'APPROVED', token).catch(() => {});
+    }
+  },
 
-  rejectResident: (residentId) =>
+  rejectResident: (residentId) => {
+    const token = getToken();
     set((state) => ({
       residents: state.residents.map((resident) =>
         resident.id === residentId ? { ...resident, status: 'rejected' } : resident
       ),
-    })),
+    }));
+    if (!appEnv.useMockData && token) {
+      buildingAdminService.reviewResident(residentId, 'REJECTED', token).catch(() => {});
+    }
+  },
 
-  toggleWindowActive: (windowId) =>
+  toggleWindowActive: (windowId) => {
+    const token = getToken();
     set((state) => ({
       windows: state.windows.map((deliveryWindow) =>
         deliveryWindow.id === windowId
@@ -108,9 +176,24 @@ export const useBuildingAdminStore = create<BuildingAdminState>((set) => ({
             }
           : deliveryWindow
       ),
-    })),
+    }));
+    if (!appEnv.useMockData && token) {
+      buildingAdminService.toggleWindow(windowId, token).catch(() => {});
+    }
+  },
 
-  createAnnouncement: (category, title, body) =>
+  createAnnouncement: (category, title, body) => {
+    const token = getToken();
+    if (!appEnv.useMockData && token) {
+      buildingAdminService
+        .publishAnnouncement({ category, title, body }, token)
+        .then((created) => {
+          set((state) => ({ announcements: [created, ...state.announcements] }));
+        })
+        .catch(() => {});
+      return;
+    }
+
     set((state) => ({
       announcements: [
         {
@@ -123,25 +206,42 @@ export const useBuildingAdminStore = create<BuildingAdminState>((set) => ({
         },
         ...state.announcements,
       ],
-    })),
+    }));
+  },
 
-  updateAnnouncement: (id, title, body) =>
+  updateAnnouncement: (id, title, body) => {
+    const token = getToken();
     set((state) => ({
       announcements: state.announcements.map((announcement) =>
         announcement.id === id
           ? { ...announcement, title: title.trim(), body: body.trim() }
           : announcement
       ),
-    })),
+    }));
+    if (!appEnv.useMockData && token) {
+      buildingAdminService
+        .updateAnnouncement(id, { title: title.trim(), body: body.trim() }, token)
+        .catch(() => {});
+    }
+  },
 
-  deleteAnnouncement: (id) =>
+  deleteAnnouncement: (id) => {
+    const token = getToken();
     set((state) => ({
       announcements: state.announcements.filter((announcement) => announcement.id !== id),
-    })),
+    }));
+    if (!appEnv.useMockData && token) {
+      buildingAdminService.deleteAnnouncement(id, token).catch(() => {});
+    }
+  },
 
-  updateBuildingProfile: (buildingName, address) =>
-    set({
-      buildingName: buildingName.trim(),
-      address: address.trim(),
-    }),
+  updateBuildingProfile: (buildingName, address) => {
+    const token = getToken();
+    set({ buildingName: buildingName.trim(), address: address.trim() });
+    if (!appEnv.useMockData && token) {
+      buildingAdminService
+        .updateBuildingProfile({ buildingName, address }, token)
+        .catch(() => {});
+    }
+  },
 }));

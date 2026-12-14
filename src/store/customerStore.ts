@@ -1,23 +1,34 @@
 import { create } from 'zustand';
-import {
-  applyGroupDealContribution,
-  buildGroupDealRecord,
-} from '@/features/customer/utils/groupDealTiers';
+import { appEnv } from '@/constants/env';
 import {
   type CartBillSummary,
   calculateCartBillSummary,
   groupCartItemsByShop,
 } from '@/features/customer/utils/cartPricing';
-import { customerOrdersSeed, initialCartItemsSeed } from '@/mocks/customer/cartAndOrdersSeed';
-import { nearbyShopsSeed } from '@/mocks/customer/categoriesAndShopsSeed';
+import {
+  applyGroupDealContribution,
+  buildGroupDealRecord,
+} from '@/features/customer/utils/groupDealTiers';
+import {
+  customerOrdersSeed,
+  initialCartItemsSeed,
+} from '@/mocks/customer/cartAndOrdersSeed';
+import {
+  customerCategories,
+  nearbyShopsSeed,
+} from '@/mocks/customer/categoriesAndShopsSeed';
 import { groupDealsSeed } from '@/mocks/customer/groupDealsSeed';
 import { productsSeed } from '@/mocks/customer/productsCatalogSeed';
+import { customerService } from '@/services/customerService';
+import { useSessionStore } from '@/store/sessionStore';
 import type {
   CartItem,
   CartShopGroup,
   CustomerOrderRecord,
   GroupDeal,
+  ProductCategory,
   ProductItem,
+  ShopSummary,
 } from '@/types/domain';
 
 interface CreateGroupDealInput {
@@ -29,37 +40,103 @@ interface CreateGroupDealInput {
 }
 
 interface CustomerState {
+  categories: ProductCategory[];
+  shops: ShopSummary[];
   products: ProductItem[];
   groupDeals: GroupDeal[];
   cartItems: CartItem[];
   orders: CustomerOrderRecord[];
+  notifications: { id: string; title: string; body: string }[];
   selectedCategoryId: string;
   searchQuery: string;
+  isLoading: boolean;
+  syncError: string | null;
+  couponCode: string | null;
+  couponDiscount: number;
+  hydrateCustomerWorkspace: (token?: string) => Promise<void>;
   setSelectedCategory: (categoryId: string) => void;
   setSearchQuery: (query: string) => void;
   addToCart: (item: Omit<CartItem, 'id'>) => void;
   incrementCartItem: (cartItemId: string) => void;
   decrementCartItem: (cartItemId: string) => void;
-  reorderLastOrder: () => void;
-  joinGroupDeal: (dealId: string, quantity: number, userName?: string, flatLabel?: string) => void;
-  createGroupDeal: (input: CreateGroupDealInput) => GroupDeal;
-  checkoutMultiShopCart: (paymentMethod: 'UPI' | 'Card' | 'COD') => CustomerOrderRecord;
+  applyCouponCode: (code: string) => Promise<void>;
+  reorderLastOrder: (orderId?: string) => Promise<void>;
+  joinGroupDeal: (
+    dealId: string,
+    quantity: number,
+    userName?: string,
+    flatLabel?: string
+  ) => Promise<void>;
+  createGroupDeal: (input: CreateGroupDealInput) => Promise<GroupDeal>;
+  checkoutMultiShopCart: (
+    paymentMethod: 'UPI' | 'Card' | 'COD'
+  ) => Promise<CustomerOrderRecord>;
   getGroupedCart: () => CartShopGroup[];
   getBillSummary: () => CartBillSummary;
 }
 
+function getAuthToken(): string | undefined {
+  return useSessionStore.getState().session?.token;
+}
+
 export const useCustomerStore = create<CustomerState>((set, get) => ({
+  categories: customerCategories,
+  shops: nearbyShopsSeed,
   products: productsSeed,
   groupDeals: groupDealsSeed,
-  cartItems: initialCartItemsSeed,
-  orders: customerOrdersSeed,
+  cartItems: appEnv.useMockData ? initialCartItemsSeed : [],
+  orders: appEnv.useMockData ? customerOrdersSeed : [],
+  notifications: [],
   selectedCategoryId: 'rice',
   searchQuery: '',
+  isLoading: false,
+  syncError: null,
+  couponCode: null,
+  couponDiscount: 0,
+
+  hydrateCustomerWorkspace: async (explicitToken) => {
+    const token = explicitToken ?? getAuthToken();
+    set({ isLoading: true, syncError: null });
+    try {
+      const catalog = await customerService.fetchCatalog(token);
+      set({
+        categories: catalog.categories,
+        shops: catalog.shops,
+        products: catalog.products,
+        groupDeals: catalog.groupDeals,
+        orders: catalog.orders,
+      });
+
+      if (!appEnv.useMockData && token) {
+        const [cartResponse, notices] = await Promise.all([
+          customerService.fetchCart(token),
+          customerService.fetchNotifications(token).catch(() => []),
+        ]);
+        set({
+          cartItems: cartResponse.items,
+          couponCode: cartResponse.couponCode,
+          couponDiscount: cartResponse.summary.couponDiscount,
+          notifications: notices.map((n) => ({
+            id: n._id,
+            title: n.title,
+            body: n.body,
+          })),
+        });
+      }
+      set({ isLoading: false });
+    } catch (error) {
+      set({
+        isLoading: false,
+        syncError: error instanceof Error ? error.message : 'Failed to load marketplace',
+      });
+    }
+  },
 
   setSelectedCategory: (categoryId) => set({ selectedCategoryId: categoryId }),
   setSearchQuery: (query) => set({ searchQuery: query }),
 
-  addToCart: (incomingItem) =>
+  addToCart: (incomingItem) => {
+    const token = getAuthToken();
     set((state) => {
       const matchingItem = state.cartItems.find(
         (cartItem) =>
@@ -85,27 +162,115 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
           },
         ],
       };
-    }),
+    });
 
-  incrementCartItem: (cartItemId) =>
+    if (!appEnv.useMockData && token) {
+      customerService
+        .addCartItem(
+          {
+            productId: incomingItem.productId,
+            shopId: incomingItem.shopId,
+            quantity: incomingItem.quantity,
+            isGroupDeal: incomingItem.isGroupDeal,
+          },
+          token
+        )
+        .then((serverCart) => {
+          set({
+            cartItems: serverCart.items,
+            couponCode: serverCart.couponCode,
+            couponDiscount: serverCart.summary.couponDiscount,
+          });
+        })
+        .catch((error) => {
+          set({ syncError: error instanceof Error ? error.message : 'Cart sync failed' });
+        });
+    }
+  },
+
+  incrementCartItem: (cartItemId) => {
+    const token = getAuthToken();
+    const targetItem = get().cartItems.find((item) => item.id === cartItemId);
+    if (!targetItem) return;
+
+    const nextQuantity = targetItem.quantity + 1;
     set((state) => ({
       cartItems: state.cartItems.map((cartItem) =>
-        cartItem.id === cartItemId ? { ...cartItem, quantity: cartItem.quantity + 1 } : cartItem
+        cartItem.id === cartItemId ? { ...cartItem, quantity: nextQuantity } : cartItem
       ),
-    })),
+    }));
 
-  decrementCartItem: (cartItemId) =>
+    if (!appEnv.useMockData && token) {
+      customerService
+        .updateCartItemQuantity(cartItemId, nextQuantity, token)
+        .then((serverCart) => {
+          set({
+            cartItems: serverCart.items,
+            couponDiscount: serverCart.summary.couponDiscount,
+          });
+        })
+        .catch(() => {});
+    }
+  },
+
+  decrementCartItem: (cartItemId) => {
+    const token = getAuthToken();
+    const targetItem = get().cartItems.find((item) => item.id === cartItemId);
+    if (!targetItem) return;
+
+    const nextQuantity = targetItem.quantity - 1;
     set((state) => ({
       cartItems: state.cartItems
         .map((cartItem) =>
-          cartItem.id === cartItemId ? { ...cartItem, quantity: cartItem.quantity - 1 } : cartItem
+          cartItem.id === cartItemId ? { ...cartItem, quantity: nextQuantity } : cartItem
         )
         .filter((cartItem) => cartItem.quantity > 0),
-    })),
+    }));
 
-  reorderLastOrder: () =>
+    if (!appEnv.useMockData && token) {
+      customerService
+        .updateCartItemQuantity(cartItemId, Math.max(0, nextQuantity), token)
+        .then((serverCart) => {
+          set({
+            cartItems: serverCart.items,
+            couponDiscount: serverCart.summary.couponDiscount,
+          });
+        })
+        .catch(() => {});
+    }
+  },
+
+  applyCouponCode: async (code) => {
+    const token = getAuthToken();
+    if (!appEnv.useMockData && token) {
+      const serverCart = await customerService.applyCoupon(code, token);
+      set({
+        cartItems: serverCart.items,
+        couponCode: serverCart.couponCode,
+        couponDiscount: serverCart.summary.couponDiscount,
+      });
+    }
+  },
+
+  reorderLastOrder: async (orderId) => {
+    const token = getAuthToken();
+    if (!appEnv.useMockData && token) {
+      const targetOrderId = orderId ?? get().orders[0]?.id;
+      if (targetOrderId) {
+        const serverCart = await customerService.reorderOrder(targetOrderId, token);
+        set({
+          cartItems: serverCart.items,
+          couponCode: serverCart.couponCode,
+          couponDiscount: serverCart.summary.couponDiscount,
+        });
+        return;
+      }
+    }
+
     set((state) => {
-      const stapleMilk = state.products.find((product) => product.id === 'prod-amul-milk');
+      const stapleMilk = state.products.find(
+        (product) => product.id === 'prod-amul-milk'
+      ) ?? state.products[0];
       if (!stapleMilk) return state;
       const alreadyInCart = state.cartItems.some(
         (cartItem) => cartItem.productId === stapleMilk.id
@@ -129,9 +294,34 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
           },
         ],
       };
-    }),
+    });
+  },
 
-  joinGroupDeal: (dealId, quantity, userName = 'Sahil Verma', flatLabel = 'Flat 402') =>
+  joinGroupDeal: async (dealId, quantity, userName = 'Sahil Verma', flatLabel = 'Flat 402') => {
+    const token = getAuthToken();
+    if (!appEnv.useMockData && token) {
+      const updatedDeal = await customerService.joinGroupDeal(
+        { dealId, quantity, flatLabel },
+        token
+      );
+      await customerService.addCartItem(
+        {
+          productId: updatedDeal.productId,
+          shopId: updatedDeal.shopId,
+          quantity,
+          isGroupDeal: true,
+          groupCampaignId: updatedDeal.id,
+        },
+        token
+      );
+      const [cartData] = await Promise.all([customerService.fetchCart(token)]);
+      set((state) => ({
+        groupDeals: state.groupDeals.map((d) => (d.id === dealId ? updatedDeal : d)),
+        cartItems: cartData.items,
+      }));
+      return;
+    }
+
     set((state) => {
       const targetDeal = state.groupDeals.find((deal) => deal.id === dealId);
       if (!targetDeal) return state;
@@ -169,11 +359,28 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
           ];
 
       return { groupDeals: updatedDeals, cartItems: updatedCartItems };
-    }),
+    });
+  },
 
-  createGroupDeal: (input) => {
+  createGroupDeal: async (input) => {
+    const token = getAuthToken();
+    if (!appEnv.useMockData && token) {
+      const created = await customerService.createGroupDeal(
+        {
+          productId: input.productId,
+          targetQuantity: input.targetQuantity,
+          initialQuantity: input.initialQuantity,
+          buildingName: input.buildingName,
+        },
+        token
+      );
+      set((state) => ({ groupDeals: [created, ...state.groupDeals] }));
+      return created;
+    }
+
     const selectedProduct =
-      get().products.find((product) => product.id === input.productId) ?? get().products[0];
+      get().products.find((product) => product.id === input.productId) ??
+      get().products[0];
     const fallbackDeal = get().groupDeals[0];
     const createdDeal = buildGroupDealRecord({
       product: selectedProduct,
@@ -191,7 +398,39 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
     return createdDeal;
   },
 
-  checkoutMultiShopCart: (paymentMethod) => {
+  checkoutMultiShopCart: async (paymentMethod) => {
+    const token = getAuthToken();
+    const sessionAddress = useSessionStore.getState().selectedAddress;
+
+    if (!appEnv.useMockData && token) {
+      const shopGroups = get().getGroupedCart();
+      const placedOrder = await customerService.placeMultiShopOrder(
+        {
+          buildingName: sessionAddress.buildingName,
+          flatLabel: sessionAddress.flatDetail,
+          paymentMethod,
+          couponCode: get().couponCode ?? undefined,
+          idempotencyKey: `checkout-${Date.now()}`,
+          shopIds: shopGroups.map((group) => group.shopId),
+          items: get().cartItems.map((item) => ({
+            productId: item.productId,
+            shopId: item.shopId,
+            quantity: item.quantity,
+            isGroupDeal: item.isGroupDeal,
+          })),
+        },
+        token
+      );
+
+      set((state) => ({
+        orders: [placedOrder, ...state.orders.filter((o) => o.id !== placedOrder.id)],
+        cartItems: [],
+        couponCode: null,
+        couponDiscount: 0,
+      }));
+      return placedOrder;
+    }
+
     const billSummary = get().getBillSummary();
     const shopGroups = get().getGroupedCart();
     const placedOrder: CustomerOrderRecord = {
@@ -215,6 +454,6 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
     return placedOrder;
   },
 
-  getGroupedCart: () => groupCartItemsByShop(get().cartItems, nearbyShopsSeed),
+  getGroupedCart: () => groupCartItemsByShop(get().cartItems, get().shops),
   getBillSummary: () => calculateCartBillSummary(get().cartItems),
 }));

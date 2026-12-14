@@ -34,6 +34,8 @@ export function GroupDealsScreen() {
 
   const [selectedFilterTab, setSelectedFilterTab] = useState('all');
   const [isCreateSheetOpen, setIsCreateSheetOpen] = useState(false);
+  const [isCreatingDeal, setIsCreatingDeal] = useState(false);
+  const [createDealError, setCreateDealError] = useState<string | null>(null);
 
   const visibleDeals = useMemo(() => {
     if (selectedFilterTab === 'nearby') {
@@ -48,17 +50,27 @@ export function GroupDealsScreen() {
     return groupDeals;
   }, [selectedFilterTab, groupDeals]);
 
-  const handleCreateGroupDeal = (formValues: CreateGroupDealValues) => {
-    const createdDeal = createGroupDeal({
-      productId: formValues.productId,
-      targetQuantity: formValues.targetQuantity,
-      initialQuantity: formValues.initialQuantity,
-      buildingName: selectedAddress.buildingName,
-      creatorName: session?.fullName ?? 'Sahil Verma',
-    });
-    setIsCreateSheetOpen(false);
-    setSelectedFilterTab('created');
-    router.push(`/(customer)/group-deals/${createdDeal.id}`);
+  const handleCreateGroupDeal = async (formValues: CreateGroupDealValues) => {
+    setCreateDealError(null);
+    setIsCreatingDeal(true);
+    try {
+      const createdDeal = await createGroupDeal({
+        productId: formValues.productId,
+        targetQuantity: formValues.targetQuantity,
+        initialQuantity: formValues.initialQuantity,
+        buildingName: selectedAddress.buildingName,
+        creatorName: session?.fullName ?? 'Sahil Verma',
+      });
+      setIsCreateSheetOpen(false);
+      setSelectedFilterTab('created');
+      router.push(`/(customer)/group-deals/${createdDeal.id}`);
+    } catch (error) {
+      setCreateDealError(
+        error instanceof Error ? error.message : 'Unable to create group deal right now.'
+      );
+    } finally {
+      setIsCreatingDeal(false);
+    }
   };
 
   return (
@@ -135,8 +147,13 @@ export function GroupDealsScreen() {
         visible={isCreateSheetOpen}
         buildingName={selectedAddress.buildingName}
         eligibleProducts={products}
+        isSubmitting={isCreatingDeal}
+        errorMessage={createDealError}
         onCreateDeal={handleCreateGroupDeal}
-        onClose={() => setIsCreateSheetOpen(false)}
+        onClose={() => {
+          setCreateDealError(null);
+          setIsCreateSheetOpen(false);
+        }}
       />
     </View>
   );

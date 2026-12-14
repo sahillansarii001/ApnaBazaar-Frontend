@@ -1,6 +1,9 @@
 import { appEnv } from '@/constants/env';
 import { customerOrdersSeed } from '@/mocks/customer/cartAndOrdersSeed';
-import { customerCategories, nearbyShopsSeed } from '@/mocks/customer/categoriesAndShopsSeed';
+import {
+  customerCategories,
+  nearbyShopsSeed,
+} from '@/mocks/customer/categoriesAndShopsSeed';
 import { groupDealsSeed } from '@/mocks/customer/groupDealsSeed';
 import { productsSeed } from '@/mocks/customer/productsCatalogSeed';
 import { requestJson } from '@/services/apiClient';
@@ -11,6 +14,7 @@ import type {
   PlaceOrderRequest,
 } from '@/types/api';
 import type {
+  CartItem,
   CustomerOrderRecord,
   GroupDeal,
   ProductCategory,
@@ -26,8 +30,42 @@ export interface CustomerCatalogSnapshot {
   orders: CustomerOrderRecord[];
 }
 
+export interface ServerCartResponse {
+  cartId: string;
+  couponCode: string | null;
+  items: CartItem[];
+  summary: {
+    regularSubtotal: number;
+    discountedSubtotal: number;
+    groupSavings: number;
+    couponDiscount: number;
+    deliveryFee: number;
+    finalTotal: number;
+    shopCount: number;
+    totalItemsCount: number;
+  };
+}
+
+export interface CheckoutResponsePayload {
+  order: {
+    _id: string;
+    orderNumber: string;
+    payableTotal: number;
+    groupSavingsAmount: number;
+    overallStatus: string;
+    paymentMethod: string;
+    isGroupOrder: boolean;
+  };
+  gatewayOrder?: {
+    gatewayOrderId: string;
+    amountPaise: number;
+    currency: string;
+    mode?: 'live' | 'sandbox';
+  } | null;
+}
+
 export const customerService = {
-  async fetchCatalog(): Promise<CustomerCatalogSnapshot> {
+  async fetchCatalog(token?: string): Promise<CustomerCatalogSnapshot> {
     if (appEnv.useMockData) {
       return {
         categories: customerCategories,
@@ -37,13 +75,70 @@ export const customerService = {
         orders: customerOrdersSeed,
       };
     }
-    const apiResponse = await requestJson<ApiResponse<CustomerCatalogSnapshot>>('/customer/catalog');
+    const apiResponse = await requestJson<ApiResponse<CustomerCatalogSnapshot>>(
+      '/customers/catalog',
+      { token }
+    );
     return apiResponse.data;
   },
 
-  async joinGroupDeal(payload: JoinGroupDealRequest, token?: string): Promise<GroupDeal> {
+  async fetchCart(token: string): Promise<ServerCartResponse> {
+    const apiResponse = await requestJson<ApiResponse<ServerCartResponse>>('/cart', {
+      token,
+    });
+    return apiResponse.data;
+  },
+
+  async addCartItem(
+    payload: {
+      productId: string;
+      shopId: string;
+      quantity: number;
+      isGroupDeal: boolean;
+      groupCampaignId?: string;
+    },
+    token: string
+  ): Promise<ServerCartResponse> {
+    const apiResponse = await requestJson<ApiResponse<ServerCartResponse>>('/cart/items', {
+      method: 'POST',
+      body: payload,
+      token,
+    });
+    return apiResponse.data;
+  },
+
+  async updateCartItemQuantity(
+    cartItemId: string,
+    quantity: number,
+    token: string
+  ): Promise<ServerCartResponse> {
+    const apiResponse = await requestJson<ApiResponse<ServerCartResponse>>(
+      `/cart/items/${cartItemId}`,
+      {
+        method: 'PATCH',
+        body: { quantity },
+        token,
+      }
+    );
+    return apiResponse.data;
+  },
+
+  async applyCoupon(code: string, token: string): Promise<ServerCartResponse> {
+    const apiResponse = await requestJson<ApiResponse<ServerCartResponse>>('/cart/coupon', {
+      method: 'POST',
+      body: { code },
+      token,
+    });
+    return apiResponse.data;
+  },
+
+  async joinGroupDeal(
+    payload: JoinGroupDealRequest,
+    token?: string
+  ): Promise<GroupDeal> {
     if (appEnv.useMockData) {
-      const targetDeal = groupDealsSeed.find((deal) => deal.id === payload.dealId) ?? groupDealsSeed[0];
+      const targetDeal =
+        groupDealsSeed.find((deal) => deal.id === payload.dealId) ?? groupDealsSeed[0];
       return {
         ...targetDeal,
         currentQuantity: targetDeal.currentQuantity + payload.quantity,
@@ -51,18 +146,25 @@ export const customerService = {
         userCommittedQuantity: targetDeal.userCommittedQuantity + payload.quantity,
       };
     }
-    const apiResponse = await requestJson<ApiResponse<GroupDeal>>(`/group-deals/${payload.dealId}/join`, {
-      method: 'POST',
-      body: { quantity: payload.quantity },
-      token,
-    });
+    const apiResponse = await requestJson<ApiResponse<GroupDeal>>(
+      `/groups/${payload.dealId}/join`,
+      {
+        method: 'POST',
+        body: { quantity: payload.quantity, flatLabel: payload.flatLabel },
+        token,
+      }
+    );
     return apiResponse.data;
   },
 
-  async createGroupDeal(payload: CreateGroupDealRequest, token?: string): Promise<GroupDeal> {
+  async createGroupDeal(
+    payload: CreateGroupDealRequest,
+    token?: string
+  ): Promise<GroupDeal> {
     if (appEnv.useMockData) {
       const matchedProduct =
-        productsSeed.find((product) => product.id === payload.productId) ?? productsSeed[0];
+        productsSeed.find((product) => product.id === payload.productId) ??
+        productsSeed[0];
       return {
         ...groupDealsSeed[0],
         id: `deal-${Date.now()}`,
@@ -84,7 +186,7 @@ export const customerService = {
         createdByCurrentUser: true,
       };
     }
-    const apiResponse = await requestJson<ApiResponse<GroupDeal>>('/group-deals', {
+    const apiResponse = await requestJson<ApiResponse<GroupDeal>>('/groups', {
       method: 'POST',
       body: payload,
       token,
@@ -92,12 +194,27 @@ export const customerService = {
     return apiResponse.data;
   },
 
-  async placeMultiShopOrder(payload: PlaceOrderRequest, token?: string): Promise<CustomerOrderRecord> {
+  async fetchDealShareInvite(dealId: string, token?: string) {
+    const apiResponse = await requestJson<
+      ApiResponse<{
+        campaignId: string;
+        campaignCode: string;
+        shareUrl: string;
+        qrDataUrl: string;
+      }>
+    >(`/groups/${dealId}/share`, { token });
+    return apiResponse.data;
+  },
+
+  async placeMultiShopOrder(
+    payload: PlaceOrderRequest,
+    token?: string
+  ): Promise<CustomerOrderRecord> {
     if (appEnv.useMockData) {
       return {
         id: `ord-${Date.now()}`,
         orderNumber: `#AB-${Math.floor(8510 + Math.random() * 400)}`,
-        shopSummary: `${payload.shopIds.length} local shops`,
+        shopSummary: `${payload.shopIds?.length ?? 1} local shops`,
         itemsSummary: 'Combined multi-shop checkout',
         totalAmount: 640,
         savingsAmount: 40,
@@ -107,11 +224,90 @@ export const customerService = {
         isGroupOrder: true,
       };
     }
-    const apiResponse = await requestJson<ApiResponse<CustomerOrderRecord>>('/orders/checkout', {
-      method: 'POST',
-      body: payload,
+
+    const checkoutResponse = await requestJson<ApiResponse<CheckoutResponsePayload>>(
+      '/orders/checkout',
+      {
+        method: 'POST',
+        body: payload,
+        token,
+      }
+    );
+
+    const created = checkoutResponse.data;
+    const isOnlineGateway = payload.paymentMethod !== 'COD';
+
+    if (isOnlineGateway && created.gatewayOrder?.mode === 'sandbox' && token) {
+      const sbxProof = await requestJson<
+        ApiResponse<{
+          razorpayOrderId: string;
+          razorpayPaymentId: string;
+          razorpaySignature: string;
+        }>
+      >('/payments/sandbox-authorize', {
+        method: 'POST',
+        body: { orderId: created.order._id },
+        token,
+      });
+
+      await requestJson('/payments/verify', {
+        method: 'POST',
+        body: { orderId: created.order._id, ...sbxProof.data },
+        token,
+      });
+    }
+
+    const ordersList = await requestJson<ApiResponse<CustomerOrderRecord[]>>('/orders', {
       token,
     });
+    const matched = ordersList.data.find((entry) => entry.id === created.order._id);
+    if (matched) return matched;
+
+    return {
+      id: created.order._id,
+      orderNumber: created.order.orderNumber,
+      shopSummary: 'Local Kirana',
+      itemsSummary: 'Combined multi-shop checkout',
+      totalAmount: created.order.payableTotal,
+      savingsAmount: created.order.groupSavingsAmount,
+      status: 'Confirmed',
+      placedAtText: 'Just now',
+      paymentLabel:
+        payload.paymentMethod === 'COD'
+          ? 'COD'
+          : `Paid (${payload.paymentMethod})`,
+      isGroupOrder: created.order.isGroupOrder,
+    };
+  },
+
+  async fetchOrders(token: string): Promise<CustomerOrderRecord[]> {
+    if (appEnv.useMockData) return customerOrdersSeed;
+    const apiResponse = await requestJson<ApiResponse<CustomerOrderRecord[]>>('/orders', {
+      token,
+    });
+    return apiResponse.data;
+  },
+
+  async reorderOrder(orderId: string, token: string): Promise<ServerCartResponse> {
+    const apiResponse = await requestJson<ApiResponse<ServerCartResponse>>(
+      `/orders/${orderId}/reorder`,
+      { method: 'POST', token }
+    );
+    return apiResponse.data;
+  },
+
+  async cancelOrder(orderId: string, reason: string, token: string): Promise<void> {
+    await requestJson(`/orders/${orderId}/cancel`, {
+      method: 'POST',
+      body: { reason },
+      token,
+    });
+  },
+
+  async fetchNotifications(token: string) {
+    const apiResponse = await requestJson<
+      ApiResponse<{ _id: string; title: string; body: string; category: string }[]>
+    >('/notifications', { token });
     return apiResponse.data;
   },
 };

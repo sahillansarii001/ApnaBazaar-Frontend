@@ -7,7 +7,6 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { FilterChipRow } from '@/components/forms/FilterChipRow';
 import { SearchField } from '@/components/forms/SearchField';
 import { ProductCatalogCard } from '@/features/customer/components/ProductCatalogCard';
-import { customerCategories } from '@/mocks/customer/categoriesAndShopsSeed';
 import { useCustomerStore } from '@/store/customerStore';
 import { palette, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
@@ -15,6 +14,7 @@ import { typography } from '@/theme/typography';
 export function CategoriesScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const categories = useCustomerStore((state) => state.categories);
   const products = useCustomerStore((state) => state.products);
   const cartItems = useCustomerStore((state) => state.cartItems);
   const selectedCategoryId = useCustomerStore((state) => state.selectedCategoryId);
@@ -25,7 +25,7 @@ export function CategoriesScreen() {
 
   const categoryFilterOptions = [
     { id: 'all', label: 'All Categories' },
-    ...customerCategories.map((category) => ({ id: category.id, label: category.label })),
+    ...categories.map((category) => ({ id: category.id, label: category.label })),
   ];
 
   const matchingProducts = useMemo(() => {

@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, type ViewStyle } from 'react-native';
 import { AppIcon } from '@/components/common/AppIcon';
 import { palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
@@ -17,6 +17,7 @@ interface ActionButtonProps {
   variant?: ButtonVariant;
   icon?: string;
   disabled?: boolean;
+  loading?: boolean;
   compact?: boolean;
   style?: ViewStyle;
   accessibilityLabel?: string;
@@ -65,47 +66,54 @@ export function ActionButton({
   variant = 'primary',
   icon,
   disabled = false,
+  loading = false,
   compact = false,
   style,
   accessibilityLabel,
 }: ActionButtonProps) {
   const variantColors = BUTTON_PALETTE_BY_VARIANT[variant];
+  const isInactive = disabled || loading;
 
   return (
     <Pressable
       onPress={onPress}
-      disabled={disabled}
+      disabled={isInactive}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       style={({ pressed }) => [
         styles.buttonBase,
         compact ? styles.compactButton : styles.regularButton,
         {
-          backgroundColor: disabled
+          backgroundColor: isInactive
             ? palette.surfaceContainerHigh
             : pressed
               ? variantColors.pressedBackground
               : variantColors.background,
           borderColor: variantColors.borderColor ?? 'transparent',
           borderWidth: variantColors.borderColor ? 1 : 0,
-          opacity: disabled ? 0.65 : 1,
-          transform: [{ scale: pressed && !disabled ? 0.985 : 1 }],
+          opacity: isInactive ? 0.65 : 1,
+          transform: [{ scale: pressed && !isInactive ? 0.985 : 1 }],
         },
         style,
       ]}
     >
-      {icon ? (
+      {loading ? (
+        <ActivityIndicator
+          size="small"
+          color={isInactive ? palette.onSurfaceVariant : variantColors.text}
+        />
+      ) : icon ? (
         <AppIcon
           name={icon}
           size={compact ? 16 : 18}
-          color={disabled ? palette.onSurfaceVariant : variantColors.text}
+          color={isInactive ? palette.onSurfaceVariant : variantColors.text}
         />
       ) : null}
       <Text
         style={[
           compact ? typography.labelMd : typography.labelLg,
           typography.tabular,
-          { color: disabled ? palette.onSurfaceVariant : variantColors.text },
+          { color: isInactive ? palette.onSurfaceVariant : variantColors.text },
         ]}
         numberOfLines={1}
       >

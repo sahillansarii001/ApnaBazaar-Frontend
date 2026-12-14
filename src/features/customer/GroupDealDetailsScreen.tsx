@@ -1,17 +1,21 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { QuantityStepper } from '@/components/buttons/QuantityStepper';
 import { AppIcon } from '@/components/common/AppIcon';
+import { EmptyState } from '@/components/common/EmptyState';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { ContextualHeader } from '@/components/navigation/ContextualHeader';
 import { StickyFooterBar } from '@/components/navigation/StickyFooterBar';
+import { appEnv } from '@/constants/env';
 import { stitchImages } from '@/constants/stitchImages';
 import { DealParticipantsListCard } from '@/features/customer/components/DealParticipantsListCard';
 import { DealTierBreakdownCard } from '@/features/customer/components/DealTierBreakdownCard';
 import { PriceProtectionNoticeCard } from '@/features/customer/components/PriceProtectionNoticeCard';
+import { customerService } from '@/services/customerService';
+import { subscribeToGroupDealRoom } from '@/services/socketClient';
 import { useCustomerStore } from '@/store/customerStore';
 import { useSessionStore } from '@/store/sessionStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
@@ -27,6 +31,29 @@ export function GroupDealDetailsScreen() {
 
   const selectedDeal = groupDeals.find((deal) => deal.id === dealId) ?? groupDeals[0];
   const [selectedQuantity, setSelectedQuantity] = useState(5);
+  const [isJoining, setIsJoining] = useState(false);
+  const [joinError, setJoinError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (selectedDeal?.id) {
+      subscribeToGroupDealRoom(selectedDeal.id);
+    }
+  }, [selectedDeal?.id]);
+
+  if (!selectedDeal) {
+    return (
+      <View style={styles.screenContainer}>
+        <ContextualHeader title="Group Deal" onBack={() => router.back()} />
+        <EmptyState
+          icon="group"
+          title="Group deal unavailable"
+          description="Browse active neighbourhood group deals to join a campaign."
+          actionLabel="Browse Group Deals"
+          onActionPress={() => router.replace('/(customer)/group-deals')}
+        />
+      </View>
+    );
+  }
 
   const estimatedSavings = Math.max(
     0,
@@ -35,19 +62,41 @@ export function GroupDealDetailsScreen() {
   const payableAmount = selectedDeal.currentPrice * selectedQuantity;
 
   const handleShareDeal = async () => {
+    let shareSuffix = '';
+    if (!appEnv.useMockData) {
+      try {
+        const invite = await customerService.fetchDealShareInvite(
+          selectedDeal.id,
+          session?.token
+        );
+        shareSuffix = ` Invite: ${invite.shareUrl}`;
+      } catch {
+        shareSuffix = '';
+      }
+    }
     await Share.share({
-      message: `Join ${selectedDeal.title} (${selectedDeal.campaignCode}) at ${selectedDeal.shopName} on Apna बाजार! Live price: ${formatUnitRate(selectedDeal.currentPrice, selectedDeal.unitLabel)}.`,
+      message: `Join ${selectedDeal.title} (${selectedDeal.campaignCode}) at ${selectedDeal.shopName} on Apna बाजार! Live price: ${formatUnitRate(selectedDeal.currentPrice, selectedDeal.unitLabel)}.${shareSuffix}`,
     }).catch(() => {});
   };
 
-  const handleJoinDeal = () => {
-    joinGroupDeal(
-      selectedDeal.id,
-      selectedQuantity,
-      session?.fullName ?? 'Sahil Verma',
-      'Flat 402'
-    );
-    router.push('/(customer)/cart');
+  const handleJoinDeal = async () => {
+    setJoinError(null);
+    setIsJoining(true);
+    try {
+      await joinGroupDeal(
+        selectedDeal.id,
+        selectedQuantity,
+        session?.fullName ?? 'Sahil Verma',
+        'Flat 402'
+      );
+      router.push('/(customer)/cart');
+    } catch (error) {
+      setJoinError(
+        error instanceof Error ? error.message : 'Unable to join group deal right now.'
+      );
+    } finally {
+      setIsJoining(false);
+    }
   };
 
   return (
@@ -121,6 +170,11 @@ export function GroupDealDetailsScreen() {
         <PriceProtectionNoticeCard deal={selectedDeal} />
 
         <DealParticipantsListCard deal={selectedDeal} />
+        {joinError ? (
+          <View style={styles.errorBanner}>
+            <Text style={[typography.bodySm, styles.errorBannerText]}>{joinError}</Text>
+          </View>
+        ) : null}
       </ScrollView>
 
       <StickyFooterBar>
@@ -132,6 +186,7 @@ export function GroupDealDetailsScreen() {
         />
         <ActionButton
           label={`Join Group • ${formatRupees(payableAmount)}`}
+          loading={isJoining}
           onPress={handleJoinDeal}
           style={styles.joinButton}
         />
@@ -225,5 +280,15 @@ const styles = StyleSheet.create({
   },
   joinButton: {
     flex: 1,
+  },
+  errorBanner: {
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: palette.error,
+    backgroundColor: palette.errorContainer,
+    padding: spacing.gutterSm,
+  },
+  errorBannerText: {
+    color: palette.error,
   },
 });

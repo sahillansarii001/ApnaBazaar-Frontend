@@ -5,6 +5,7 @@ import { AppIcon } from '@/components/common/AppIcon';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { FilterChipRow } from '@/components/forms/FilterChipRow';
 import { SearchField } from '@/components/forms/SearchField';
+import { appEnv } from '@/constants/env';
 import { VendorInventoryCard } from '@/features/vendor/components/VendorInventoryCard';
 import {
   VendorProductFormSheet,
@@ -28,12 +29,17 @@ export function VendorProductsScreen() {
   const [editingProduct, setEditingProduct] = useState<VendorInventoryItem | null>(null);
 
   const lowStockCount = products.filter((inventoryItem) => inventoryItem.isLowStock).length;
+  const totalDisplayedCount = appEnv.useMockData ? products.length + 144 : products.length;
+  const displayedLowStockCount = appEnv.useMockData ? lowStockCount + 3 : lowStockCount;
+  const activeCountLabel = appEnv.useMockData
+    ? '142 Active'
+    : `${Math.max(0, products.length)} Active`;
 
   const filterChips = [
-    { id: 'all', label: `All (${products.length + 144})` },
+    { id: 'all', label: `All (${totalDisplayedCount})` },
     { id: 'Rice & Grains', label: 'Rice & Grains' },
     { id: 'Atta & Flour', label: 'Atta & Flour' },
-    { id: 'low', label: `Low Stock (${lowStockCount + 3})` },
+    { id: 'low', label: `Low Stock (${displayedLowStockCount})` },
   ];
 
   const matchingInventoryItems = useMemo(() => {
@@ -62,11 +68,11 @@ export function VendorProductsScreen() {
     setIsProductSheetOpen(true);
   };
 
-  const handleSaveProduct = (formValues: VendorProductFormValues) => {
+  const handleSaveProduct = async (formValues: VendorProductFormValues) => {
     if (editingProduct) {
       updateProductPrice(editingProduct.id, formValues.price, formValues.stockCount);
     } else {
-      addProduct(formValues);
+      await addProduct(formValues);
     }
     setIsProductSheetOpen(false);
   };
@@ -78,10 +84,10 @@ export function VendorProductsScreen() {
           <View>
             <Text style={[typography.headlineMd, styles.titleText]}>Products</Text>
             <Text style={[typography.bodySm, typography.tabular, styles.subtitleText]}>
-              {products.length + 144} items listed • {lowStockCount + 3} low stock
+              {totalDisplayedCount} items listed • {displayedLowStockCount} low stock
             </Text>
           </View>
-          <StatusBadge label="142 Active" tone="soft" pill />
+          <StatusBadge label={activeCountLabel} tone="soft" pill />
         </View>
 
         <SearchField

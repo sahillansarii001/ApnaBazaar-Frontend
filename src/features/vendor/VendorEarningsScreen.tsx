@@ -14,6 +14,8 @@ export function VendorEarningsScreen() {
   const router = useRouter();
   const signOut = useSessionStore((state) => state.signOut);
   const availableBalance = useVendorStore((state) => state.availableBalance);
+  const pendingSettlement = useVendorStore((state) => state.pendingSettlement);
+  const totalRevenue = useVendorStore((state) => state.totalRevenue);
   const transactions = useVendorStore((state) => state.transactions);
   const withdrawBalance = useVendorStore((state) => state.withdrawBalance);
 
@@ -64,15 +66,18 @@ export function VendorEarningsScreen() {
 
         <View style={styles.grid}>
           <View style={styles.gridRow}>
-            <MetricCard label="TOTAL REVENUE" value="₹1,48,900" />
+            <MetricCard label="TOTAL REVENUE" value={formatRupees(totalRevenue)} />
             <MetricCard
               label="PENDING SETTLEMENT"
-              value="₹14,210"
+              value={formatRupees(pendingSettlement)}
               valueColor={palette.primary}
             />
           </View>
           <View style={styles.gridRow}>
-            <MetricCard label="PLATFORM FEE (4%)" value="₹5,956" />
+            <MetricCard
+              label="PLATFORM FEE (4%)"
+              value={formatRupees(Math.round(totalRevenue * 0.04))}
+            />
             <MetricCard label="REFUNDS" value="₹840" valueColor={palette.error} />
           </View>
         </View>

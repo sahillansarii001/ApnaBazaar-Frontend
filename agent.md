@@ -6,9 +6,9 @@
 
 ## 2. Project Objectives
 
-- Reproduce all **28 mobile screens** and the **Apna Bazaar Design System** from Google Stitch project `238849667952718135` without altering colors, layout hierarchy, typography, or imagery.
-- Support all five marketplace roles in one typed Expo Router codebase: **Customer**, **Vendor**, **Delivery Partner**, **Super Admin**, and **Building Admin**.
-- Keep UI components decoupled from mock data and ready for backend integration with Node.js, Express.js, TypeScript, PostgreSQL, Prisma ORM, and Supabase Auth.
+- Update every existing mobile screen so `Client` works seamlessly with either local mock seeds (`EXPO_PUBLIC_USE_MOCK_DATA=true`) or the live Node.js / Express / MongoDB backend (`EXPO_PUBLIC_USE_MOCK_DATA=false`).
+- Support all five marketplace roles in one typed Expo Router codebase backed by unified server-verified login and RBAC: **Customer**, **Vendor**, **Delivery Partner**, **Super Admin**, and **Building Admin**.
+- Keep UI components decoupled from transport details using typed REST services, Zustand stores, and Socket.IO room subscriptions (`src/services/socketClient.ts`).
 
 ## 3. Technology Stack
 
@@ -37,8 +37,8 @@
 ## 6. Screens Implemented
 
 ### Auth & Role Portal (`(auth)`)
-- `role-portal` (`RolePortalScreen`): Mobile sign-in form + one-tap switcher across all 5 role apps.
-- `register` (`RegisterScreen`): Account registration form with role selector and Zod validation.
+- `role-portal` (`RolePortalScreen`): Unified Role-Based Login form (phone/email + password + role selector) validating credentials against `/api/v1/auth/login` with server RBAC error reporting and demo phone autofill for all 5 roles.
+- `register` (`RegisterScreen`): Account registration form submitting `/api/v1/auth/register` with role selector and Zod validation.
 
 ### Customer App (`(customer)` — 5 Stitch screens + tab completion)
 - `index` (`CustomerHomeScreen`): Location selector, cart badge, greeting + `Apna बाजार` header, search bar, Group Buying promo banner, 5×2 category grid, active Group Deal card, horizontal nearby shops, 2-column popular discounts, quick reorder.
@@ -81,7 +81,8 @@
 
 ## 7. Features Implemented and Their Uses
 
-- Auth & Role Portal (`src/features/auth/`): Authenticates users, validates onboarding fields (`react-hook-form` + `zod`), and switches active `UserRole` sessions across all 5 apps from a single entry flow.
+- Auth & Role Portal (`src/features/auth/`): Authenticates users against `/api/v1/auth/login` and `/api/v1/auth/register` with `react-hook-form` + `zod` validation and enforces active `UserRole` routing via `useRoleWorkspaceGuard`.
+- Live Workspace Guard & Socket Sync (`src/hooks/useRoleWorkspaceGuard.ts`, `src/services/socketClient.ts`): Protects all five role route layouts, hydrates stores from backend REST snapshots on login, and joins role/group Socket.IO rooms for real-time updates.
 - Product Search & Multi-Offer Browsing (`src/features/customer/`): Filters groceries by category or keyword and lets shoppers compare pack sizes and vendor offers before adding to cart.
 - Neighborhood Group Buying (`group-deals`, `group-deals/[dealId]`): Pools multiple customer quantities toward tiered bulk pricing with live Reanimated threshold bars (`ProgressBar`) so nearby residents unlock lower unit prices together.
 - Multi-Shop Cart & Checkout (`MultiShopCartScreen`): Groups items by vendor, computes per-shop subtotals, group savings, and delivery charges cleanly, and submits `UPI`, `Card`, or `COD` orders.
@@ -94,11 +95,12 @@
 
 ## 8. File-by-File Reference (Every Source & Config File)
 
-Every source and config file in `Client/` (190 files total) serves a single bounded role:
+Every source and config file in `Client/` (`194` files total, excluding `node_modules` and build caches) serves a single bounded role:
 
 ### Root Configuration & Documentation
 
-- `.env.example`: Environment template defining `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_SOCKET_URL`, `EXPO_PUBLIC_USE_MOCK_DATA`, `EXPO_PUBLIC_SUPABASE_URL`, and `EXPO_PUBLIC_SUPABASE_ANON_KEY`.
+- `.env.example`: Environment template defining `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_SOCKET_URL`, `EXPO_PUBLIC_USE_MOCK_DATA` (`false` default for live backend), `EXPO_PUBLIC_SUPABASE_*`, `EXPO_PUBLIC_RAZORPAY_KEY_ID`, and `EXPO_PUBLIC_GOOGLE_MAPS_KEY`.
+- `.env.local`: Local Expo public runtime overrides pointing API/Socket traffic to `http://localhost:4000` with live backend mode enabled (gitignored via `.env*.local`).
 - `.gitignore`: Excludes `node_modules/`, `.expo/`, `dist/`, `web-build/`, keystores, local `.env*` secrets, and generated native directories.
 - `README.md`: Repository setup instructions, environment configuration guide, and workspace npm commands.
 - `agent.md`: Project handbook covering overview, stack, architectural choices, Stitch scope, implemented features and uses, and per-file documentation.
@@ -219,6 +221,7 @@ Every source and config file in `Client/` (190 files total) serves a single boun
 - `src/constants/env.ts`: Typed environment wrapper (`appEnv`) exposing API URL, socket URL, mock toggle, and Supabase credentials.
 - `src/constants/stitchImages.ts`: Static `require(...)` map (`stitchImages`) tying `StitchImageKey` names to bundled JPEG assets.
 - `src/hooks/useMarketplaceQueries.ts`: TanStack Query hooks (`useCustomerCatalogQuery`, `useVendorDashboardQuery`, `useDeliveryWorkspaceQuery`, `useSuperAdminOverviewQuery`, `useBuildingAdminQuery`).
+- `src/hooks/useRoleWorkspaceGuard.ts`: Shared layout guard enforcing session/role matching, triggering store hydration from backend APIs, and opening authenticated Socket.IO connections for all five role layouts.
 - `src/theme/tokens.ts`: Stitch design tokens (`palette`, `spacing`, `radii`, `motionDurations`, `cardElevation`, `MAX_MOBILE_FRAME_WIDTH`).
 - `src/theme/typography.ts`: Loaded font definitions (`fontFamilies`) and shared text style presets (`typography`).
 - `src/types/api.ts`: API response envelopes (`ApiResponse<T>`, `PaginatedResponse<T>`) and typed mutation request contracts.
@@ -324,11 +327,13 @@ Every source and config file in `Client/` (190 files total) serves a single boun
 - `src/mocks/superAdminSeed.ts`: Seed platform customers, pending vendor KYC applications, marketplace orders, GMV data, and top shop stats.
 - `src/mocks/buildingAdminSeed.ts`: Seed floors/flats, resident requests, delivery coordination windows, floor batch metrics, and announcements.
 - `src/services/apiClient.ts`: Shared JSON HTTP helper (`requestJson`) injecting auth headers and throwing typed `ApiRequestError` responses.
-- `src/services/customerService.ts`: Customer data adapter (`customerService.fetchCatalog`) delegating to REST or split `src/mocks/customer/*` seeds.
-- `src/services/vendorService.ts`: Vendor data adapter (`vendorService.fetchDashboard`) delegating to REST or `vendorSeed`.
-- `src/services/deliveryService.ts`: Delivery data adapter (`deliveryService.fetchWorkspace`) delegating to REST or `deliverySeed`.
-- `src/services/superAdminService.ts`: Super-admin data adapter (`superAdminService.fetchOverview`) delegating to REST or `superAdminSeed`.
-- `src/services/buildingAdminService.ts`: Building-admin data adapter (`buildingAdminService.fetchBuildingState`) delegating to REST or `buildingAdminSeed`.
+- `src/services/authService.ts`: Authentication service handling `/auth/login`, `/auth/register`, and role session mapping for mock or live API mode.
+- `src/services/buildingAdminService.ts`: Building-admin data adapter delegating to `/buildings/me/*`, `/residents/*`, `/announcements/*`, or `buildingAdminSeed`.
+- `src/services/customerService.ts`: Customer data adapter connecting catalog, cart, coupons, group deals, shares, multi-shop checkout, sandbox payment authorization, orders, and notifications.
+- `src/services/deliveryService.ts`: Delivery adapter connecting rider workspace, duty status, atomic assignment accept/reject, signed `ABQR1` QR token verification, delivery completion, and withdrawals.
+- `src/services/socketClient.ts`: Socket.IO client manager (`connectRealtimeSocket`, `subscribeToGroupDealRoom`, `subscribeToOrderRoom`, `disconnectRealtimeSocket`).
+- `src/services/superAdminService.ts`: Super-admin data adapter connecting platform overview analytics, vendor KYC approvals, customer moderation, and refund decisions.
+- `src/services/vendorService.ts`: Vendor data adapter connecting shop dashboard, open/closed toggle, order status transitions, inventory restock, SKU creation, group deals, and payouts.
 - `src/store/sessionStore.ts`: Auth state store handling `switchRole`, `setDeliveryAddress`, and `signOut`.
 - `src/store/customerStore.ts`: Customer store coordinating search/category filters, cart mutations, group deal joins/launches, checkout, and pure pricing helpers.
 - `src/store/vendorStore.ts`: Vendor store managing shop status, order transitions/rejection, product additions/restocking/pricing, deal creation, and withdrawals.
@@ -349,11 +354,10 @@ Every source and config file in `Client/` (190 files total) serves a single boun
 
 ## 11. API Integration Status
 
-- Currently running in mock mode (`EXPO_PUBLIC_USE_MOCK_DATA=true`) using `src/mocks/*`.
-- Setting `EXPO_PUBLIC_USE_MOCK_DATA=false` and `EXPO_PUBLIC_API_URL` routes service calls in `src/services/*` to the backend REST API.
+- Live backend mode (`EXPO_PUBLIC_USE_MOCK_DATA=false` in `.env` and `.env.example`) connects all five role applications (`(auth)`, `(customer)`, `(vendor)`, `(delivery)`, `(super-admin)`, `(building-admin)`) to `Server/` `/api/v1` REST APIs and Socket.IO events while preserving mock seeds behind `EXPO_PUBLIC_USE_MOCK_DATA=true`.
+- Authentication (`/auth/login`, `/auth/register`), server-side cart & multi-shop checkout (`/cart`, `/orders/checkout`, `/payments/sandbox-authorize` & `/payments/verify`), live Group Deals (`/groups/*`, `subscribe:group`), Vendor KYC & catalog CRUD, cryptographic `ABQR1` pickup & handover verification (`/qr/verify`), Super Admin refunds/moderation (`/admin/*`, `/refunds/*`), and Building Admin coordination (`/buildings/me/*`, `/residents/*`, `/announcements/*`) are connected.
 
 ## 12. Verification Status and Pending Tasks
 
-- **Completed checks**: `tsc --noEmit` (exit 0), `expo lint` (0 errors, 0 warnings), `expo-doctor` (20/20 passed), `expo export --platform web` (1781 bundled modules), and `expo export --platform android` (5.8MB Hermes bytecode bundle).
-- **Pending integration**: Connect `src/services/*` and `socket.io-client` to the Node.js/Express/Prisma backend once `Server/` endpoints are built, and wire Supabase Auth inside `sessionStore`.
-- **Pending device/visual checks**: Live Chrome DevTools inspection (blocked by missing Chrome remote debugging session) and native Android/iOS emulator rendering (no AVD or JDK configured on this machine).
+- **Completed checks (after final edits)**: `npm run typecheck` (`tsc --noEmit`, 0 errors), `npm run lint` (`expo lint`, 0 errors, 0 warnings), `npx expo export --platform web` (1820 bundled modules), and `npx expo export --platform android --output-dir dist-android` (6MB Hermes bytecode `.hbc` bundle).
+- **Pending external/device checks**: Production payment sheet UI checkout using live Razorpay SDK keys (currently verified through server `/payments/sandbox-authorize` + HMAC `/payments/verify`) and native Android/iOS emulator visual rendering (no local AVD/JDK installed).

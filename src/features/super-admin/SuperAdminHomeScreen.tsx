@@ -8,17 +8,25 @@ import { MetricCard } from '@/components/cards/MetricCard';
 import { BrandLockup } from '@/components/common/BrandLockup';
 import { SectionHeader } from '@/components/common/SectionHeader';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { appEnv } from '@/constants/env';
 import { useSuperAdminStore } from '@/store/superAdminStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
+import { formatRupees } from '@/utils/formatters';
 
 export function SuperAdminHomeScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const vendorApplications = useSuperAdminStore((state) => state.vendorApplications);
   const gmvBars = useSuperAdminStore((state) => state.gmvBars);
+  const orders = useSuperAdminStore((state) => state.orders);
+  const platformStats = useSuperAdminStore((state) => state.platformStats);
+  const supportTickets = useSuperAdminStore((state) => state.supportTickets);
 
   const nextPendingVendor = vendorApplications[0];
+  const latestOrder = orders[0];
+  const latestTicket = supportTickets[0];
+  const isLive = !appEnv.useMockData && Boolean(platformStats);
 
   return (
     <View style={styles.screen}>
@@ -53,7 +61,7 @@ export function SuperAdminHomeScreen() {
           <View style={styles.gridRow}>
             <MetricCard
               label="TODAY'S REVENUE"
-              value="₹4,82,400"
+              value={isLive ? formatRupees(platformStats?.totalRevenue ?? 0) : '₹4,82,400'}
               valueColor={palette.primary}
               subtitle="+16%"
               subtitleColor={palette.primary}
@@ -61,7 +69,7 @@ export function SuperAdminHomeScreen() {
             />
             <MetricCard
               label="TOTAL ORDERS"
-              value="1,428"
+              value={isLive ? String(platformStats?.totalOrders ?? 0) : '1,428'}
               subtitle="Today"
               onPress={() => router.push('/(super-admin)/orders')}
             />
@@ -69,30 +77,38 @@ export function SuperAdminHomeScreen() {
           <View style={styles.gridRow}>
             <MetricCard
               label="CUSTOMERS"
-              value="24,810"
-              subtitle="+142"
+              value={isLive ? String(platformStats?.customersCount ?? 0) : '24,810'}
+              subtitle={isLive ? 'Registered' : '+142'}
               subtitleColor={palette.primary}
               onPress={() => router.push('/(super-admin)/customers')}
             />
             <MetricCard
               label="VENDORS"
-              value="312"
-              trailingSlot={<StatusBadge label="5 Pending" tone="accent" pill />}
+              value={isLive ? String(platformStats?.vendorsCount ?? 0) : '312'}
+              trailingSlot={
+                <StatusBadge
+                  label={`${isLive ? (platformStats?.pendingVendorsCount ?? 0) : 5} Pending`}
+                  tone="accent"
+                  pill
+                />
+              }
               onPress={() => router.push('/(super-admin)/vendor-verification')}
             />
           </View>
           <View style={styles.gridRow}>
             <MetricCard
               label="DELIVERY PARTNERS"
-              value="186"
-              subtitle="112 Online"
+              value={isLive ? String(platformStats?.deliveryPartnersCount ?? 0) : '186'}
+              subtitle={`${isLive ? (platformStats?.onlinePartnersCount ?? 0) : 112} Online`}
               subtitleColor={palette.primary}
+              onPress={() => router.push('/(super-admin)/more')}
             />
             <MetricCard
               label="ACTIVE GROUP DEALS"
-              value="48"
+              value={isLive ? String(platformStats?.activeGroupDealsCount ?? 0) : '48'}
               valueColor={palette.primary}
-              subtitle="920 buyers"
+              subtitle={isLive ? 'Live campaigns' : '920 buyers'}
+              onPress={() => router.push('/(super-admin)/more')}
             />
           </View>
         </View>
@@ -116,7 +132,7 @@ export function SuperAdminHomeScreen() {
           <View style={styles.section}>
             <SectionHeader
               title="Pending Vendor Approvals"
-              actionLabel="Review (5)"
+              actionLabel={`Review (${isLive ? (platformStats?.pendingVendorsCount ?? vendorApplications.length) : 5})`}
               onActionPress={() => router.push('/(super-admin)/vendor-verification')}
             />
 
@@ -139,7 +155,7 @@ export function SuperAdminHomeScreen() {
                   />
                 </View>
                 <Text style={[typography.bodySm, styles.subtitle]}>
-                  {nextPendingVendor.ownerName} • Koramangala 4th Block
+                  {nextPendingVendor.ownerName} • {nextPendingVendor.address}
                 </Text>
               </View>
               <ActionButton
@@ -161,27 +177,33 @@ export function SuperAdminHomeScreen() {
           <View style={styles.activityRow}>
             <View style={styles.activityText}>
               <Text style={[typography.labelMd, styles.title]} numberOfLines={1}>
-                Order #AB-8492 • Sharma Grocery
+                {latestOrder
+                  ? `Order ${latestOrder.orderNumber} • ${latestOrder.shopSummary}`
+                  : 'Order #AB-8492 • Sharma Grocery'}
               </Text>
               <Text style={[typography.bodySm, styles.subtitle]}>
-                Sahil Verma • Group Deal • Paid (UPI)
+                {latestOrder
+                  ? `${latestOrder.customerName} • ${latestOrder.paymentLabel}`
+                  : 'Sahil Verma • Group Deal • Paid (UPI)'}
               </Text>
             </View>
             <Text style={[typography.labelMd, typography.tabular, styles.primaryText]}>
-              ₹352
+              {latestOrder ? formatRupees(latestOrder.amount) : '₹352'}
             </Text>
           </View>
 
           <View style={[styles.activityRow, styles.activityDivider]}>
             <View style={styles.activityText}>
               <Text style={[typography.labelMd, styles.title]} numberOfLines={1}>
-                Ticket #TKT-204 • Missing item
+                {latestTicket
+                  ? `Ticket ${latestTicket.ticketCode} • ${latestTicket.subject}`
+                  : 'Ticket #TKT-204 • Missing item'}
               </Text>
               <Text style={[typography.bodySm, styles.subtitle]}>
-                High Priority • Order #AB-8441
+                {latestTicket ? `${latestTicket.priority} Priority` : 'High Priority • Order #AB-8441'}
               </Text>
             </View>
-            <StatusBadge label="Open" tone="error" pill />
+            <StatusBadge label={latestTicket?.status ?? 'Open'} tone="error" pill />
           </View>
         </View>
       </ScrollView>

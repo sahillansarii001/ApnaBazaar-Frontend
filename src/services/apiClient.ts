@@ -2,11 +2,13 @@ import { appEnv } from '@/constants/env';
 
 export class ApiRequestError extends Error {
   readonly statusCode: number;
+  readonly errorCode?: string;
 
-  constructor(message: string, statusCode: number) {
+  constructor(message: string, statusCode: number, errorCode?: string) {
     super(message);
     this.name = 'ApiRequestError';
     this.statusCode = statusCode;
+    this.errorCode = errorCode;
   }
 }
 
@@ -14,12 +16,17 @@ interface RequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   body?: unknown;
   token?: string;
+  headers?: Record<string, string>;
 }
 
-export async function requestJson<T>(path: string, options: RequestOptions = {}): Promise<T> {
+export async function requestJson<T>(
+  path: string,
+  options: RequestOptions = {}
+): Promise<T> {
   const url = `${appEnv.apiBaseUrl}${path}`;
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
+    ...options.headers,
   };
 
   if (options.token) {
@@ -33,8 +40,23 @@ export async function requestJson<T>(path: string, options: RequestOptions = {})
   });
 
   if (!response.ok) {
-    const errorText = await response.text().catch(() => 'Request failed');
-    throw new ApiRequestError(errorText || `HTTP ${response.status}`, response.status);
+    const rawText = await response.text().catch(() => 'Request failed');
+    let parsedMessage = rawText;
+    let errorCode: string | undefined;
+
+    try {
+      const parsed = JSON.parse(rawText) as { message?: string; errorCode?: string };
+      if (parsed?.message) parsedMessage = parsed.message;
+      if (parsed?.errorCode) errorCode = parsed.errorCode;
+    } catch {
+      // Raw response text retained
+    }
+
+    throw new ApiRequestError(
+      parsedMessage || `HTTP ${response.status}`,
+      response.status,
+      errorCode
+    );
   }
 
   return (await response.json()) as T;

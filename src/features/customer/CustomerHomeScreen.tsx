@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { SectionHeader } from '@/components/common/SectionHeader';
+import { appEnv } from '@/constants/env';
 import { stitchImages } from '@/constants/stitchImages';
 import { CategoryShortcutGrid } from '@/features/customer/components/CategoryShortcutGrid';
 import { CustomerHomeHeader } from '@/features/customer/components/CustomerHomeHeader';
@@ -13,15 +14,12 @@ import { FeaturedGroupDealCard } from '@/features/customer/components/FeaturedGr
 import { GroupBuyingPromoBanner } from '@/features/customer/components/GroupBuyingPromoBanner';
 import { NearbyShopsCarousel } from '@/features/customer/components/NearbyShopsCarousel';
 import { ProductCatalogCard } from '@/features/customer/components/ProductCatalogCard';
-import {
-  customerCategories,
-  nearbyShopsSeed,
-} from '@/mocks/customer/categoriesAndShopsSeed';
 import { useCustomerStore } from '@/store/customerStore';
 import { useSessionStore } from '@/store/sessionStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 import type { ProductItem } from '@/types/domain';
+import { formatRupees } from '@/utils/formatters';
 
 export function CustomerHomeScreen() {
   const router = useRouter();
@@ -29,9 +27,12 @@ export function CustomerHomeScreen() {
   const selectedAddress = useSessionStore((state) => state.selectedAddress);
   const setDeliveryAddress = useSessionStore((state) => state.setDeliveryAddress);
 
+  const categories = useCustomerStore((state) => state.categories);
+  const shops = useCustomerStore((state) => state.shops);
   const products = useCustomerStore((state) => state.products);
   const groupDeals = useCustomerStore((state) => state.groupDeals);
   const cartItems = useCustomerStore((state) => state.cartItems);
+  const orders = useCustomerStore((state) => state.orders);
   const selectedCategoryId = useCustomerStore((state) => state.selectedCategoryId);
   const searchQuery = useCustomerStore((state) => state.searchQuery);
   const setSelectedCategory = useCustomerStore((state) => state.setSelectedCategory);
@@ -41,9 +42,11 @@ export function CustomerHomeScreen() {
 
   const [isAddressSheetOpen, setIsAddressSheetOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [isReordering, setIsReordering] = useState(false);
 
   const customerFirstName = (session?.fullName ?? 'Sahil Verma').split(' ')[0];
   const primaryGroupDeal = groupDeals[0];
+  const latestOrder = orders[0];
 
   const showcasedProducts = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLowerCase();
@@ -98,12 +101,12 @@ export function CustomerHomeScreen() {
         showsVerticalScrollIndicator={false}
       >
         <GroupBuyingPromoBanner
-          liveDealsCount={groupDeals.length + 9}
+          liveDealsCount={appEnv.useMockData ? groupDeals.length + 9 : groupDeals.length}
           onPress={() => router.push('/(customer)/group-deals')}
         />
 
         <CategoryShortcutGrid
-          categories={customerCategories}
+          categories={categories}
           selectedCategoryId={selectedCategoryId}
           onSelectCategory={(categoryId) => {
             setSelectedCategory(categoryId);
@@ -121,7 +124,7 @@ export function CustomerHomeScreen() {
         ) : null}
 
         <NearbyShopsCarousel
-          shops={nearbyShopsSeed}
+          shops={shops}
           onPressShop={() => router.push('/(customer)/categories')}
         />
 
@@ -144,7 +147,10 @@ export function CustomerHomeScreen() {
         </View>
 
         <View style={styles.sectionBlock}>
-          <SectionHeader title="Reorder Quickly" subtitle="Last ordered 4 days ago" />
+          <SectionHeader
+            title="Reorder Quickly"
+            subtitle={latestOrder?.placedAtText ?? 'Last ordered 4 days ago'}
+          />
           <View style={styles.reorderCard}>
             <View style={styles.reorderDetailsRow}>
               <Image
@@ -154,10 +160,12 @@ export function CustomerHomeScreen() {
               />
               <View style={styles.reorderMetadata}>
                 <Text style={[typography.labelLg, styles.onSurfaceText]} numberOfLines={1}>
-                  Amul Taaza Milk + 3 items
+                  {latestOrder?.itemsSummary ?? 'Amul Taaza Milk + 3 items'}
                 </Text>
                 <Text style={[typography.bodySm, typography.tabular, styles.mutedText]}>
-                  Fresh Mart • ₹214 total
+                  {latestOrder
+                    ? `${latestOrder.shopSummary} • ${formatRupees(latestOrder.totalAmount)} total`
+                    : 'Fresh Mart • ₹214 total'}
                 </Text>
               </View>
             </View>
@@ -165,9 +173,15 @@ export function CustomerHomeScreen() {
               label="Reorder"
               variant="soft"
               compact
-              onPress={() => {
-                reorderLastOrder();
-                router.push('/(customer)/cart');
+              loading={isReordering}
+              onPress={async () => {
+                setIsReordering(true);
+                try {
+                  await reorderLastOrder(latestOrder?.id);
+                  router.push('/(customer)/cart');
+                } finally {
+                  setIsReordering(false);
+                }
               }}
             />
           </View>

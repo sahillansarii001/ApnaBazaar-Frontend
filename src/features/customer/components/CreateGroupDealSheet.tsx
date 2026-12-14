@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useEffect } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { z } from 'zod';
@@ -20,7 +21,9 @@ interface CreateGroupDealSheetProps {
   visible: boolean;
   buildingName: string;
   eligibleProducts: ProductItem[];
-  onCreateDeal: (values: CreateGroupDealValues) => void;
+  isSubmitting?: boolean;
+  errorMessage?: string | null;
+  onCreateDeal: (values: CreateGroupDealValues) => void | Promise<void>;
   onClose: () => void;
 }
 
@@ -28,6 +31,8 @@ export function CreateGroupDealSheet({
   visible,
   buildingName,
   eligibleProducts,
+  isSubmitting = false,
+  errorMessage = null,
   onCreateDeal,
   onClose,
 }: CreateGroupDealSheetProps) {
@@ -39,13 +44,22 @@ export function CreateGroupDealSheet({
   } = useForm<CreateGroupDealValues>({
     resolver: zodResolver(createGroupDealSchema),
     defaultValues: {
-      productId: 'prod-basmati-rice',
+      productId: eligibleProducts[0]?.id ?? 'prod-basmati-rice',
       targetQuantity: 100,
       initialQuantity: 5,
     },
   });
 
   const chosenProductId = useWatch({ control, name: 'productId' });
+
+  useEffect(() => {
+    if (
+      eligibleProducts.length > 0 &&
+      !eligibleProducts.some((product) => product.id === chosenProductId)
+    ) {
+      setValue('productId', eligibleProducts[0].id);
+    }
+  }, [eligibleProducts, chosenProductId, setValue]);
 
   return (
     <BottomSheetModal
@@ -125,7 +139,15 @@ export function CreateGroupDealSheet({
         ) : null}
       </View>
 
-      <ActionButton label="Launch Group Deal" onPress={handleSubmit(onCreateDeal)} />
+      {errorMessage ? (
+        <Text style={[typography.bodySm, styles.errorText]}>{errorMessage}</Text>
+      ) : null}
+
+      <ActionButton
+        label="Launch Group Deal"
+        loading={isSubmitting}
+        onPress={handleSubmit(onCreateDeal)}
+      />
     </BottomSheetModal>
   );
 }

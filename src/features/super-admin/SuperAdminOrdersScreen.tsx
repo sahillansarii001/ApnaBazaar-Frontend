@@ -5,6 +5,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { FilterChipRow } from '@/components/forms/FilterChipRow';
 import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
+import { appEnv } from '@/constants/env';
 import { useSuperAdminStore } from '@/store/superAdminStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
@@ -22,6 +23,7 @@ const ORDER_STATUS_CHIPS = [
 export function SuperAdminOrdersScreen() {
   const insets = useSafeAreaInsets();
   const orders = useSuperAdminStore((state) => state.orders);
+  const platformStats = useSuperAdminStore((state) => state.platformStats);
   const [statusFilter, setStatusFilter] = useState('All');
   const [selectedOrder, setSelectedOrder] = useState<PlatformOrderRecord | null>(null);
 
@@ -37,7 +39,9 @@ export function SuperAdminOrdersScreen() {
           <View>
             <Text style={[typography.titleLg, styles.title]}>Global Orders</Text>
             <Text style={[typography.bodySm, typography.tabular, styles.subtitle]}>
-              1,428 orders today across 312 shops
+              {!appEnv.useMockData && platformStats
+                ? `${platformStats.totalOrders} orders today across ${platformStats.vendorsCount} shops`
+                : '1,428 orders today across 312 shops'}
             </Text>
           </View>
           <StatusBadge label="98.4% SLA" tone="soft" pill />

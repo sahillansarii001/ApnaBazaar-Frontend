@@ -5,12 +5,15 @@ import { ActionButton } from '@/components/buttons/ActionButton';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
 import { ContextualHeader } from '@/components/navigation/ContextualHeader';
+import { appEnv } from '@/constants/env';
 import { useBuildingAdminStore } from '@/store/buildingAdminStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 
 export function BuildingFlatsScreen() {
   const router = useRouter();
+  const buildingName = useBuildingAdminStore((state) => state.buildingName);
+  const totalFlatsCount = useBuildingAdminStore((state) => state.totalFlatsCount);
   const floors = useBuildingAdminStore((state) => state.floors);
   const addFloor = useBuildingAdminStore((state) => state.addFloor);
   const addFlat = useBuildingAdminStore((state) => state.addFlat);
@@ -38,7 +41,7 @@ export function BuildingFlatsScreen() {
     <View style={styles.screen}>
       <ContextualHeader
         title="Floors & Flats"
-        subtitle="Green Heights • 48 Flats"
+        subtitle={`${buildingName} • ${appEnv.useMockData ? 48 : totalFlatsCount} Flats`}
         onBack={() => router.back()}
         rightSlot={
           <ActionButton
