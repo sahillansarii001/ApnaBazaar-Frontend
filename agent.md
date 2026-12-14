@@ -99,8 +99,8 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 
 ### Root Configuration & Documentation
 
-- `.env.example`: Environment template explaining `.env.local` API/Socket overrides and shared `.env` feature flags and public keys (`EXPO_PUBLIC_USE_MOCK_DATA`, `EXPO_PUBLIC_SUPABASE_*`, `EXPO_PUBLIC_RAZORPAY_KEY_ID`, `EXPO_PUBLIC_GOOGLE_MAPS_KEY`).
-- `.env.local`: Local Expo runtime overrides containing only `EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_SOCKET_URL` (gitignored via `.env*.local`), while remaining `EXPO_PUBLIC_*` settings live in `.env`.
+- `.env.example`: Environment template listing all `EXPO_PUBLIC_*` frontend variables to copy into `.env.local`.
+- `.env.local`: Local Expo environment file containing `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_SOCKET_URL`, `EXPO_PUBLIC_USE_MOCK_DATA`, and public client keys (gitignored via `.env*.local`).
 - `.gitignore`: Excludes `node_modules/`, `.expo/`, `dist/`, `web-build/`, keystores, local `.env*` secrets, and generated native directories.
 - `README.md`: Repository setup instructions, environment configuration guide, and workspace npm commands.
 - `agent.md`: Project handbook covering overview, stack, architectural choices, Stitch scope, implemented features and uses, and per-file documentation.
@@ -356,7 +356,7 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 
 ## 11. API Integration Status
 
-- Live backend mode (`EXPO_PUBLIC_USE_MOCK_DATA=false` in `.env` and `.env.example`) connects all five role applications (`(auth)`, `(customer)`, `(vendor)`, `(delivery)`, `(super-admin)`, `(building-admin)`) to `Server/` `/api/v1` REST APIs and Socket.IO events while preserving mock seeds behind `EXPO_PUBLIC_USE_MOCK_DATA=true`.
+- Live backend mode (`EXPO_PUBLIC_USE_MOCK_DATA=false` in `.env.local` and `.env.example`) connects all five role applications (`(auth)`, `(customer)`, `(vendor)`, `(delivery)`, `(super-admin)`, `(building-admin)`) to `Server/` `/api/v1` REST APIs and Socket.IO events while preserving mock seeds behind `EXPO_PUBLIC_USE_MOCK_DATA=true`.
 - Authentication (`/auth/login`, `/auth/register`), server-side cart & multi-shop checkout (`/cart`, `/orders/checkout`, `/payments/sandbox-authorize` & `/payments/verify`), live Group Deals (`/groups/*`, `subscribe:group`), Vendor KYC & catalog CRUD, cryptographic `ABQR1` pickup & handover verification (`/qr/verify`), Super Admin refunds/moderation (`/admin/*`, `/refunds/*`), and Building Admin coordination (`/buildings/me/*`, `/residents/*`, `/announcements/*`) are connected.
 
 ## 12. Verification Status and Pending Tasks

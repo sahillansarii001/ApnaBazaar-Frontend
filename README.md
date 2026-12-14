@@ -6,7 +6,7 @@ Mobile frontend for **Apna बाजार** (*Har Zaroorat Ka Ek Bazaar*), buil
 
 ```bash
 npm install
-cp .env.example .env
+cp .env.example .env.local
 npx expo start
 ```
 
