@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { appEnv } from '@/constants/env';
+import { isPartnerApprovalPending } from '@/constants/roleRoutes';
 import { authService } from '@/services/authService';
 import { customerService } from '@/services/customerService';
 import {
@@ -38,6 +39,7 @@ interface SessionState {
     role?: UserRole;
   }) => Promise<UserSession>;
   registerAccount: (payload: RegisterRequest) => Promise<UserSession>;
+  refreshSession: () => Promise<UserSession | null>;
   loadSavedAddresses: () => Promise<CustomerSavedAddress[]>;
   saveCustomerAddress: (
     payload: Omit<CreateCustomerAddressRequest, 'name' | 'phoneNumber'>
@@ -74,6 +76,7 @@ const DEFAULT_ROLE_PROFILE: Record<UserRole, Omit<UserSession, 'role' | 'token'>
   },
   vendor: {
     id: 'usr-vendor-1',
+    approvalStatus: 'APPROVED',
     fullName: 'Sharma Grocery',
     phone: '+91 98451 22334',
     buildingName: '12th Main Rd, HAL 2nd Stage',
@@ -82,6 +85,7 @@ const DEFAULT_ROLE_PROFILE: Record<UserRole, Omit<UserSession, 'role' | 'token'>
   },
   delivery: {
     id: 'usr-delivery-1',
+    approvalStatus: 'APPROVED',
     fullName: 'Vikram Singh',
     phone: '+91 98804 77610',
     buildingName: 'Indiranagar Zone',
@@ -174,7 +178,11 @@ export const useSessionStore = create<SessionState>()(
             password,
             ...(role ? { role } : {}),
           });
-          connectRealtimeSocket(session.token);
+          if (!isPartnerApprovalPending(session)) {
+            connectRealtimeSocket(session.token);
+          } else {
+            disconnectRealtimeSocket();
+          }
           const hasSavedAddress = session.hasSavedAddress ?? true;
           set({
             session,
@@ -223,6 +231,9 @@ export const useSessionStore = create<SessionState>()(
             const mockSession: UserSession = {
               ...template,
               role: payload.role,
+              ...(payload.role === 'vendor' || payload.role === 'delivery'
+                ? { approvalStatus: 'PENDING' as const }
+                : {}),
               fullName: displayFullName || template.fullName,
               firstName: payload.firstName,
               lastName: payload.lastName,
@@ -246,7 +257,11 @@ export const useSessionStore = create<SessionState>()(
           }
 
           const session = await authService.register(payload);
-          connectRealtimeSocket(session.token);
+          if (!isPartnerApprovalPending(session)) {
+            connectRealtimeSocket(session.token);
+          } else {
+            disconnectRealtimeSocket();
+          }
           const hasSavedAddress = session.hasSavedAddress ?? Boolean(payload.address);
           set({
             session,
@@ -267,6 +282,29 @@ export const useSessionStore = create<SessionState>()(
           set({ isAuthenticating: false, authError: message });
           throw error;
         }
+      },
+
+      refreshSession: async () => {
+        const currentSession = get().session;
+        if (!currentSession) return null;
+        if (appEnv.useMockData) {
+          return currentSession;
+        }
+        const refreshed = await authService.fetchSession(currentSession.token);
+        if (!isPartnerApprovalPending(refreshed)) {
+          connectRealtimeSocket(refreshed.token);
+        } else {
+          disconnectRealtimeSocket();
+        }
+        set({
+          session: refreshed,
+          selectedAddress: {
+            buildingName: refreshed.buildingName,
+            flatDetail: refreshed.flatLabel,
+            hasSavedAddress: refreshed.hasSavedAddress ?? true,
+          },
+        });
+        return refreshed;
       },
 
       loadSavedAddresses: async () => {

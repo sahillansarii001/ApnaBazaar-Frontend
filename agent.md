@@ -120,7 +120,8 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 
 ### Auth Route Group (`src/app/(auth)/`)
 
-- `src/app/(auth)/_layout.tsx`: Headerless Stack layout hosting `role-portal` and `register`.
+- `src/app/(auth)/_layout.tsx`: Headerless Stack layout hosting `role-portal`, `register`, and `pending-approval`.
+- `src/app/(auth)/pending-approval.tsx`: Expo Router wrapper rendering `PendingApprovalScreen`.
 - `src/app/(auth)/register.tsx`: Expo Router wrapper rendering `RegisterScreen`.
 - `src/app/(auth)/role-portal.tsx`: Expo Router wrapper rendering `RolePortalScreen`.
 
@@ -138,7 +139,7 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 
 ### Vendor Route Group (`src/app/(vendor)/`)
 
-- `src/app/(vendor)/_layout.tsx`: Five-tab Vendor navigator rendered via `RoleBottomBar` (`index`, `orders`, `products`, `group-deals`, `earnings`).
+- `src/app/(vendor)/_layout.tsx`: Five-tab Vendor navigator rendered via `RoleBottomBar` (`index`, `orders`, `products`, `group-deals`, `earnings`), redirecting unapproved vendors to `/(auth)/pending-approval`.
 - `src/app/(vendor)/index.tsx`: Vendor Overview tab route rendering `VendorHomeScreen`.
 - `src/app/(vendor)/orders.tsx`: Vendor Orders tab route rendering `VendorOrdersScreen`.
 - `src/app/(vendor)/products.tsx`: Vendor Products tab route rendering `VendorProductsScreen`.
@@ -147,7 +148,7 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 
 ### Delivery Partner Route Group (`src/app/(delivery)/`)
 
-- `src/app/(delivery)/_layout.tsx`: Four-tab Delivery Partner navigator rendered via `RoleBottomBar` with hidden fulfillment routes (`active-map`, `shop-pickup`, `customer-delivery`).
+- `src/app/(delivery)/_layout.tsx`: Four-tab Delivery Partner navigator rendered via `RoleBottomBar` with hidden fulfillment routes (`active-map`, `shop-pickup`, `customer-delivery`), redirecting unapproved delivery partners to `/(auth)/pending-approval`.
 - `src/app/(delivery)/index.tsx`: Delivery Home tab route rendering `DeliveryHomeScreen`.
 - `src/app/(delivery)/requests.tsx`: Delivery Requests tab route rendering `DeliveryRequestsScreen`.
 - `src/app/(delivery)/earnings.tsx`: Delivery Earnings tab route rendering `DeliveryEarningsScreen`.
@@ -223,10 +224,10 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 ### Constants, Hooks, Theme, Types & Utilities
 
 - `src/constants/env.ts`: Typed environment wrapper (`appEnv`) rewriting loopback dev URLs dynamically to the active Expo Metro LAN host (or emulator host) alongside mock toggle and public client keys.
-- `src/constants/roleRoutes.ts`: Canonical `ROLE_ENTRY_ROUTES` map translating authenticated `UserRole` values to target Expo Router workspaces.
+- `src/constants/roleRoutes.ts`: Canonical `ROLE_ENTRY_ROUTES` map and approval gate helpers (`isPartnerApprovalPending`, `resolvePostAuthRoute`) routing pending/rejected Vendor & Delivery Partner accounts to `/(auth)/pending-approval`.
 - `src/constants/stitchImages.ts`: Static `require(...)` map (`stitchImages`) tying `StitchImageKey` names to bundled JPEG and official logo PNG assets.
 - `src/hooks/useMarketplaceQueries.ts`: TanStack Query hooks (`useCustomerCatalogQuery`, `useVendorDashboardQuery`, `useDeliveryWorkspaceQuery`, `useSuperAdminOverviewQuery`, `useBuildingAdminQuery`).
-- `src/hooks/useRoleWorkspaceGuard.ts`: Shared layout guard enforcing session/role matching (with optional `allowGuest` storefront support), triggering store hydration, and opening authenticated Socket.IO connections.
+- `src/hooks/useRoleWorkspaceGuard.ts`: Shared layout guard enforcing session/role matching plus `isPartnerApprovalPending` checks (with optional `allowGuest` storefront support), triggering store hydration, and opening authenticated Socket.IO connections.
 - `src/theme/tokens.ts`: Stitch design tokens (`palette`, `spacing`, `radii`, `motionDurations`, `cardElevation`, `MAX_MOBILE_FRAME_WIDTH`).
 - `src/theme/typography.ts`: Loaded font definitions (`fontFamilies`) and shared text style presets (`typography`).
 - `src/types/api.ts`: API response envelopes (`ApiResponse<T>`, `PaginatedResponse<T>`) and typed mutation request contracts.
@@ -238,7 +239,8 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 ### Feature Screens, Components & Helpers (`src/features/`)
 
 #### Auth (`src/features/auth/`)
-- `src/features/auth/RegisterScreen.tsx`: Unified 3-step registration screen coordinating role-specific onboarding (`Customer` / `Vendor` / `Delivery` / `Building Admin` on `Step 1`), Email OTP verification (`Step 2`, with optional WhatsApp channel support), and Password + Confirm Password creation (`Step 3`).
+- `src/features/auth/PendingApprovalScreen.tsx`: Super Admin approval gate shown to unapproved/rejected Vendors and Delivery Partners with applicant summary, live `/auth/me` status refresh (`Check Approval Status`), and red Log Out control.
+- `src/features/auth/RegisterScreen.tsx`: Unified 3-step registration screen coordinating role-specific onboarding (`Customer` / `Vendor` / `Delivery` / `Building Admin` on `Step 1`), Email OTP verification (`Step 2`, with optional WhatsApp channel support), and Password + Confirm Password creation (`Step 3`), routing unapproved partners to `PendingApprovalScreen`.
 - `src/features/auth/components/BuildingAdminFields.tsx`: Building Admin Step-1 section collecting Society Designation (preset pills + `Other` custom input), Building & Full Society/RWA Name, GPS/PIN-autofilled Building Address (`DeliveryAddressFields` without Save As/Flat/Building duplication), optional Total Floors/Flats counts, and optional Building Photo (`OptionalImageField`).
 - `src/features/auth/components/DeliveryDigiLockerCard.tsx`: Delivery Step-1 Aadhaar KYC card initiating live DigiLocker OAuth2 PKCE or non-production DigiLocker sandbox Aadhaar + OTP verification.
 - `src/features/auth/components/DualOtpVerificationStep.tsx`: Step-2 UI verifying the 6-digit Email Address OTP (via Resend) with countdown resend and error handling, plus optional WhatsApp Number OTP support when enabled by `phoneVerificationRequired`.
@@ -313,7 +315,7 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 - `src/features/super-admin/SuperAdminOrdersScreen.tsx`: Marketplace order tracker across shops, partners, delivery stages, and structured order detail sheets.
 - `src/features/super-admin/SuperAdminAnalyticsScreen.tsx`: Platform performance analytics comparing GMV bars and top-performing merchants.
 - `src/features/super-admin/SuperAdminVendorVerificationScreen.tsx`: Vendor KYC verification console reviewing submitted documents via preview sheets for approval, doc requests, or rejection.
-- `src/features/super-admin/SuperAdminMoreScreen.tsx`: Admin control center linking verification routes, bordered module sheets, refund decisions, and session management.
+- `src/features/super-admin/SuperAdminMoreScreen.tsx`: Admin control center linking verification routes, Delivery Partner Approve/Reject controls, bordered module sheets, refund decisions, and session management.
 - `src/features/super-admin/components/VendorApplicationSummaryCard.tsx`: Merchant identity and top-aligned registration metadata cards shown during KYC review.
 - `src/features/super-admin/components/VendorSubmittedDocumentsSection.tsx`: Submitted KYC documents list triggering individual document preview sheets.
 
@@ -343,13 +345,13 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 - `src/services/customerService.ts`: Customer data adapter connecting catalog, cart, coupons, group deals, shares, reverse-geocoding, PIN code lookup, saved customer addresses, multi-shop checkout, sandbox payment authorization, orders, and notifications.
 - `src/services/deliveryService.ts`: Delivery adapter connecting rider workspace, duty status, atomic assignment accept/reject, signed `ABQR1` QR token verification, delivery completion, and withdrawals.
 - `src/services/socketClient.ts`: Socket.IO client manager (`connectRealtimeSocket`, `subscribeToGroupDealRoom`, `subscribeToOrderRoom`, `disconnectRealtimeSocket`).
-- `src/services/superAdminService.ts`: Super-admin data adapter connecting platform overview analytics, vendor KYC approvals, customer moderation, and refund decisions.
+- `src/services/superAdminService.ts`: Super-admin data adapter connecting platform overview analytics, vendor KYC approvals, delivery partner verification approvals (`/admin/delivery-partners/:id/verification`), customer moderation, and refund decisions.
 - `src/services/vendorService.ts`: Vendor data adapter connecting shop dashboard, open/closed toggle, order status transitions, inventory restock, SKU creation, group deals, and payouts.
-- `src/store/sessionStore.ts`: Auth state store handling `loginWithCredentials`, `registerAccount`, `loadSavedAddresses`, `saveCustomerAddress`, `selectSavedAddress`, `pendingAuthAction` redirect state, `setDeliveryAddress`, and `signOut`.
+- `src/store/sessionStore.ts`: Auth state store handling `loginWithCredentials`, `registerAccount`, `refreshSession` (`/auth/me`), `loadSavedAddresses`, `saveCustomerAddress`, `selectSavedAddress`, `pendingAuthAction` redirect state, `setDeliveryAddress`, and `signOut`.
 - `src/store/customerStore.ts`: Customer store coordinating search/category filters, local guest cart merging on sign-in, authenticated group deal joins/launches, checkout, and pure pricing helpers.
 - `src/store/vendorStore.ts`: Vendor store managing shop status, order transitions/rejection, product additions/restocking/pricing, deal creation, and withdrawals.
 - `src/store/deliveryStore.ts`: Delivery store managing duty toggle, assignment acceptance/rejection, QR verification (`verifyPackageByCode`), completion, and payouts.
-- `src/store/superAdminStore.ts`: Super-admin store managing customer suspension toggles and vendor KYC decisions.
+- `src/store/superAdminStore.ts`: Super-admin store managing customer suspension toggles, vendor KYC decisions, and delivery partner approval decisions.
 - `src/store/buildingAdminStore.ts`: Building-admin store managing building approval status, uploaded photo, declared floor/flat counts, floor/flat creation, resident moderation, delivery windows, announcements, and building profile updates.
 
 ## 9. Reusable Components
@@ -370,5 +372,5 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 
 ## 12. Verification Status and Pending Tasks
 
-- **Completed checks (after final edits)**: `npm run typecheck` (`tsc --noEmit`, 0 errors), `npm run lint` (`expo lint`, 0 errors, 0 warnings), `npx expo export --platform web` (1841 bundled modules), and `npx expo export --platform android --output-dir dist-android` (6.1MB Hermes bytecode `.hbc` bundle).
+- **Completed checks (after final edits)**: `npm run typecheck` (`tsc --noEmit`, 0 errors), `npm run lint` (`expo lint`, 0 errors, 0 warnings), `npx expo export --platform web` (1843 bundled modules), and `npx expo export --platform android --output-dir dist-android` (6.1MB Hermes bytecode `.hbc` bundle).
 - **Pending external/device checks**: Production payment sheet UI checkout using live Razorpay SDK keys (currently verified through server `/payments/sandbox-authorize` + HMAC `/payments/verify`) and native Android/iOS emulator visual rendering (no local AVD/JDK installed).

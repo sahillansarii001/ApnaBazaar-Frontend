@@ -1,6 +1,6 @@
 import { Redirect, Tabs, useRouter } from 'expo-router';
 import { RoleBottomBar, type RoleTabItem } from '@/components/navigation/RoleBottomBar';
-import { ROLE_ENTRY_ROUTES } from '@/constants/roleRoutes';
+import { resolvePostAuthRoute } from '@/constants/roleRoutes';
 import { useRoleWorkspaceGuard } from '@/hooks/useRoleWorkspaceGuard';
 import { useCustomerStore } from '@/store/customerStore';
 import { useSessionStore } from '@/store/sessionStore';
@@ -36,7 +36,7 @@ export default function CustomerLayout() {
   );
 
   if (!authorized) {
-    return <Redirect href={session ? ROLE_ENTRY_ROUTES[session.role] : '/(customer)'} />;
+    return <Redirect href={session ? resolvePostAuthRoute(session) : '/(customer)'} />;
   }
 
   return (

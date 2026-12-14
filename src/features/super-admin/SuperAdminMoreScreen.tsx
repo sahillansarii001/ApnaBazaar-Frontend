@@ -36,6 +36,9 @@ export function SuperAdminMoreScreen() {
   const coupons = useSuperAdminStore((state) => state.coupons);
   const supportTickets = useSuperAdminStore((state) => state.supportTickets);
   const hydrateAdminOverview = useSuperAdminStore((state) => state.hydrateAdminOverview);
+  const setDeliveryPartnerDecision = useSuperAdminStore(
+    (state) => state.setDeliveryPartnerDecision
+  );
 
   const [moduleSheet, setModuleSheet] = useState<{
     kind: AdminModuleSheetKind;
@@ -43,6 +46,7 @@ export function SuperAdminMoreScreen() {
     detail: string;
   } | null>(null);
   const [busyRefundId, setBusyRefundId] = useState<string | null>(null);
+  const [busyPartnerId, setBusyPartnerId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const vendorsCount = platformStats?.vendorsCount ?? 312;
@@ -73,6 +77,23 @@ export function SuperAdminMoreScreen() {
       setActionError(error instanceof Error ? error.message : 'Unable to update refund decision');
     } finally {
       setBusyRefundId(null);
+    }
+  };
+
+  const handleDecidePartner = async (
+    partnerId: string,
+    decision: 'APPROVED' | 'REJECTED'
+  ) => {
+    setActionError(null);
+    setBusyPartnerId(partnerId);
+    try {
+      await setDeliveryPartnerDecision(partnerId, decision);
+    } catch (error) {
+      setActionError(
+        error instanceof Error ? error.message : 'Unable to update partner verification'
+      );
+    } finally {
+      setBusyPartnerId(null);
     }
   };
 
@@ -275,16 +296,53 @@ export function SuperAdminMoreScreen() {
 
         {moduleSheet?.kind === 'delivery' &&
           deliveryPartners.map((partner) => (
-            <View key={partner.id} style={styles.sheetRecordRow}>
-              <View style={styles.sheetRecordInfo}>
-                <Text style={[typography.labelMd, styles.title]}>
-                  {partner.fullName} ({partner.partnerCode})
-                </Text>
-                <Text style={[typography.bodySm, styles.subtitle]}>
-                  {partner.zone} • {partner.completedTrips} trips • {partner.isOnline ? 'Online' : 'Offline'}
-                </Text>
+            <View key={partner.id} style={styles.sheetRecordCol}>
+              <View style={styles.sheetRecordRow}>
+                <View style={styles.sheetRecordInfo}>
+                  <Text style={[typography.labelMd, styles.title]}>
+                    {partner.fullName} ({partner.partnerCode})
+                  </Text>
+                  <Text style={[typography.bodySm, styles.subtitle]}>
+                    {partner.zone} • {partner.completedTrips} trips •{' '}
+                    {partner.isOnline ? 'Online' : 'Offline'}
+                  </Text>
+                </View>
+                <StatusBadge
+                  label={partner.verificationStatus}
+                  tone={
+                    partner.verificationStatus === 'APPROVED'
+                      ? 'primary'
+                      : partner.verificationStatus === 'REJECTED'
+                        ? 'error'
+                        : 'soft'
+                  }
+                  pill
+                />
               </View>
-              <StatusBadge label={partner.verificationStatus} tone="soft" pill />
+              {partner.verificationStatus === 'PENDING' ||
+              partner.verificationStatus === 'DOCS_REQUESTED' ? (
+                <View style={styles.refundActions}>
+                  <ActionButton
+                    label="Approve Partner"
+                    compact
+                    loading={busyPartnerId === partner.id}
+                    onPress={() => {
+                      void handleDecidePartner(partner.id, 'APPROVED');
+                    }}
+                    style={styles.flexAction}
+                  />
+                  <ActionButton
+                    label="Reject"
+                    variant="destructive"
+                    compact
+                    loading={busyPartnerId === partner.id}
+                    onPress={() => {
+                      void handleDecidePartner(partner.id, 'REJECTED');
+                    }}
+                    style={styles.flexAction}
+                  />
+                </View>
+              ) : null}
             </View>
           ))}
 

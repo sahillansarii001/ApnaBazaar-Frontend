@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { isPartnerApprovalPending } from '@/constants/roleRoutes';
 import { getActiveSocket } from '@/services/socketClient';
 import { useSessionStore } from '@/store/sessionStore';
 import type { UserRole } from '@/types/domain';
@@ -12,7 +13,7 @@ export function useRoleWorkspaceGuard(
   const session = useSessionStore((state) => state.session);
 
   const authorized = session
-    ? session.role === requiredRole
+    ? session.role === requiredRole && !isPartnerApprovalPending(session)
     : allowGuest;
 
   useEffect(() => {

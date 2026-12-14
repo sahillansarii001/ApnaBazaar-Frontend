@@ -1,5 +1,5 @@
 import { Redirect } from 'expo-router';
-import { ROLE_ENTRY_ROUTES } from '@/constants/roleRoutes';
+import { resolvePostAuthRoute } from '@/constants/roleRoutes';
 import { useSessionStore } from '@/store/sessionStore';
 
 export default function EntryIndex() {
@@ -9,5 +9,5 @@ export default function EntryIndex() {
     return <Redirect href="/(customer)" />;
   }
 
-  return <Redirect href={ROLE_ENTRY_ROUTES[session.role]} />;
+  return <Redirect href={resolvePostAuthRoute(session)} />;
 }

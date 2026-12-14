@@ -7,6 +7,12 @@ export type UserRole =
   | 'super-admin'
   | 'building-admin';
 
+export type PartnerApprovalStatus =
+  | 'PENDING'
+  | 'APPROVED'
+  | 'REJECTED'
+  | 'DOCS_REQUESTED';
+
 export type SavedAddressLabelPreset = 'Home' | 'Work' | 'Hotel' | 'Other';
 
 export interface CustomerSavedAddress {
@@ -30,6 +36,7 @@ export interface CustomerSavedAddress {
 export interface UserSession {
   id: string;
   role: UserRole;
+  approvalStatus?: PartnerApprovalStatus;
   fullName: string;
   firstName?: string;
   lastName?: string;

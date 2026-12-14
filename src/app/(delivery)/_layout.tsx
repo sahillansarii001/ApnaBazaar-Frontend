@@ -1,7 +1,9 @@
 import { Redirect, Tabs } from 'expo-router';
 import { RoleBottomBar, type RoleTabItem } from '@/components/navigation/RoleBottomBar';
+import { isPartnerApprovalPending } from '@/constants/roleRoutes';
 import { useRoleWorkspaceGuard } from '@/hooks/useRoleWorkspaceGuard';
 import { useDeliveryStore } from '@/store/deliveryStore';
+import { useSessionStore } from '@/store/sessionStore';
 
 const DELIVERY_TABS: RoleTabItem[] = [
   { routeName: 'index', label: 'Home', icon: 'home' },
@@ -13,6 +15,7 @@ const DELIVERY_TABS: RoleTabItem[] = [
 const DELIVERY_SOCKET_EVENTS = ['delivery:assigned', 'package:qr_verified', 'notification:new'];
 
 export default function DeliveryLayout() {
+  const session = useSessionStore((state) => state.session);
   const hydrateDeliveryWorkspace = useDeliveryStore(
     (state) => state.hydrateDeliveryWorkspace
   );
@@ -23,7 +26,15 @@ export default function DeliveryLayout() {
   );
 
   if (!authorized) {
-    return <Redirect href="/(auth)/role-portal" />;
+    return (
+      <Redirect
+        href={
+          session?.role === 'delivery' && isPartnerApprovalPending(session)
+            ? '/(auth)/pending-approval'
+            : '/(auth)/role-portal'
+        }
+      />
+    );
   }
 
   return (

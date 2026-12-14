@@ -43,6 +43,10 @@ interface SuperAdminState {
     applicationId: string,
     decision: PendingVendorApplication['status']
   ) => void;
+  setDeliveryPartnerDecision: (
+    partnerId: string,
+    decision: 'APPROVED' | 'REJECTED'
+  ) => Promise<void>;
 }
 
 function getToken(): string | undefined {
@@ -121,6 +125,20 @@ export const useSuperAdminStore = create<SuperAdminState>((set, get) => ({
       superAdminService
         .reviewVendorApplication(applicationId, decision, token)
         .catch(() => {});
+    }
+  },
+
+  setDeliveryPartnerDecision: async (partnerId, decision) => {
+    set((state) => ({
+      deliveryPartners: state.deliveryPartners.map((partner) =>
+        partner.id === partnerId ? { ...partner, verificationStatus: decision } : partner
+      ),
+    }));
+
+    const token = getToken();
+    if (!appEnv.useMockData && token) {
+      await superAdminService.reviewDeliveryPartner(partnerId, decision, token);
+      await get().hydrateAdminOverview(token);
     }
   },
 }));

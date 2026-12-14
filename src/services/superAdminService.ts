@@ -113,6 +113,19 @@ export const superAdminService = {
     });
   },
 
+  async reviewDeliveryPartner(
+    partnerId: string,
+    decision: 'APPROVED' | 'REJECTED' | 'DOCS_REQUESTED',
+    token?: string
+  ): Promise<void> {
+    if (appEnv.useMockData) return;
+    await requestJson(`/admin/delivery-partners/${partnerId}/verification`, {
+      method: 'PATCH',
+      body: { decision },
+      token,
+    });
+  },
+
   async updateCustomerStatus(
     customerId: string,
     status: 'active' | 'blocked',

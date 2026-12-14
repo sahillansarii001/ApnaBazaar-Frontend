@@ -8,7 +8,10 @@ import { z } from 'zod';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { AppIcon } from '@/components/common/AppIcon';
 import { BrandLockup } from '@/components/common/BrandLockup';
-import { ROLE_ENTRY_ROUTES } from '@/constants/roleRoutes';
+import {
+  isPartnerApprovalPending,
+  resolvePostAuthRoute,
+} from '@/constants/roleRoutes';
 import { useSessionStore } from '@/store/sessionStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
@@ -47,7 +50,7 @@ export function RolePortalScreen({ onBrowseBack }: RolePortalScreenProps = {}) {
     if (session.role === 'customer' && pendingAuthAction?.redirectRoute) {
       return;
     }
-    router.replace(ROLE_ENTRY_ROUTES[session.role] ?? '/(customer)');
+    router.replace(resolvePostAuthRoute(session));
   }, [session, pendingAuthAction, router]);
 
   const [showPassword, setShowPassword] = useState(false);
@@ -87,7 +90,11 @@ export function RolePortalScreen({ onBrowseBack }: RolePortalScreenProps = {}) {
         identifier: formValues.identifier,
         password: formValues.password,
       });
-      if (authenticated.role === 'customer' && pendingAuthAction?.redirectRoute) {
+      if (
+        authenticated.role === 'customer' &&
+        !isPartnerApprovalPending(authenticated) &&
+        pendingAuthAction?.redirectRoute
+      ) {
         const destination = pendingAuthAction.redirectRoute;
         if (!pendingAuthAction.autoOpenCheckout) {
           clearPendingAuthAction();
@@ -96,7 +103,7 @@ export function RolePortalScreen({ onBrowseBack }: RolePortalScreenProps = {}) {
         return;
       }
       clearPendingAuthAction();
-      router.replace(ROLE_ENTRY_ROUTES[authenticated.role] ?? '/(customer)');
+      router.replace(resolvePostAuthRoute(authenticated));
     } catch {
       // Surfacing error directly via sessionStore.authError
     }

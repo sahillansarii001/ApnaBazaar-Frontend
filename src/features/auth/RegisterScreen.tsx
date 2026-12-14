@@ -18,7 +18,10 @@ import {
 } from '@/components/forms/DeliveryAddressFields';
 import { ContextualHeader } from '@/components/navigation/ContextualHeader';
 import { appEnv } from '@/constants/env';
-import { ROLE_ENTRY_ROUTES } from '@/constants/roleRoutes';
+import {
+  isPartnerApprovalPending,
+  resolvePostAuthRoute,
+} from '@/constants/roleRoutes';
 import { DeliveryDigiLockerCard } from '@/features/auth/components/DeliveryDigiLockerCard';
 import {
   BuildingAdminFields,
@@ -37,6 +40,7 @@ import type {
   DigiLockerVerifiedResult,
   SignupOtpRequestResponse,
 } from '@/types/api';
+import type { UserSession } from '@/types/domain';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 import type { SelectedShopImage } from '@/utils/shopImagePicker';
@@ -137,8 +141,12 @@ export function RegisterScreen() {
   const watchedPhone = useWatch({ control, name: 'phone' });
   const watchedEmail = useWatch({ control, name: 'email' });
 
-  const completeNavigationAfterRegister = (createdRole: string) => {
-    if (createdRole === 'customer' && pendingAuthAction?.redirectRoute) {
+  const completeNavigationAfterRegister = (createdSession: UserSession) => {
+    if (
+      createdSession.role === 'customer' &&
+      !isPartnerApprovalPending(createdSession) &&
+      pendingAuthAction?.redirectRoute
+    ) {
       const destination = pendingAuthAction.redirectRoute;
       if (!pendingAuthAction.autoOpenCheckout) {
         clearPendingAuthAction();
@@ -147,9 +155,7 @@ export function RegisterScreen() {
       return;
     }
     clearPendingAuthAction();
-    router.replace(
-      ROLE_ENTRY_ROUTES[createdRole as keyof typeof ROLE_ENTRY_ROUTES] ?? '/(customer)'
-    );
+    router.replace(resolvePostAuthRoute(createdSession));
   };
 
   const requestBothSignupOtps = async (values: AccountRegistrationValues) => {
@@ -362,7 +368,7 @@ export function RegisterScreen() {
                 ? { address: buildAddressPayload(addressDraft) }
                 : {}),
       });
-      completeNavigationAfterRegister(created.role);
+      completeNavigationAfterRegister(created);
     } catch (error) {
       setStepError(
         error instanceof Error ? error.message : 'Unable to create your account.'
