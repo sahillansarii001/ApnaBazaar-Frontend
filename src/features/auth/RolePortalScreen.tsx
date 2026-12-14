@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -43,17 +43,21 @@ export function RolePortalScreen({ onBrowseBack }: RolePortalScreenProps = {}) {
   const loginWithCredentials = useSessionStore((state) => state.loginWithCredentials);
 
   useEffect(() => {
-    if (session) {
-      router.replace(ROLE_ENTRY_ROUTES[session.role] ?? '/(customer)');
+    if (!session) return;
+    if (session.role === 'customer' && pendingAuthAction?.redirectRoute) {
+      return;
     }
-  }, [session, router]);
+    router.replace(ROLE_ENTRY_ROUTES[session.role] ?? '/(customer)');
+  }, [session, pendingAuthAction, router]);
 
   const [showPassword, setShowPassword] = useState(false);
   const [focusedField, setFocusedField] = useState<'identifier' | 'password' | null>(null);
+  const passwordInputRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   const {
     control,
     handleSubmit,
+    getValues,
     formState: { errors },
   } = useForm<SignInFormValues>({
     resolver: zodResolver(signInFormSchema),
@@ -98,6 +102,12 @@ export function RolePortalScreen({ onBrowseBack }: RolePortalScreenProps = {}) {
     }
   };
 
+  const submitSignIn = handleSubmit((values) => {
+    if (!isAuthenticating) {
+      void handleSignInSubmit(values);
+    }
+  });
+
   return (
     <ScrollView
       style={styles.screen}
@@ -108,6 +118,7 @@ export function RolePortalScreen({ onBrowseBack }: RolePortalScreenProps = {}) {
           paddingBottom: Math.max(insets.bottom + 24, 32),
         },
       ]}
+      keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
     >
       <Pressable
@@ -181,6 +192,15 @@ export function RolePortalScreen({ onBrowseBack }: RolePortalScreenProps = {}) {
                   autoCapitalize="none"
                   autoCorrect={false}
                   keyboardType="email-address"
+                  returnKeyType="next"
+                  submitBehavior="submit"
+                  onSubmitEditing={() => {
+                    if (getValues('password').length >= 6) {
+                      void submitSignIn();
+                      return;
+                    }
+                    passwordInputRef.current?.focus();
+                  }}
                   placeholder="name@example.com or 9845012345"
                   placeholderTextColor={palette.onSurfaceVariant}
                   style={[typography.bodyMd, styles.textInput]}
@@ -217,6 +237,7 @@ export function RolePortalScreen({ onBrowseBack }: RolePortalScreenProps = {}) {
                   }
                 />
                 <TextInput
+                  ref={passwordInputRef}
                   value={value}
                   onFocus={() => setFocusedField('password')}
                   onBlur={() => {
@@ -229,6 +250,11 @@ export function RolePortalScreen({ onBrowseBack }: RolePortalScreenProps = {}) {
                   }}
                   secureTextEntry={!showPassword}
                   autoCapitalize="none"
+                  returnKeyType="go"
+                  enablesReturnKeyAutomatically
+                  onSubmitEditing={() => {
+                    void submitSignIn();
+                  }}
                   placeholder="Enter your password"
                   placeholderTextColor={palette.onSurfaceVariant}
                   style={[typography.bodyMd, styles.textInput]}
@@ -261,9 +287,9 @@ export function RolePortalScreen({ onBrowseBack }: RolePortalScreenProps = {}) {
         <ActionButton
           label="Sign In"
           loading={isAuthenticating}
-          onPress={handleSubmit((values) => {
-            void handleSignInSubmit(values);
-          })}
+          onPress={() => {
+            void submitSignIn();
+          }}
           icon="arrow_forward"
         />
 

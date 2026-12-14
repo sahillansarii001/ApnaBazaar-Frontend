@@ -94,6 +94,7 @@ export function RegisterScreen() {
         }}
       />
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.scrollContent,
           { paddingBottom: Math.max(insets.bottom + 24, 32) },
@@ -197,6 +198,11 @@ export function RegisterScreen() {
                 <TextInput
                   value={value}
                   onChangeText={onChange}
+                  returnKeyType="go"
+                  enablesReturnKeyAutomatically
+                  onSubmitEditing={() => {
+                    void handleSubmit(handleAccountRegistration)();
+                  }}
                   placeholder="Green Park Residency"
                   placeholderTextColor={palette.onSurfaceVariant}
                   style={[typography.bodyMd, styles.textInput]}
