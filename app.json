@@ -14,7 +14,7 @@
     "android": {
       "package": "com.apnabazaar.app",
       "adaptiveIcon": {
-        "backgroundColor": "#E9F4E9",
+        "backgroundColor": "#FFFFFF",
         "foregroundImage": "./src/assets/images/app/android-icon-foreground.png",
         "backgroundImage": "./src/assets/images/app/android-icon-background.png",
         "monochromeImage": "./src/assets/images/app/android-icon-monochrome.png"
@@ -33,7 +33,7 @@
         {
           "image": "./src/assets/images/app/splash-icon.png",
           "resizeMode": "contain",
-          "backgroundColor": "#F7F9F6"
+          "backgroundColor": "#FFFFFF"
         }
       ],
       "expo-font",

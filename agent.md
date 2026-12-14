@@ -95,7 +95,7 @@
 
 ## 8. File-by-File Reference (Every Source & Config File)
 
-Every source and config file in `Client/` (`194` files total, excluding `node_modules` and build caches) serves a single bounded role:
+Every source and config file in `Client/` (`196` files total, excluding `node_modules` and build caches) serves a single bounded role:
 
 ### Root Configuration & Documentation
 
@@ -106,6 +106,7 @@ Every source and config file in `Client/` (`194` files total, excluding `node_mo
 - `agent.md`: Project handbook covering overview, stack, architectural choices, Stitch scope, implemented features and uses, and per-file documentation.
 - `app.json`: Expo manifest configuring app name (`Apna Bazaar`), scheme (`apnabazaar`), light UI mode, icons, splash screen, `typedRoutes`, and platform bundle identifiers.
 - `eslint.config.js`: Flat ESLint ruleset extending `eslint-config-expo/flat` while ignoring `dist/*`.
+- `expo-env.d.ts`: Expo CLI generated TypeScript ambient module declarations (gitignored).
 - `package-lock.json`: Locked dependency resolution tree for repeatable installs.
 - `package.json`: Package manifest defining Expo SDK 58 dependencies, scripts (`start`, `android`, `ios`, `web`, `build:web`, `lint`, `typecheck`), and `expo-router/entry`.
 - `tsconfig.json`: Strict TypeScript settings extending `expo/tsconfig.base` with the `@/* -> ./src/*` path alias.
@@ -177,12 +178,13 @@ Every source and config file in `Client/` (`194` files total, excluding `node_mo
 
 ### Visual Assets (`src/assets/images/`)
 
-- `src/assets/images/app/android-icon-background.png`: Android adaptive launcher background plate.
-- `src/assets/images/app/android-icon-foreground.png`: Android adaptive launcher foreground emblem.
-- `src/assets/images/app/android-icon-monochrome.png`: Android monochrome launcher icon layer.
-- `src/assets/images/app/favicon.png`: Browser tab icon configured in `app.json`.
-- `src/assets/images/app/icon.png`: Default native application icon.
-- `src/assets/images/app/splash-icon.png`: Splash screen brand graphic loaded via `expo-splash-screen`.
+- `src/assets/images/apna-bazaar-logo.png`: Official **Apna बाजार** trimmed emblem artwork rendered in `BrandLockup`.
+- `src/assets/images/app/android-icon-background.png`: Pure white Android adaptive launcher background plate paired with `#FFFFFF` manifest tint.
+- `src/assets/images/app/android-icon-foreground.png`: Android adaptive launcher foreground artwork sizing the official logo cleanly inside the 68% safe zone.
+- `src/assets/images/app/android-icon-monochrome.png`: Transparent-alpha Android monochrome silhouette generated from the official logo.
+- `src/assets/images/app/favicon.png`: Browser tab icon (`48x48`) derived from the official logo.
+- `src/assets/images/app/icon.png`: Primary square (`1024x1024`) iOS and Android launcher icon featuring the centered official logo.
+- `src/assets/images/app/splash-icon.png`: High-resolution (`1024x1024`) transparent-outer splash emblem rendered on `#FFFFFF` launch screens.
 - `src/assets/images/building-green-heights.jpg`: Stitch residential apartment photo for Green Heights views.
 - `src/assets/images/delivery-partner-vikram.jpg`: Stitch delivery partner portrait used on partner and tracking cards.
 - `src/assets/images/map-indiranagar-route.jpg`: Stitch route preview map asset for active delivery tracking.
@@ -203,7 +205,7 @@ Every source and config file in `Client/` (`194` files total, excluding `node_mo
 - `src/components/cards/BarChartCard.tsx`: Bar chart card displaying `BarDatum` values for sales, payouts, and platform GMV views.
 - `src/components/cards/MetricCard.tsx`: KPI tile presenting summary metrics, icon badges, and optional press navigation.
 - `src/components/common/AppIcon.tsx`: Vector icon wrapper normalizing Stitch icon names, size, and token colors.
-- `src/components/common/BrandLockup.tsx`: **Apna बाजार** brand mark and tagline header in compact or stacked layouts.
+- `src/components/common/BrandLockup.tsx`: **Apna बाजार** official logo artwork component rendered via `expo-image` across auth and workspace headers (`compact` and `large` presets).
 - `src/components/common/EmptyState.tsx`: Centered empty-list state with icon, title, message, and optional action button.
 - `src/components/common/MobileViewportFrame.tsx`: Responsive frame locking web previews at `MAX_MOBILE_FRAME_WIDTH` (`430`px) while staying edge-to-edge on devices.
 - `src/components/common/ProgressBar.tsx`: Animated linear progress indicator built with `react-native-reanimated`.
@@ -219,7 +221,7 @@ Every source and config file in `Client/` (`194` files total, excluding `node_mo
 ### Constants, Hooks, Theme, Types & Utilities
 
 - `src/constants/env.ts`: Typed environment wrapper (`appEnv`) exposing API URL, socket URL, mock toggle, and Supabase credentials.
-- `src/constants/stitchImages.ts`: Static `require(...)` map (`stitchImages`) tying `StitchImageKey` names to bundled JPEG assets.
+- `src/constants/stitchImages.ts`: Static `require(...)` map (`stitchImages`) tying `StitchImageKey` names to bundled JPEG and official logo PNG assets.
 - `src/hooks/useMarketplaceQueries.ts`: TanStack Query hooks (`useCustomerCatalogQuery`, `useVendorDashboardQuery`, `useDeliveryWorkspaceQuery`, `useSuperAdminOverviewQuery`, `useBuildingAdminQuery`).
 - `src/hooks/useRoleWorkspaceGuard.ts`: Shared layout guard enforcing session/role matching, triggering store hydration from backend APIs, and opening authenticated Socket.IO connections for all five role layouts.
 - `src/theme/tokens.ts`: Stitch design tokens (`palette`, `spacing`, `radii`, `motionDurations`, `cardElevation`, `MAX_MOBILE_FRAME_WIDTH`).
@@ -359,5 +361,5 @@ Every source and config file in `Client/` (`194` files total, excluding `node_mo
 
 ## 12. Verification Status and Pending Tasks
 
-- **Completed checks (after final edits)**: `npm run typecheck` (`tsc --noEmit`, 0 errors), `npm run lint` (`expo lint`, 0 errors, 0 warnings), `npx expo export --platform web` (1820 bundled modules), and `npx expo export --platform android --output-dir dist-android` (6MB Hermes bytecode `.hbc` bundle).
+- **Completed checks (after final edits)**: `npm run typecheck` (`tsc --noEmit`, 0 errors), `npm run lint` (`expo lint`, 0 errors, 0 warnings), `npx expo export --platform web` (1821 bundled modules), and `npx expo export --platform android --output-dir dist-android` (6MB Hermes bytecode `.hbc` bundle).
 - **Pending external/device checks**: Production payment sheet UI checkout using live Razorpay SDK keys (currently verified through server `/payments/sandbox-authorize` + HMAC `/payments/verify`) and native Android/iOS emulator visual rendering (no local AVD/JDK installed).

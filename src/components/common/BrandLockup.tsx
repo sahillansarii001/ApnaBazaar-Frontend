@@ -1,67 +1,42 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { palette } from '@/theme/tokens';
-import { typography } from '@/theme/typography';
+import { Image } from 'expo-image';
+import { StyleSheet, View } from 'react-native';
+import { stitchImages } from '@/constants/stitchImages';
 
 interface BrandLockupProps {
   size?: 'compact' | 'large';
   showTagline?: boolean;
 }
 
-export function BrandLockup({ size = 'compact', showTagline = false }: BrandLockupProps) {
+export function BrandLockup({ size = 'compact' }: BrandLockupProps) {
   const isLargeLockup = size === 'large';
 
   return (
-    <View>
-      <View style={styles.brandWordmarkRow}>
-        <Text
-          style={[
-            isLargeLockup ? typography.displayLgMobile : typography.titleMd,
-            styles.latinWordmark,
-            isLargeLockup && styles.latinWordmarkLarge,
-          ]}
-        >
-          Apna
-        </Text>
-        <Text
-          style={[
-            typography.hindiBrand,
-            styles.hindiWordmark,
-            isLargeLockup && styles.hindiWordmarkLarge,
-          ]}
-        >
-          बाजार
-        </Text>
-      </View>
-      {showTagline ? (
-        <Text style={[typography.bodySm, styles.tagline]}>Har Zaroorat Ka Ek Bazaar</Text>
-      ) : null}
+    <View
+      style={isLargeLockup ? styles.largeFrame : styles.compactFrame}
+      accessibilityLabel="Apna Bazaar — Har Zaroorat Ka Ek Bazaar"
+      accessible
+    >
+      <Image
+        source={stitchImages.brandLogo}
+        style={styles.logoImage}
+        contentFit="contain"
+        transition={120}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  brandWordmarkRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 4,
+  compactFrame: {
+    width: 78,
+    height: 56,
   },
-  latinWordmark: {
-    color: palette.primary,
-    fontWeight: '700',
+  largeFrame: {
+    width: 192,
+    height: 140,
   },
-  latinWordmarkLarge: {
-    fontSize: 28,
-    lineHeight: 34,
-  },
-  hindiWordmark: {
-    color: palette.primary,
-  },
-  hindiWordmarkLarge: {
-    fontSize: 28,
-    lineHeight: 34,
-  },
-  tagline: {
-    color: palette.onSurfaceVariant,
-    marginTop: 2,
+  logoImage: {
+    width: '100%',
+    height: '100%',
   },
 });

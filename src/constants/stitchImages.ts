@@ -1,4 +1,5 @@
 export const stitchImages = {
+  brandLogo: require('../assets/images/apna-bazaar-logo.png'),
   promoGroupBuying: require('../assets/images/promo-group-buying.jpg'),
   basmatiRice: require('../assets/images/product-basmati-rice.jpg'),
   attaFlour: require('../assets/images/product-atta-flour.jpg'),
