@@ -5,7 +5,6 @@ import { ActionButton } from '@/components/buttons/ActionButton';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
 import { ContextualHeader } from '@/components/navigation/ContextualHeader';
-import { appEnv } from '@/constants/env';
 import { useBuildingAdminStore } from '@/store/buildingAdminStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
@@ -41,7 +40,7 @@ export function BuildingFlatsScreen() {
     <View style={styles.screen}>
       <ContextualHeader
         title="Floors & Flats"
-        subtitle={`${buildingName} • ${appEnv.useMockData ? 48 : totalFlatsCount} Flats`}
+        subtitle={`${buildingName || 'Building'} • ${totalFlatsCount} ${totalFlatsCount === 1 ? 'Flat' : 'Flats'}`}
         onBack={() => router.back()}
         rightSlot={
           <ActionButton
@@ -99,7 +98,7 @@ export function BuildingFlatsScreen() {
       <BottomSheetModal
         visible={floorModalOpen}
         title="Add Floor"
-        subtitle={`Create a new floor under ${buildingName}`}
+        subtitle={`Create a new floor under ${buildingName || 'Building'}`}
         onClose={() => setFloorModalOpen(false)}
       >
         <View style={styles.fieldGroup}>

@@ -6,7 +6,6 @@ import { IconCircleButton } from '@/components/buttons/IconCircleButton';
 import { MetricCard } from '@/components/cards/MetricCard';
 import { AppIcon } from '@/components/common/AppIcon';
 import { StatusBadge } from '@/components/common/StatusBadge';
-import { appEnv } from '@/constants/env';
 import { useBuildingAdminStore } from '@/store/buildingAdminStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
@@ -29,13 +28,15 @@ export function BuildingHomeScreen() {
   );
   const firstPendingResident = pendingResidents[0];
   const morningDeliveryWindow = windows[0];
-  const adminFirstName = adminName.split(' ')[0] ?? 'Ramesh';
+  const adminFirstName = adminName ? adminName.split(' ')[0] : 'Admin';
   const adminInitials = adminName
-    .split(' ')
-    .map((part) => part[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
+    ? adminName
+        .split(' ')
+        .map((part) => part[0])
+        .join('')
+        .slice(0, 2)
+        .toUpperCase()
+    : 'BA';
   const scheduledDeliveriesTotal = windows.reduce(
     (sum, item) => sum + item.bookedCount,
     0
@@ -49,14 +50,14 @@ export function BuildingHomeScreen() {
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) }]}>
         <View style={styles.headerLeft}>
           <View style={styles.avatar}>
-            <Text style={[typography.labelMd, styles.onPrimaryText]}>{adminInitials || 'RK'}</Text>
+            <Text style={[typography.labelMd, styles.onPrimaryText]}>{adminInitials}</Text>
           </View>
           <View style={styles.headerMeta}>
             <Text style={[typography.bodySm, styles.subtitle]}>
               Good Morning, {adminFirstName}
             </Text>
             <Text style={[typography.titleMd, styles.title]} numberOfLines={1}>
-              {societyFullName || buildingName}
+              {societyFullName || buildingName || 'My Building'}
             </Text>
           </View>
         </View>
@@ -82,13 +83,13 @@ export function BuildingHomeScreen() {
           <View style={styles.gridRow}>
             <MetricCard
               label="TOTAL FLATS"
-              value={appEnv.useMockData ? '48' : String(totalFlatsCount)}
-              subtitle={`${appEnv.useMockData ? floors.length + 1 : floors.length} Floors`}
+              value={String(totalFlatsCount)}
+              subtitle={`${floors.length} ${floors.length === 1 ? 'Floor' : 'Floors'}`}
               onPress={() => router.push('/(building-admin)/floors-flats')}
             />
             <MetricCard
               label="RESIDENTS"
-              value={appEnv.useMockData ? '41' : String(verifiedResidentsCount)}
+              value={String(verifiedResidentsCount)}
               valueColor={palette.primary}
               subtitle="Verified"
               subtitleColor={palette.primary}
@@ -98,17 +99,19 @@ export function BuildingHomeScreen() {
           <View style={styles.gridRow}>
             <MetricCard
               label="PENDING APPROVALS"
-              value={String(
-                appEnv.useMockData ? pendingResidents.length + 1 : pendingResidents.length
-              )}
-              trailingSlot={<StatusBadge label="Review" tone="accent" pill />}
+              value={String(pendingResidents.length)}
+              trailingSlot={
+                pendingResidents.length > 0 ? (
+                  <StatusBadge label="Review" tone="accent" pill />
+                ) : undefined
+              }
               onPress={() => router.push('/(building-admin)/residents')}
             />
             <MetricCard
               label="TODAY'S DELIVERIES"
-              value={appEnv.useMockData ? '14' : String(scheduledDeliveriesTotal)}
+              value={String(scheduledDeliveriesTotal)}
               valueColor={palette.primary}
-              subtitle={appEnv.useMockData ? '6 active' : `${liveIncomingDeliveries} active`}
+              subtitle={`${liveIncomingDeliveries} active`}
               onPress={() => router.push('/(building-admin)/deliveries')}
             />
           </View>
@@ -182,8 +185,7 @@ export function BuildingHomeScreen() {
               </Text>
               <Pressable onPress={() => router.push('/(building-admin)/residents')}>
                 <Text style={[typography.labelMd, styles.primaryText]}>
-                  View all (
-                  {appEnv.useMockData ? pendingResidents.length + 1 : pendingResidents.length})
+                  View all ({pendingResidents.length})
                 </Text>
               </Pressable>
             </View>
