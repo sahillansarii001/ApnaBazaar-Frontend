@@ -99,30 +99,38 @@ export function BuildingFlatsScreen() {
       <BottomSheetModal
         visible={floorModalOpen}
         title="Add Floor"
+        subtitle={`Create a new floor under ${buildingName}`}
         onClose={() => setFloorModalOpen(false)}
       >
-        <TextInput
-          value={floorInput}
-          onChangeText={setFloorInput}
-          placeholder="Third Floor"
-          placeholderTextColor={palette.onSurfaceVariant}
-          style={[typography.bodyMd, styles.input]}
-        />
+        <View style={styles.fieldGroup}>
+          <Text style={[typography.labelMd, styles.title]}>Floor Name</Text>
+          <TextInput
+            value={floorInput}
+            onChangeText={setFloorInput}
+            placeholder="Third Floor"
+            placeholderTextColor={palette.onSurfaceVariant}
+            style={[typography.bodyMd, styles.input]}
+          />
+        </View>
         <ActionButton label="Save Floor" onPress={handleSaveFloor} />
       </BottomSheetModal>
 
       <BottomSheetModal
         visible={Boolean(targetFloorIdForFlat)}
         title="Add Flat"
+        subtitle="Assign a unit number for resident onboarding"
         onClose={() => setTargetFloorIdForFlat(null)}
       >
-        <TextInput
-          value={flatInput}
-          onChangeText={setFlatInput}
-          placeholder="Flat 301"
-          placeholderTextColor={palette.onSurfaceVariant}
-          style={[typography.bodyMd, styles.input]}
-        />
+        <View style={styles.fieldGroup}>
+          <Text style={[typography.labelMd, styles.title]}>Flat Number</Text>
+          <TextInput
+            value={flatInput}
+            onChangeText={setFlatInput}
+            placeholder="Flat 301"
+            placeholderTextColor={palette.onSurfaceVariant}
+            style={[typography.bodyMd, styles.input]}
+          />
+        </View>
         <ActionButton label="Add Flat" onPress={handleSaveFlat} />
       </BottomSheetModal>
     </View>
@@ -171,6 +179,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.gutterSm,
     ...cardElevation,
+  },
+  fieldGroup: {
+    gap: spacing.gutterXs,
   },
   input: {
     backgroundColor: palette.background,

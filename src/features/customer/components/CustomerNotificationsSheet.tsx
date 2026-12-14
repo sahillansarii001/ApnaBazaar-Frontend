@@ -1,4 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
+import { AppIcon } from '@/components/common/AppIcon';
 import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
 import { useCustomerStore } from '@/store/customerStore';
 import { palette, radii, spacing } from '@/theme/tokens';
@@ -38,8 +39,13 @@ export function CustomerNotificationsSheet({
     >
       {displayedNotices.map((notice) => (
         <View key={notice.id} style={styles.noticeRow}>
-          <Text style={[typography.labelMd, styles.onSurfaceText]}>{notice.title}</Text>
-          <Text style={[typography.bodySm, styles.mutedText]}>{notice.body}</Text>
+          <View style={styles.noticeIconBox}>
+            <AppIcon name="notifications" size={18} color={palette.primary} />
+          </View>
+          <View style={styles.noticeTextCol}>
+            <Text style={[typography.labelMd, styles.onSurfaceText]}>{notice.title}</Text>
+            <Text style={[typography.bodySm, styles.mutedText]}>{notice.body}</Text>
+          </View>
         </View>
       ))}
     </BottomSheetModal>
@@ -57,8 +63,22 @@ const styles = StyleSheet.create({
     backgroundColor: palette.surfaceContainerLow,
     borderWidth: 1,
     borderColor: palette.outlineVariant,
-    borderRadius: radii.md,
+    borderRadius: radii.lg,
     padding: spacing.gutterMd,
-    gap: 4,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.gutterSm,
+  },
+  noticeIconBox: {
+    width: 34,
+    height: 34,
+    borderRadius: radii.md,
+    backgroundColor: palette.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  noticeTextCol: {
+    flex: 1,
+    gap: 2,
   },
 });

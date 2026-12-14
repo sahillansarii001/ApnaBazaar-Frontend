@@ -2,8 +2,10 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActionButton } from '@/components/buttons/ActionButton';
 import { BarChartCard } from '@/components/cards/BarChartCard';
 import { MetricCard } from '@/components/cards/MetricCard';
+import { AppIcon } from '@/components/common/AppIcon';
 import { ProgressBar } from '@/components/common/ProgressBar';
 import { SectionHeader } from '@/components/common/SectionHeader';
 import { StatusBadge } from '@/components/common/StatusBadge';
@@ -164,15 +166,29 @@ export function VendorHomeScreen() {
         onClose={() => setIsAlertsSheetOpen(false)}
       >
         <View style={styles.noticeBox}>
-          <Text style={[typography.labelMd, styles.titleText]}>
-            {newOrdersCount} new {newOrdersCount === 1 ? 'order' : 'orders'} waiting for acceptance
-          </Text>
-          <Text style={[typography.bodySm, styles.subtitleText]}>
-            {latestOrder
-              ? `Order ${latestOrder.orderNumber} (${latestOrder.itemsLine}).`
-              : 'All current customer orders have been processed.'}
-          </Text>
+          <View style={styles.noticeIconBox}>
+            <AppIcon name="notifications_active" size={20} color={palette.primary} />
+          </View>
+          <View style={styles.noticeCopy}>
+            <Text style={[typography.labelMd, styles.titleText]}>
+              {newOrdersCount} new {newOrdersCount === 1 ? 'order' : 'orders'} waiting for acceptance
+            </Text>
+            <Text style={[typography.bodySm, styles.subtitleText]}>
+              {latestOrder
+                ? `Order ${latestOrder.orderNumber} (${latestOrder.itemsLine}).`
+                : 'All current customer orders have been processed.'}
+            </Text>
+          </View>
         </View>
+        {latestOrder ? (
+          <ActionButton
+            label="View All Orders"
+            onPress={() => {
+              setIsAlertsSheetOpen(false);
+              router.push('/(vendor)/orders');
+            }}
+          />
+        ) : null}
       </BottomSheetModal>
     </View>
   );
@@ -242,8 +258,22 @@ const styles = StyleSheet.create({
     backgroundColor: palette.surfaceContainerLow,
     borderWidth: 1,
     borderColor: palette.outlineVariant,
-    borderRadius: radii.md,
+    borderRadius: radii.lg,
     padding: spacing.gutterMd,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.gutterSm,
+  },
+  noticeIconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: radii.md,
+    backgroundColor: palette.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  noticeCopy: {
+    flex: 1,
     gap: 4,
   },
 });

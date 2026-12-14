@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
   },
   mapCanvas: {
     flex: 1,
-    minHeight: 360,
+    minHeight: 240,
     backgroundColor: palette.surfaceContainer,
     position: 'relative',
     overflow: 'hidden',

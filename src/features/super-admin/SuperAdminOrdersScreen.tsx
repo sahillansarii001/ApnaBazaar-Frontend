@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EmptyState } from '@/components/common/EmptyState';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { FilterChipRow } from '@/components/forms/FilterChipRow';
-import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
+import { BottomSheetModal, SheetDetailCard } from '@/components/modals/BottomSheetModal';
 import { appEnv } from '@/constants/env';
 import { useSuperAdminStore } from '@/store/superAdminStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
@@ -132,15 +132,20 @@ export function SuperAdminOrdersScreen() {
       >
         {selectedOrder ? (
           <View style={styles.modalBody}>
-            <Text style={[typography.bodyMd, styles.title]}>
-              Customer: {selectedOrder.customerName}
-            </Text>
-            <Text style={[typography.bodyMd, styles.subtitle]}>
-              Timeline: {selectedOrder.metaLine}
-            </Text>
-            <Text style={[typography.titleMd, typography.tabular, styles.primaryText]}>
-              Total: {formatRupees(selectedOrder.amount)} ({selectedOrder.paymentLabel})
-            </Text>
+            <SheetDetailCard
+              rows={[
+                { label: 'Customer', value: selectedOrder.customerName },
+                { label: 'Order Stage', value: selectedOrder.status },
+                { label: 'Timeline', value: selectedOrder.metaLine, tabular: true },
+                { label: 'Payment', value: selectedOrder.paymentLabel },
+                {
+                  label: 'Total Payable',
+                  value: formatRupees(selectedOrder.amount),
+                  tabular: true,
+                  tone: 'primary',
+                },
+              ]}
+            />
           </View>
         ) : null}
       </BottomSheetModal>

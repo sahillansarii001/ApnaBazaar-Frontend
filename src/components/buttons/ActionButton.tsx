@@ -136,7 +136,8 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
   },
   compactButton: {
-    paddingHorizontal: spacing.gutterMd,
+    paddingHorizontal: 10,
     paddingVertical: 7,
+    gap: 6,
   },
 });

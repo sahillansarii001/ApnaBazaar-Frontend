@@ -149,22 +149,29 @@ export function BuildingProfileScreen() {
       <BottomSheetModal
         visible={editOpen}
         title="Edit Building Profile"
+        subtitle="Update society display details for deliveries"
         onClose={() => setEditOpen(false)}
       >
-        <TextInput
-          value={nameInput}
-          onChangeText={setNameInput}
-          placeholder="Building name"
-          placeholderTextColor={palette.onSurfaceVariant}
-          style={[typography.bodyMd, styles.input]}
-        />
-        <TextInput
-          value={addressInput}
-          onChangeText={setAddressInput}
-          placeholder="Address"
-          placeholderTextColor={palette.onSurfaceVariant}
-          style={[typography.bodyMd, styles.input]}
-        />
+        <View style={styles.fieldGroup}>
+          <Text style={[typography.labelMd, styles.title]}>Building Name</Text>
+          <TextInput
+            value={nameInput}
+            onChangeText={setNameInput}
+            placeholder="Building name"
+            placeholderTextColor={palette.onSurfaceVariant}
+            style={[typography.bodyMd, styles.input]}
+          />
+        </View>
+        <View style={styles.fieldGroup}>
+          <Text style={[typography.labelMd, styles.title]}>Address</Text>
+          <TextInput
+            value={addressInput}
+            onChangeText={setAddressInput}
+            placeholder="Address"
+            placeholderTextColor={palette.onSurfaceVariant}
+            style={[typography.bodyMd, styles.input]}
+          />
+        </View>
         <ActionButton label="Save Profile" onPress={handleSaveProfile} />
       </BottomSheetModal>
 
@@ -173,7 +180,13 @@ export function BuildingProfileScreen() {
         title="Building Settings"
         onClose={() => setInfoModal(null)}
       >
-        <Text style={[typography.bodyMd, styles.subtitle]}>{infoModal}</Text>
+        <View style={styles.infoNoticeCard}>
+          <View style={styles.infoIconBox}>
+            <AppIcon name="info" size={20} color={palette.primary} />
+          </View>
+          <Text style={[typography.bodyMd, styles.infoNoticeText]}>{infoModal}</Text>
+        </View>
+        <ActionButton label="Done" variant="neutral" onPress={() => setInfoModal(null)} />
       </BottomSheetModal>
     </View>
   );
@@ -269,6 +282,31 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  fieldGroup: {
+    gap: spacing.gutterXs,
+  },
+  infoNoticeCard: {
+    backgroundColor: palette.surfaceContainerLow,
+    borderWidth: 1,
+    borderColor: palette.outlineVariant,
+    borderRadius: radii.lg,
+    padding: spacing.gutterMd,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.gutterSm,
+  },
+  infoIconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: radii.md,
+    backgroundColor: palette.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  infoNoticeText: {
+    flex: 1,
+    color: palette.onSurface,
   },
   input: {
     backgroundColor: palette.background,

@@ -97,8 +97,11 @@ export function MultiShopCartScreen() {
 
       {cartItems.length > 0 ? (
         <StickyFooterBar>
-          <View>
-            <Text style={[typography.labelSm, typography.tabular, styles.primaryText]}>
+          <View style={styles.summaryLeft}>
+            <Text
+              style={[typography.labelSm, typography.tabular, styles.primaryText]}
+              numberOfLines={1}
+            >
               Saved {formatRupees(billSummary.groupSavings)} via Group Deal
             </Text>
             <Text style={[typography.titleLg, typography.tabular, styles.onSurfaceText]}>
@@ -153,6 +156,10 @@ const styles = StyleSheet.create({
   },
   primaryText: {
     color: palette.primary,
+  },
+  summaryLeft: {
+    flexShrink: 1,
+    minWidth: 0,
   },
   checkoutButton: {
     flex: 1,

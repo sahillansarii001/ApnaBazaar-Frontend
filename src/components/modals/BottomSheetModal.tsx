@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -14,6 +15,35 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon } from '@/components/common/AppIcon';
 import { MAX_MOBILE_FRAME_WIDTH, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
+
+export interface SheetDetailRowItem {
+  label: string;
+  value: string;
+  tabular?: boolean;
+  tone?: 'default' | 'primary';
+}
+
+export function SheetDetailCard({ rows }: { rows: SheetDetailRowItem[] }) {
+  return (
+    <View style={styles.detailCard}>
+      {rows.map((row) => (
+        <View key={row.label} style={styles.detailRow}>
+          <Text style={[typography.bodySm, styles.detailLabel]}>{row.label}</Text>
+          <Text
+            style={[
+              typography.labelMd,
+              row.tabular && typography.tabular,
+              styles.detailValue,
+              row.tone === 'primary' && styles.detailValuePrimary,
+            ]}
+          >
+            {row.value}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
 
 interface BottomSheetModalProps {
   visible: boolean;
@@ -32,7 +62,34 @@ export function BottomSheetModal({
 }: BottomSheetModalProps) {
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
-  const maxSheetHeight = Math.max(240, Math.round(windowHeight * 0.85));
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+
+    const showSubscription = Keyboard.addListener('keyboardDidShow', (event) => {
+      setKeyboardHeight(event.endCoordinates.height);
+    });
+    const hideSubscription = Keyboard.addListener('keyboardDidHide', () => {
+      setKeyboardHeight(0);
+    });
+
+    return () => {
+      showSubscription.remove();
+      hideSubscription.remove();
+    };
+  }, []);
+
+  const effectiveKeyboardHeight =
+    visible && Platform.OS === 'android' ? keyboardHeight : 0;
+  const maxSheetHeight = Math.max(
+    220,
+    Math.round((windowHeight - effectiveKeyboardHeight) * 0.85)
+  );
+  const sheetBottomPadding =
+    effectiveKeyboardHeight > 0
+      ? spacing.gutterMd
+      : Math.max(insets.bottom, spacing.gutterMd) + spacing.gutterMd;
 
   return (
     <Modal
@@ -43,7 +100,12 @@ export function BottomSheetModal({
       navigationBarTranslucent
       onRequestClose={onClose}
     >
-      <View style={styles.backdrop}>
+      <View
+        style={[
+          styles.backdrop,
+          effectiveKeyboardHeight > 0 && { paddingBottom: effectiveKeyboardHeight },
+        ]}
+      >
         <Pressable style={styles.dismissArea} onPress={onClose} />
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -54,7 +116,7 @@ export function BottomSheetModal({
               styles.sheetContainer,
               {
                 maxHeight: maxSheetHeight,
-                paddingBottom: Math.max(insets.bottom, spacing.gutterMd) + spacing.gutterMd,
+                paddingBottom: sheetBottomPadding,
               },
             ]}
           >
@@ -154,5 +216,31 @@ const styles = StyleSheet.create({
   sheetContent: {
     gap: spacing.gutterMd,
     paddingBottom: spacing.gutterSm,
+  },
+  detailCard: {
+    backgroundColor: palette.surfaceContainerLow,
+    borderWidth: 1,
+    borderColor: palette.outlineVariant,
+    borderRadius: radii.lg,
+    padding: spacing.gutterMd,
+    gap: spacing.gutterSm,
+  },
+  detailRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: spacing.gutterSm,
+  },
+  detailLabel: {
+    color: palette.onSurfaceVariant,
+    flexShrink: 0,
+  },
+  detailValue: {
+    color: palette.onSurface,
+    textAlign: 'right',
+    flex: 1,
+  },
+  detailValuePrimary: {
+    color: palette.primary,
   },
 });

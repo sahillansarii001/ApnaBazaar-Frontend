@@ -6,7 +6,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { FilterChipRow } from '@/components/forms/FilterChipRow';
 import { SearchField } from '@/components/forms/SearchField';
-import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
+import { BottomSheetModal, SheetDetailCard } from '@/components/modals/BottomSheetModal';
 import { appEnv } from '@/constants/env';
 import { useSuperAdminStore } from '@/store/superAdminStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
@@ -189,16 +189,28 @@ export function SuperAdminCustomersScreen() {
       >
         {inspectingCustomer ? (
           <View style={styles.modalInfo}>
-            <Text style={[typography.bodyMd, styles.title]}>
-              Phone: {inspectingCustomer.maskedPhone}
-            </Text>
-            <Text style={[typography.bodyMd, styles.subtitle]}>
-              History: {inspectingCustomer.totalSpentText}
-            </Text>
-            <StatusBadge
-              label={inspectingCustomer.status === 'active' ? 'Account Active' : 'Suspended'}
-              tone={inspectingCustomer.status === 'active' ? 'primary' : 'error'}
-              pill
+            <SheetDetailCard
+              rows={[
+                { label: 'Mobile Number', value: inspectingCustomer.maskedPhone, tabular: true },
+                { label: 'Order History', value: inspectingCustomer.totalSpentText, tabular: true },
+                {
+                  label: 'Account Status',
+                  value: inspectingCustomer.status === 'active' ? 'Active' : 'Suspended',
+                  tone: inspectingCustomer.status === 'active' ? 'primary' : 'default',
+                },
+              ]}
+            />
+            <ActionButton
+              label={
+                inspectingCustomer.status === 'active'
+                  ? 'Suspend Customer Account'
+                  : 'Reactivate Customer Account'
+              }
+              variant={inspectingCustomer.status === 'active' ? 'destructive' : 'primary'}
+              onPress={() => {
+                toggleCustomerAccount(inspectingCustomer.id);
+                setInspectingCustomer(null);
+              }}
             />
           </View>
         ) : null}
@@ -288,6 +300,6 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   modalInfo: {
-    gap: spacing.gutterSm,
+    gap: spacing.gutterMd,
   },
 });
