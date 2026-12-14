@@ -15,12 +15,17 @@ import type {
   ResidentRequest,
 } from '@/types/domain';
 
+export type BuildingApprovalState = 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED';
+
 export interface BuildingAdminSnapshot {
   buildingName?: string;
   societyFullName?: string;
   address?: string;
+  imageUrl?: string;
   adminName?: string;
+  approvalStatus?: BuildingApprovalState;
   totalFlatsCount?: number;
+  declaredFloorsCount?: number;
   verifiedResidentsCount?: number;
   floors: BuildingFloor[];
   residents: ResidentRequest[];
@@ -37,7 +42,9 @@ export const buildingAdminService = {
         societyFullName: 'Green Heights Cooperative Society',
         address: '100 Feet Road, Indiranagar, Bengaluru 560038',
         adminName: 'Ramesh Kulkarni',
+        approvalStatus: 'APPROVED',
         totalFlatsCount: 48,
+        declaredFloorsCount: buildingFloorsSeed.length,
         verifiedResidentsCount: 41,
         floors: buildingFloorsSeed,
         residents: residentRequestsSeed,

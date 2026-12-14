@@ -33,8 +33,8 @@ export interface LoginRequest {
 
 export interface SignupAddressInput {
   label: string;
-  flatNumber: string;
-  buildingName: string;
+  flatNumber?: string;
+  buildingName?: string;
   street: string;
   area: string;
   city: string;
@@ -153,6 +153,11 @@ export interface RegisterRequest {
   shopImage?: string;
   digiLockerVerificationToken?: string;
   buildingName?: string;
+  societyFullName?: string;
+  designation?: string;
+  totalFloors?: number;
+  totalFlats?: number;
+  buildingImage?: string;
   flatNumber?: string;
 }
 

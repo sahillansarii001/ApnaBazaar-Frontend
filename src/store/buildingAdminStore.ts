@@ -7,7 +7,10 @@ import {
   floorDeliveryOverviewSeed,
   residentRequestsSeed,
 } from '@/mocks/buildingAdminSeed';
-import { buildingAdminService } from '@/services/buildingAdminService';
+import {
+  type BuildingApprovalState,
+  buildingAdminService,
+} from '@/services/buildingAdminService';
 import { useSessionStore } from '@/store/sessionStore';
 import type {
   BuildingAnnouncement,
@@ -20,9 +23,12 @@ interface BuildingAdminState {
   buildingName: string;
   societyFullName: string;
   address: string;
+  imageUrl?: string;
   adminName: string;
   adminPhone: string;
+  approvalStatus: BuildingApprovalState;
   totalFlatsCount: number;
+  declaredFloorsCount: number;
   verifiedResidentsCount: number;
   floors: BuildingFloor[];
   residents: ResidentRequest[];
@@ -55,9 +61,12 @@ export const useBuildingAdminStore = create<BuildingAdminState>((set) => ({
   buildingName: 'Green Heights',
   societyFullName: 'Green Heights Cooperative Society',
   address: '100 Feet Road, Indiranagar, Bengaluru 560038',
+  imageUrl: undefined,
   adminName: 'Ramesh Kulkarni',
   adminPhone: '+91 98455 ••102',
+  approvalStatus: 'APPROVED',
   totalFlatsCount: 48,
+  declaredFloorsCount: appEnv.useMockData ? buildingFloorsSeed.length : 0,
   verifiedResidentsCount: 41,
   floors: appEnv.useMockData ? buildingFloorsSeed : [],
   residents: appEnv.useMockData ? residentRequestsSeed : [],
@@ -76,8 +85,11 @@ export const useBuildingAdminStore = create<BuildingAdminState>((set) => ({
         buildingName: snapshot.buildingName ?? 'Green Heights',
         societyFullName: snapshot.societyFullName ?? 'Green Heights Cooperative Society',
         address: snapshot.address ?? '100 Feet Road, Indiranagar, Bengaluru 560038',
+        imageUrl: snapshot.imageUrl,
         adminName: snapshot.adminName ?? 'Ramesh Kulkarni',
+        approvalStatus: snapshot.approvalStatus ?? 'APPROVED',
         totalFlatsCount: snapshot.totalFlatsCount ?? snapshot.floors.flatMap((f) => f.flats).length,
+        declaredFloorsCount: snapshot.declaredFloorsCount ?? snapshot.floors.length,
         verifiedResidentsCount:
           snapshot.verifiedResidentsCount ??
           snapshot.residents.filter((r) => r.status === 'verified').length,

@@ -213,7 +213,9 @@ export const useSessionStore = create<SessionState>()(
               payload.buildingName ??
               (hasAddress ? template.buildingName : 'Add Delivery Address');
             const resolvedFlatLabel = payload.address
-              ? `${payload.address.flatNumber}, ${payload.address.area}, ${payload.address.city}`
+              ? [payload.address.flatNumber, payload.address.area, payload.address.city]
+                  .filter((part) => Boolean(part && part.trim()))
+                  .join(', ')
               : hasAddress
                 ? 'Flat 402, Indiranagar, Bengaluru'
                 : 'Tap to add flat & building before checkout';

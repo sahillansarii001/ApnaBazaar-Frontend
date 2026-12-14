@@ -7,12 +7,16 @@ export interface SelectedShopImage {
   fileName: string;
 }
 
-export async function pickOptionalShopImage(): Promise<SelectedShopImage | null> {
+export async function pickOptionalPhoto(options?: {
+  aspect?: [number, number];
+  defaultFileName?: string;
+  permissionMessage?: string;
+}): Promise<SelectedShopImage | null> {
   if (Platform.OS !== 'web') {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (permission.status !== ImagePicker.PermissionStatus.GRANTED) {
       throw new Error(
-        'Photo library permission is required to upload a shop image.'
+        options?.permissionMessage ?? 'Photo library permission is required to upload an image.'
       );
     }
   }
@@ -20,7 +24,7 @@ export async function pickOptionalShopImage(): Promise<SelectedShopImage | null>
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['images'],
     allowsEditing: true,
-    aspect: [16, 10],
+    aspect: options?.aspect ?? [16, 10],
     quality: 0.6,
     base64: true,
   });
@@ -38,6 +42,14 @@ export async function pickOptionalShopImage(): Promise<SelectedShopImage | null>
   return {
     previewUri: asset.uri,
     dataUrl,
-    fileName: asset.fileName ?? 'shop-cover.jpg',
+    fileName: asset.fileName ?? options?.defaultFileName ?? 'photo.jpg',
   };
+}
+
+export function pickOptionalShopImage(): Promise<SelectedShopImage | null> {
+  return pickOptionalPhoto({
+    aspect: [16, 10],
+    defaultFileName: 'shop-cover.jpg',
+    permissionMessage: 'Photo library permission is required to upload a shop image.',
+  });
 }

@@ -16,16 +16,31 @@ import { typography } from '@/theme/typography';
 export function BuildingProfileScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const session = useSessionStore((state) => state.session);
   const signOut = useSessionStore((state) => state.signOut);
   const buildingName = useBuildingAdminStore((state) => state.buildingName);
   const societyFullName = useBuildingAdminStore((state) => state.societyFullName);
   const address = useBuildingAdminStore((state) => state.address);
+  const imageUrl = useBuildingAdminStore((state) => state.imageUrl);
   const adminName = useBuildingAdminStore((state) => state.adminName);
   const adminPhone = useBuildingAdminStore((state) => state.adminPhone);
+  const approvalStatus = useBuildingAdminStore((state) => state.approvalStatus);
   const floors = useBuildingAdminStore((state) => state.floors);
+  const declaredFloorsCount = useBuildingAdminStore((state) => state.declaredFloorsCount);
   const totalFlatsCount = useBuildingAdminStore((state) => state.totalFlatsCount);
   const verifiedResidentsCount = useBuildingAdminStore((state) => state.verifiedResidentsCount);
   const updateBuildingProfile = useBuildingAdminStore((state) => state.updateBuildingProfile);
+
+  const approvalBadge =
+    approvalStatus === 'APPROVED'
+      ? { label: 'Verified', tone: 'primary' as const }
+      : approvalStatus === 'REJECTED' || approvalStatus === 'SUSPENDED'
+        ? {
+            label: approvalStatus === 'SUSPENDED' ? 'Suspended' : 'Rejected',
+            tone: 'error' as const,
+          }
+        : { label: 'Pending Approval', tone: 'soft' as const };
+  const displayedFloorsCount = floors.length > 0 ? floors.length : declaredFloorsCount;
 
   const [editOpen, setEditOpen] = useState(false);
   const [nameInput, setNameInput] = useState(buildingName);
@@ -46,7 +61,7 @@ export function BuildingProfileScreen() {
           <Text style={[typography.titleLg, styles.title]}>Building Profile</Text>
           <Text style={[typography.bodySm, styles.subtitle]}>{societyFullName || buildingName}</Text>
         </View>
-        <StatusBadge label="Verified" tone="primary" pill />
+        <StatusBadge label={approvalBadge.label} tone={approvalBadge.tone} pill />
       </View>
 
       <ScrollView
@@ -56,7 +71,7 @@ export function BuildingProfileScreen() {
       >
         <View style={styles.heroCard}>
           <Image
-            source={stitchImages.greenHeightsBuilding}
+            source={imageUrl ? { uri: imageUrl } : stitchImages.greenHeightsBuilding}
             style={styles.heroImg}
             contentFit="cover"
           />
@@ -81,7 +96,7 @@ export function BuildingProfileScreen() {
         <View style={styles.metricsRow}>
           <View style={styles.metricTile}>
             <Text style={[typography.headlineMd, typography.tabular, styles.title]}>
-              {floors.length}
+              {displayedFloorsCount}
             </Text>
             <Text style={[typography.bodySm, styles.subtitle]}>Floors</Text>
           </View>
@@ -102,9 +117,11 @@ export function BuildingProfileScreen() {
         <View style={styles.settingsCard}>
           <View style={styles.adminRow}>
             <View>
-              <Text style={[typography.labelLg, styles.title]}>{adminName || 'Admin'}</Text>
+              <Text style={[typography.labelLg, styles.title]}>
+                {adminName || session?.fullName || 'Admin'}
+              </Text>
               <Text style={[typography.bodySm, styles.subtitle]}>
-                Building Admin • {adminPhone}
+                Building Admin • {session?.phone || adminPhone}
               </Text>
             </View>
             <StatusBadge label="Primary" tone="soft" pill />

@@ -38,7 +38,7 @@
 
 ### Auth & Sign In (`(auth)`)
 - `role-portal` (`RolePortalScreen`): Focused credential login screen asking only for email or mobile number (`identifier`) and password against `/api/v1/auth/login`, routing users automatically to their assigned dashboard (`ROLE_ENTRY_ROUTES`).
-- `register` (`RegisterScreen`): Multi-step onboarding flow for Customer (First/Last Name, Phone, Email, optional Save Address As + GPS/PIN auto-fill), Vendor (First/Last Name, Shop Name, Phone, Email, Shop Address with GPS/PIN auto-fill without Save Address As, Map Link, optional Shop Image), and Delivery Partner (First/Last Name, Phone, Email, Aadhaar KYC via DigiLocker), followed by dual WhatsApp & Email OTP confirmation (`DualOtpVerificationStep`) and Password + Confirm Password creation (`SetPasswordStep`), alongside Building Admin registration.
+- `register` (`RegisterScreen`): Unified 3-step onboarding flow across Customer (First/Last Name, Phone, Email, optional Save Address As + GPS/PIN auto-fill), Vendor (First/Last Name, Shop Name, Phone, Email, Shop Address with GPS/PIN auto-fill without Save Address As, Map Link, optional Shop Image), Delivery Partner (First/Last Name, Phone, Email, Aadhaar KYC via DigiLocker), and Building Admin (First/Last Name, Designation in Society with Other custom input, Phone, Email, Building & Society Name, GPS/PIN Building Address, optional Total Floors/Flats, optional Building Photo), each followed by dual WhatsApp & Email OTP confirmation (`DualOtpVerificationStep`) and Password + Confirm Password creation (`SetPasswordStep`).
 
 ### Customer App (`(customer)` — 5 Stitch screens + tab completion)
 - `index` (`CustomerHomeScreen`): Location selector, cart badge, greeting + `Apna बाजार` header, search bar, Group Buying promo banner, 5×2 category grid, active Group Deal card, horizontal nearby shops, 2-column popular discounts, quick reorder.
@@ -77,7 +77,7 @@
 - `residents` (`BuildingResidentsScreen`): Filter pills (`Pending`, `Verified`, `Rejected`), `Reject` / `Approve Resident` actions.
 - `deliveries` (`BuildingDeliveriesScreen`): Coordination Windows slot toggles, Incoming Delivery Partner card, privacy-safe Floor Overview.
 - `announcements` (`BuildingAnnouncementsScreen`): Notice cards with create, edit, and delete modals.
-- `profile` (`BuildingProfileScreen`): Building photo & address edit, 3-column metrics, admin settings & logout.
+- `profile` (`BuildingProfileScreen`): Building photo (custom uploaded photo or Stitch fallback), approval status badge (`Verified` / `Pending Approval` / `Rejected` / `Suspended`), address edit sheet, 3-column floor/flat/resident metrics, admin settings & logout.
 
 ## 7. Features Implemented and Their Uses
 
@@ -211,8 +211,9 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 - `src/components/common/ProgressBar.tsx`: Animated linear progress indicator built with `react-native-reanimated`.
 - `src/components/common/SectionHeader.tsx`: Shared section heading with optional status badge, right link action, or muted subtitle.
 - `src/components/common/StatusBadge.tsx`: Status pill badges (`StatusBadge`), counter pills (`NumericBadge`), and notification indicators (`NotificationDot`).
-- `src/components/forms/DeliveryAddressFields.tsx`: Shared address form component featuring **Use Current Location** GPS reverse-geocoding auto-fill, automatic Indian 6-digit PIN code auto-fill (Area suggestions, City, and State), **Save Address As** (`Home`, `Work`, `Hotel`, `Other` with custom label input), full street/area/city/state/PIN fields, and validation helpers (`validateAddressDraft`, `buildAddressPayload`).
+- `src/components/forms/DeliveryAddressFields.tsx`: Shared address form component featuring **Use Current Location** GPS reverse-geocoding auto-fill, automatic Indian 6-digit PIN code auto-fill (Area suggestions, City, and State), toggleable **Save Address As** (`Home`, `Work`, `Hotel`, `Other` with custom label input) plus toggleable `showFlatField`/`showBuildingField`/`showInstructionsField`, full street/area/city/state/PIN fields, and validation helpers (`validateAddressDraft`, `buildAddressPayload`).
 - `src/components/forms/FilterChipRow.tsx`: Horizontal chip bar rendering `FilterChipOption` tabs for filtering queues and catalogs.
+- `src/components/forms/OptionalImageField.tsx`: Shared optional photo picker/preview field with square/landscape aspect support and image removal, reused across Vendor Shop Image and Building Admin Photo uploads.
 - `src/components/forms/SearchField.tsx`: Search bar input component with icon prefix and quick-clear trigger.
 - `src/components/modals/BottomSheetModal.tsx`: Edge-to-edge modal sheet container (and shared `SheetDetailCard` helper) with Android soft-keyboard offset, numeric max-height, and safe bottom insets.
 - `src/components/navigation/ContextualHeader.tsx`: Contextual screen header with back navigation, title/mono subtitle, and optional right slot.
@@ -232,12 +233,13 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 - `src/types/domain.ts`: Domain interfaces and status unions for sessions, products, group deals, orders, delivery tasks, KYC docs, and building entities.
 - `src/utils/deviceLocation.ts`: Cross-platform GPS helper using `expo-location` (and Web Geolocation API) to resolve foreground coordinates for address auto-fill.
 - `src/utils/formatters.ts`: Display formatters (`formatRupees`, `formatUnitRate`, `formatInitials`, `clampPercentage`).
-- `src/utils/shopImagePicker.ts`: Cross-platform storefront photo selector using `expo-image-picker` with optional compressed data URL output.
+- `src/utils/shopImagePicker.ts`: Cross-platform image picker utility (`pickOptionalPhoto` and `pickOptionalShopImage`) using `expo-image-picker` with customizable aspect ratios and optional compressed data URL output.
 
 ### Feature Screens, Components & Helpers (`src/features/`)
 
 #### Auth (`src/features/auth/`)
-- `src/features/auth/RegisterScreen.tsx`: Multi-step registration screen coordinating Customer, Vendor, and Delivery onboarding (`Step 1`), dual WhatsApp + Email OTP verification (`Step 2`), and Password + Confirm Password creation (`Step 3`), plus Building Admin registration.
+- `src/features/auth/RegisterScreen.tsx`: Unified 3-step registration screen coordinating role-specific onboarding (`Customer` / `Vendor` / `Delivery` / `Building Admin` on `Step 1`), dual WhatsApp + Email OTP verification (`Step 2`), and Password + Confirm Password creation (`Step 3`).
+- `src/features/auth/components/BuildingAdminFields.tsx`: Building Admin Step-1 section collecting Society Designation (preset pills + `Other` custom input), Building & Full Society/RWA Name, GPS/PIN-autofilled Building Address (`DeliveryAddressFields` without Save As/Flat/Building duplication), optional Total Floors/Flats counts, and optional Building Photo (`OptionalImageField`).
 - `src/features/auth/components/DeliveryDigiLockerCard.tsx`: Delivery Step-1 Aadhaar KYC card initiating live DigiLocker OAuth2 PKCE or non-production DigiLocker sandbox Aadhaar + OTP verification.
 - `src/features/auth/components/DualOtpVerificationStep.tsx`: Step-2 UI displaying separate 6-digit WhatsApp Number OTP and Email Address OTP verification sections with countdown resend and error handling.
 - `src/features/auth/components/SetPasswordStep.tsx`: Step-3 password creation card validating minimum length and password confirmation match before calling `/auth/register`.
@@ -321,7 +323,7 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 - `src/features/building-admin/BuildingResidentsScreen.tsx`: Resident approval queue processing incoming flat verification requests.
 - `src/features/building-admin/BuildingDeliveriesScreen.tsx`: Delivery window coordinator toggling active gate slots and inspecting privacy-safe floor overviews.
 - `src/features/building-admin/BuildingAnnouncementsScreen.tsx`: Resident announcement manager listing society notices and launching edit/create modals.
-- `src/features/building-admin/BuildingProfileScreen.tsx`: Building profile editor with labeled edit sheets, notice cards, and session exit.
+- `src/features/building-admin/BuildingProfileScreen.tsx`: Building profile viewer & editor displaying uploaded building photo or Stitch artwork fallback, live approval badge (`Pending Approval` / `Verified`), declared/active floor & flat metrics, admin session phone, and logout.
 - `src/features/building-admin/components/AnnouncementCard.tsx`: Society notice card displaying category pill, timestamp, recipient reach, edit, and delete controls.
 - `src/features/building-admin/components/AnnouncementFormSheet.tsx`: Zod-validated bottom sheet creating or editing resident notices across announcement categories.
 
@@ -337,7 +339,7 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 - `src/mocks/buildingAdminSeed.ts`: Seed floors/flats, resident requests, delivery coordination windows, floor batch metrics, and announcements.
 - `src/services/apiClient.ts`: Shared JSON HTTP helper (`requestJson`) injecting auth headers and translating both server errors and unreachable-host network errors into typed `ApiRequestError` responses.
 - `src/services/authService.ts`: Authentication service handling `/auth/login`, `/auth/register/otp/request`, `/auth/register/otp/verify`, `/auth/digilocker/*`, `/auth/register`, and role session mapping for mock or live API mode.
-- `src/services/buildingAdminService.ts`: Building-admin data adapter delegating to `/buildings/me/*`, `/residents/*`, `/announcements/*`, or `buildingAdminSeed`.
+- `src/services/buildingAdminService.ts`: Building-admin data adapter delegating `/buildings/me/*` (including photo URL, declared floors/flats, and `approvalStatus`), `/residents/*`, `/announcements/*`, or `buildingAdminSeed`.
 - `src/services/customerService.ts`: Customer data adapter connecting catalog, cart, coupons, group deals, shares, reverse-geocoding, PIN code lookup, saved customer addresses, multi-shop checkout, sandbox payment authorization, orders, and notifications.
 - `src/services/deliveryService.ts`: Delivery adapter connecting rider workspace, duty status, atomic assignment accept/reject, signed `ABQR1` QR token verification, delivery completion, and withdrawals.
 - `src/services/socketClient.ts`: Socket.IO client manager (`connectRealtimeSocket`, `subscribeToGroupDealRoom`, `subscribeToOrderRoom`, `disconnectRealtimeSocket`).
@@ -348,7 +350,7 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 - `src/store/vendorStore.ts`: Vendor store managing shop status, order transitions/rejection, product additions/restocking/pricing, deal creation, and withdrawals.
 - `src/store/deliveryStore.ts`: Delivery store managing duty toggle, assignment acceptance/rejection, QR verification (`verifyPackageByCode`), completion, and payouts.
 - `src/store/superAdminStore.ts`: Super-admin store managing customer suspension toggles and vendor KYC decisions.
-- `src/store/buildingAdminStore.ts`: Building-admin store managing floor/flat creation, resident moderation, delivery windows, announcements, and building profile updates.
+- `src/store/buildingAdminStore.ts`: Building-admin store managing building approval status, uploaded photo, declared floor/flat counts, floor/flat creation, resident moderation, delivery windows, announcements, and building profile updates.
 
 ## 9. Reusable Components
 
@@ -368,5 +370,5 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 
 ## 12. Verification Status and Pending Tasks
 
-- **Completed checks (after final edits)**: `npm run typecheck` (`tsc --noEmit`, 0 errors), `npm run lint` (`expo lint`, 0 errors, 0 warnings), `npx expo export --platform web` (1821 bundled modules), and `npx expo export --platform android --output-dir dist-android` (6MB Hermes bytecode `.hbc` bundle).
+- **Completed checks (after final edits)**: `npm run typecheck` (`tsc --noEmit`, 0 errors), `npm run lint` (`expo lint`, 0 errors, 0 warnings), `npx expo export --platform web` (1841 bundled modules), and `npx expo export --platform android --output-dir dist-android` (6.1MB Hermes bytecode `.hbc` bundle).
 - **Pending external/device checks**: Production payment sheet UI checkout using live Razorpay SDK keys (currently verified through server `/payments/sandbox-authorize` + HMAC `/payments/verify`) and native Android/iOS emulator visual rendering (no local AVD/JDK installed).

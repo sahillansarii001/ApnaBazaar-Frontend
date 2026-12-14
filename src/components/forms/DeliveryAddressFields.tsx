@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { AppIcon } from '@/components/common/AppIcon';
 import { customerService } from '@/services/customerService';
-import type { SignupAddressInput } from '@/types/api';
+import type { CreateCustomerAddressRequest } from '@/types/api';
 import type { SavedAddressLabelPreset } from '@/types/domain';
 import { palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
@@ -70,17 +70,20 @@ const ADDRESS_TAG_OPTIONS: {
 
 export function validateAddressDraft(
   draft: AddressFormDraft,
-  options?: { requireTag?: boolean }
+  options?: { requireTag?: boolean; requireFlat?: boolean; requireBuilding?: boolean }
 ): AddressDraftErrors {
   const nextErrors: AddressDraftErrors = {};
   const shouldCheckTag = options?.requireTag ?? true;
+  const shouldCheckFlat = options?.requireFlat ?? true;
+  const shouldCheckBuilding = options?.requireBuilding ?? true;
+
   if (shouldCheckTag && draft.labelPreset === 'Other' && draft.customLabel.trim().length < 2) {
     nextErrors.customLabel = 'Enter a name for this address (e.g. Hostel, Parents)';
   }
-  if (!draft.flatNumber.trim()) {
+  if (shouldCheckFlat && !draft.flatNumber.trim()) {
     nextErrors.flatNumber = 'Enter flat, house, or room number';
   }
-  if (draft.buildingName.trim().length < 2) {
+  if (shouldCheckBuilding && draft.buildingName.trim().length < 2) {
     nextErrors.buildingName = 'Enter apartment, office, or hotel name';
   }
   if (draft.street.trim().length < 2) {
@@ -101,7 +104,9 @@ export function validateAddressDraft(
   return nextErrors;
 }
 
-export function buildAddressPayload(draft: AddressFormDraft): SignupAddressInput {
+export function buildAddressPayload(
+  draft: AddressFormDraft
+): Omit<CreateCustomerAddressRequest, 'name' | 'phoneNumber'> {
   const resolvedLabel =
     draft.labelPreset === 'Other'
       ? draft.customLabel.trim() || 'Other'
@@ -129,6 +134,8 @@ interface DeliveryAddressFieldsProps {
   errors?: AddressDraftErrors;
   onChange: Dispatch<SetStateAction<AddressFormDraft>>;
   showSaveAsTags?: boolean;
+  showFlatField?: boolean;
+  showBuildingField?: boolean;
   flatFieldLabel?: string;
   flatFieldPlaceholder?: string;
   buildingFieldLabel?: string;
@@ -142,6 +149,8 @@ export function DeliveryAddressFields({
   errors = {},
   onChange,
   showSaveAsTags = true,
+  showFlatField = true,
+  showBuildingField = true,
   flatFieldLabel = 'Flat / House / Room No. *',
   flatFieldPlaceholder = 'Flat 402, 4th Floor',
   buildingFieldLabel = 'Building / Society / Hotel Name *',
@@ -363,37 +372,41 @@ export function DeliveryAddressFields({
         </View>
       ) : null}
 
-      <View style={styles.fieldGroup}>
-        <Text style={[typography.labelMd, styles.fieldLabel]}>{flatFieldLabel}</Text>
-        <TextInput
-          value={value.flatNumber}
-          onFocus={() => setFocusedField('flatNumber')}
-          onBlur={() => setFocusedField((prev) => (prev === 'flatNumber' ? null : prev))}
-          onChangeText={(text) => patchDraft({ flatNumber: text })}
-          placeholder={flatFieldPlaceholder}
-          placeholderTextColor={palette.onSurfaceVariant}
-          style={renderFieldStyle('flatNumber', Boolean(errors.flatNumber))}
-        />
-        {errors.flatNumber ? (
-          <Text style={[typography.bodySm, styles.errorText]}>{errors.flatNumber}</Text>
-        ) : null}
-      </View>
+      {showFlatField ? (
+        <View style={styles.fieldGroup}>
+          <Text style={[typography.labelMd, styles.fieldLabel]}>{flatFieldLabel}</Text>
+          <TextInput
+            value={value.flatNumber}
+            onFocus={() => setFocusedField('flatNumber')}
+            onBlur={() => setFocusedField((prev) => (prev === 'flatNumber' ? null : prev))}
+            onChangeText={(text) => patchDraft({ flatNumber: text })}
+            placeholder={flatFieldPlaceholder}
+            placeholderTextColor={palette.onSurfaceVariant}
+            style={renderFieldStyle('flatNumber', Boolean(errors.flatNumber))}
+          />
+          {errors.flatNumber ? (
+            <Text style={[typography.bodySm, styles.errorText]}>{errors.flatNumber}</Text>
+          ) : null}
+        </View>
+      ) : null}
 
-      <View style={styles.fieldGroup}>
-        <Text style={[typography.labelMd, styles.fieldLabel]}>{buildingFieldLabel}</Text>
-        <TextInput
-          value={value.buildingName}
-          onFocus={() => setFocusedField('buildingName')}
-          onBlur={() => setFocusedField((prev) => (prev === 'buildingName' ? null : prev))}
-          onChangeText={(text) => patchDraft({ buildingName: text })}
-          placeholder={buildingFieldPlaceholder}
-          placeholderTextColor={palette.onSurfaceVariant}
-          style={renderFieldStyle('buildingName', Boolean(errors.buildingName))}
-        />
-        {errors.buildingName ? (
-          <Text style={[typography.bodySm, styles.errorText]}>{errors.buildingName}</Text>
-        ) : null}
-      </View>
+      {showBuildingField ? (
+        <View style={styles.fieldGroup}>
+          <Text style={[typography.labelMd, styles.fieldLabel]}>{buildingFieldLabel}</Text>
+          <TextInput
+            value={value.buildingName}
+            onFocus={() => setFocusedField('buildingName')}
+            onBlur={() => setFocusedField((prev) => (prev === 'buildingName' ? null : prev))}
+            onChangeText={(text) => patchDraft({ buildingName: text })}
+            placeholder={buildingFieldPlaceholder}
+            placeholderTextColor={palette.onSurfaceVariant}
+            style={renderFieldStyle('buildingName', Boolean(errors.buildingName))}
+          />
+          {errors.buildingName ? (
+            <Text style={[typography.bodySm, styles.errorText]}>{errors.buildingName}</Text>
+          ) : null}
+        </View>
+      ) : null}
 
       <View style={styles.fieldGroup}>
         <Text style={[typography.labelMd, styles.fieldLabel]}>Street / Road *</Text>

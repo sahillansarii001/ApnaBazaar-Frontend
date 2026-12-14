@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { type Dispatch, type SetStateAction, useState } from 'react';
 import {
   ActivityIndicator,
@@ -9,16 +8,16 @@ import {
   View,
 } from 'react-native';
 import { AppIcon } from '@/components/common/AppIcon';
-import { StatusBadge } from '@/components/common/StatusBadge';
 import {
   type AddressDraftErrors,
   type AddressFormDraft,
   DeliveryAddressFields,
 } from '@/components/forms/DeliveryAddressFields';
+import { OptionalImageField } from '@/components/forms/OptionalImageField';
 import { palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 import { getCurrentDeviceCoordinates } from '@/utils/deviceLocation';
-import { pickOptionalShopImage, type SelectedShopImage } from '@/utils/shopImagePicker';
+import type { SelectedShopImage } from '@/utils/shopImagePicker';
 
 interface VendorShopFieldsProps {
   addressDraft: AddressFormDraft;
@@ -47,7 +46,6 @@ export function VendorShopFields({
 }: VendorShopFieldsProps) {
   const [isGeneratingMapLink, setIsGeneratingMapLink] = useState(false);
   const [mapLinkNotice, setMapLinkNotice] = useState<string | null>(null);
-  const [imageError, setImageError] = useState<string | null>(null);
   const [focusedMapField, setFocusedMapField] = useState(false);
 
   const handleGenerateGpsMapLink = async () => {
@@ -76,20 +74,6 @@ export function VendorShopFields({
       );
     } finally {
       setIsGeneratingMapLink(false);
-    }
-  };
-
-  const handlePickShopImage = async () => {
-    setImageError(null);
-    try {
-      const chosen = await pickOptionalShopImage();
-      if (chosen) {
-        onChangeShopImage(chosen);
-      }
-    } catch (error) {
-      setImageError(
-        error instanceof Error ? error.message : 'Unable to select shop photo.'
-      );
     }
   };
 
@@ -172,72 +156,17 @@ export function VendorShopFields({
         ) : null}
       </View>
 
-      <View style={styles.imageSection}>
-        <View style={styles.imageHeaderRow}>
-          <View style={styles.imageHeaderText}>
-            <Text style={[typography.labelMd, styles.headingTitle]}>Shop Image</Text>
-            <Text style={[typography.bodySm, styles.mutedText]}>
-              Storefront photo shown to nearby customers
-            </Text>
-          </View>
-          <StatusBadge label="Optional" tone="soft" />
-        </View>
-
-        {shopImage ? (
-          <View style={styles.imagePreviewCard}>
-            <Image
-              source={{ uri: shopImage.previewUri }}
-              style={styles.previewImage}
-              contentFit="cover"
-            />
-            <View style={styles.imageMetaRow}>
-              <Text style={[typography.bodySm, styles.mutedText]} numberOfLines={1}>
-                {shopImage.fileName}
-              </Text>
-              <View style={styles.imageActions}>
-                <Pressable
-                  onPress={() => {
-                    void handlePickShopImage();
-                  }}
-                  style={styles.smallActionPill}
-                >
-                  <Text style={[typography.labelSm, styles.gpsLinkText]}>Change</Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => onChangeShopImage(null)}
-                  style={[styles.smallActionPill, styles.removeActionPill]}
-                >
-                  <Text style={[typography.labelSm, styles.errorText]}>Remove</Text>
-                </Pressable>
-              </View>
-            </View>
-          </View>
-        ) : (
-          <Pressable
-            onPress={() => {
-              void handlePickShopImage();
-            }}
-            accessibilityRole="button"
-            accessibilityLabel="Upload optional shop image"
-            style={({ pressed }) => [
-              styles.imageDropzone,
-              pressed && styles.imageDropzonePressed,
-            ]}
-          >
-            <AppIcon name="storefront" size={22} color={palette.primary} />
-            <Text style={[typography.labelMd, styles.gpsLinkText]}>
-              Upload Shop Image (Optional)
-            </Text>
-            <Text style={[typography.bodySm, styles.mutedText]}>
-              JPG, PNG, or WebP from gallery
-            </Text>
-          </Pressable>
-        )}
-
-        {imageError ? (
-          <Text style={[typography.bodySm, styles.errorText]}>{imageError}</Text>
-        ) : null}
-      </View>
+      <OptionalImageField
+        title="Shop Image"
+        subtitle="Storefront photo shown to nearby customers"
+        uploadLabel="Upload Shop Image (Optional)"
+        icon="storefront"
+        aspect={[16, 10]}
+        defaultFileName="shop-cover.jpg"
+        permissionMessage="Photo library permission is required to upload a shop image."
+        value={shopImage}
+        onChange={onChangeShopImage}
+      />
     </View>
   );
 }
@@ -297,65 +226,6 @@ const styles = StyleSheet.create({
   },
   textInputError: {
     borderColor: palette.error,
-  },
-  imageSection: {
-    gap: spacing.gutterSm,
-  },
-  imageHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.gutterSm,
-  },
-  imageHeaderText: {
-    flex: 1,
-    minWidth: 0,
-  },
-  imageDropzone: {
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: palette.primary,
-    borderRadius: radii.lg,
-    backgroundColor: palette.background,
-    paddingVertical: spacing.gutterLg,
-    paddingHorizontal: spacing.gutterMd,
-    alignItems: 'center',
-    gap: 4,
-  },
-  imageDropzonePressed: {
-    backgroundColor: palette.primarySoft,
-  },
-  imagePreviewCard: {
-    borderWidth: 1,
-    borderColor: palette.outlineVariant,
-    borderRadius: radii.lg,
-    backgroundColor: palette.background,
-    overflow: 'hidden',
-  },
-  previewImage: {
-    width: '100%',
-    height: 148,
-  },
-  imageMetaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: spacing.gutterSm + 2,
-    gap: spacing.gutterSm,
-  },
-  imageActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  smallActionPill: {
-    paddingHorizontal: spacing.gutterSm,
-    paddingVertical: 4,
-    borderRadius: radii.full,
-    backgroundColor: palette.primarySoft,
-  },
-  removeActionPill: {
-    backgroundColor: palette.errorContainer,
   },
   errorText: {
     color: palette.error,

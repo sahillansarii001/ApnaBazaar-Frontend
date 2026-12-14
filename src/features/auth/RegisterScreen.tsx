@@ -20,6 +20,14 @@ import { ContextualHeader } from '@/components/navigation/ContextualHeader';
 import { appEnv } from '@/constants/env';
 import { ROLE_ENTRY_ROUTES } from '@/constants/roleRoutes';
 import { DeliveryDigiLockerCard } from '@/features/auth/components/DeliveryDigiLockerCard';
+import {
+  BuildingAdminFields,
+  type BuildingDraftErrors,
+  type BuildingSignupDraft,
+  EMPTY_BUILDING_SIGNUP_DRAFT,
+  resolveBuildingDesignation,
+  validateBuildingSignupDraft,
+} from '@/features/auth/components/BuildingAdminFields';
 import { DualOtpVerificationStep } from '@/features/auth/components/DualOtpVerificationStep';
 import { SetPasswordStep } from '@/features/auth/components/SetPasswordStep';
 import { VendorShopFields } from '@/features/auth/components/VendorShopFields';
@@ -48,9 +56,6 @@ const accountRegistrationSchema = z.object({
     ),
   email: z.string().trim().email('Enter a valid email address'),
   role: z.enum(['customer', 'vendor', 'delivery', 'building-admin']),
-  buildingName: z.string().trim().max(160).optional(),
-  password: z.string().optional(),
-  confirmPassword: z.string().optional(),
 });
 
 type AccountRegistrationValues = z.infer<typeof accountRegistrationSchema>;
@@ -85,6 +90,11 @@ export function RegisterScreen() {
   const [digiLockerResult, setDigiLockerResult] =
     useState<DigiLockerVerifiedResult | null>(null);
   const [digiLockerError, setDigiLockerError] = useState<string | undefined>(undefined);
+  const [buildingDraft, setBuildingDraft] = useState<BuildingSignupDraft>(
+    EMPTY_BUILDING_SIGNUP_DRAFT
+  );
+  const [buildingErrors, setBuildingErrors] = useState<BuildingDraftErrors>({});
+  const [buildingImage, setBuildingImage] = useState<SelectedShopImage | null>(null);
 
   const [stepError, setStepError] = useState<string | null>(null);
   const [isSendingOtp, setIsSendingOtp] = useState(false);
@@ -95,7 +105,6 @@ export function RegisterScreen() {
     undefined
   );
   const [focusedField, setFocusedField] = useState<string | null>(null);
-  const [showPartnerPassword, setShowPartnerPassword] = useState(false);
 
   const lastNameRef = useRef<ComponentRef<typeof TextInput>>(null);
   const shopNameRef = useRef<ComponentRef<typeof TextInput>>(null);
@@ -118,9 +127,6 @@ export function RegisterScreen() {
       phone: '',
       email: '',
       role: 'customer',
-      buildingName: '',
-      password: '',
-      confirmPassword: '',
     },
   });
 
@@ -129,10 +135,6 @@ export function RegisterScreen() {
   const watchedLastName = useWatch({ control, name: 'lastName' });
   const watchedPhone = useWatch({ control, name: 'phone' });
   const watchedEmail = useWatch({ control, name: 'email' });
-  const usesDualOtpFlow =
-    selectedRole === 'customer' ||
-    selectedRole === 'vendor' ||
-    selectedRole === 'delivery';
 
   const completeNavigationAfterRegister = (createdRole: string) => {
     if (createdRole === 'customer' && pendingAuthAction?.redirectRoute) {
@@ -244,44 +246,22 @@ export function RegisterScreen() {
       return;
     }
 
-    if (!formValues.buildingName || formValues.buildingName.trim().length < 2) {
-      setError('buildingName', {
-        type: 'manual',
-        message: 'Enter your shop, zone, or society name',
-      });
-      return;
-    }
-    if (!formValues.password || formValues.password.length < 6) {
-      setError('password', {
-        type: 'manual',
-        message: 'Password must be at least 6 characters',
-      });
-      return;
-    }
-    if (formValues.password !== formValues.confirmPassword) {
-      setError('confirmPassword', {
-        type: 'manual',
-        message: 'Passwords do not match',
-      });
+    const nextBuildingErrors = validateBuildingSignupDraft(buildingDraft);
+    setBuildingErrors(nextBuildingErrors);
+    const validationErrors = validateAddressDraft(addressDraft, {
+      requireTag: false,
+      requireFlat: false,
+      requireBuilding: false,
+    });
+    setAddressErrors(validationErrors);
+    if (
+      Object.keys(nextBuildingErrors).length > 0 ||
+      Object.keys(validationErrors).length > 0
+    ) {
       return;
     }
 
-    try {
-      const created = await registerAccount({
-        firstName: formValues.firstName.trim(),
-        lastName: formValues.lastName.trim(),
-        fullName: `${formValues.firstName.trim()} ${formValues.lastName.trim()}`.trim(),
-        phone: formValues.phone.trim(),
-        email: formValues.email.trim().toLowerCase(),
-        password: formValues.password,
-        confirmPassword: formValues.confirmPassword,
-        buildingName: formValues.buildingName.trim(),
-        role: formValues.role,
-      });
-      completeNavigationAfterRegister(created.role);
-    } catch {
-      // Displayed via authError banner
-    }
+    await requestBothSignupOtps(formValues);
   };
 
   const handleVerifyBothOtps = async (codes: {
@@ -326,6 +306,8 @@ export function RegisterScreen() {
     const values = getValues();
     setStepError(null);
     clearAuthError();
+    const parsedTotalFloors = Number.parseInt(buildingDraft.totalFloors.trim(), 10);
+    const parsedTotalFlats = Number.parseInt(buildingDraft.totalFlats.trim(), 10);
     try {
       const created = await registerAccount({
         firstName: values.firstName.trim(),
@@ -351,9 +333,27 @@ export function RegisterScreen() {
             ? {
                 digiLockerVerificationToken: digiLockerResult?.digiLockerVerificationToken,
               }
-            : includeAddress
-              ? { address: buildAddressPayload(addressDraft) }
-              : {}),
+            : values.role === 'building-admin'
+              ? {
+                  buildingName: buildingDraft.buildingName.trim(),
+                  societyFullName: buildingDraft.societyFullName.trim(),
+                  designation: resolveBuildingDesignation(buildingDraft),
+                  ...(Number.isFinite(parsedTotalFloors) && parsedTotalFloors >= 1
+                    ? { totalFloors: parsedTotalFloors }
+                    : {}),
+                  ...(Number.isFinite(parsedTotalFlats) && parsedTotalFlats >= 1
+                    ? { totalFlats: parsedTotalFlats }
+                    : {}),
+                  address: {
+                    ...buildAddressPayload(addressDraft),
+                    label: 'Society',
+                    buildingName: buildingDraft.buildingName.trim(),
+                  },
+                  ...(buildingImage ? { buildingImage: buildingImage.dataUrl } : {}),
+                }
+              : includeAddress
+                ? { address: buildAddressPayload(addressDraft) }
+                : {}),
       });
       completeNavigationAfterRegister(created.role);
     } catch (error) {
@@ -366,35 +366,35 @@ export function RegisterScreen() {
   const handleHeaderBack = () => {
     setStepError(null);
     clearAuthError();
-    if (usesDualOtpFlow) {
-      if (onboardingStep === 'password') {
-        setOnboardingStep('otp');
-        return;
-      }
-      if (onboardingStep === 'otp') {
-        setOnboardingStep('details');
-        return;
-      }
+    if (onboardingStep === 'password') {
+      setOnboardingStep('otp');
+      return;
+    }
+    if (onboardingStep === 'otp') {
+      setOnboardingStep('details');
+      return;
     }
     router.back();
   };
 
   const headerTitle =
-    usesDualOtpFlow && onboardingStep === 'otp'
+    onboardingStep === 'otp'
       ? 'Verify WhatsApp & Email'
-      : usesDualOtpFlow && onboardingStep === 'password'
+      : onboardingStep === 'password'
         ? 'Create Password'
         : 'Create Account';
 
   const headerSubtitle =
-    usesDualOtpFlow && onboardingStep === 'otp'
+    onboardingStep === 'otp'
       ? 'Confirm both 6-digit codes'
-      : usesDualOtpFlow && onboardingStep === 'password'
+      : onboardingStep === 'password'
         ? selectedRole === 'vendor'
           ? 'Secure your new vendor shop account'
           : selectedRole === 'delivery'
             ? 'Secure your new delivery partner account'
-            : 'Secure your new customer account'
+            : selectedRole === 'building-admin'
+              ? 'Secure your new building admin account'
+              : 'Secure your new customer account'
         : 'Join your neighbourhood bazaar';
 
   const combinedErrorBanner = stepError ?? authError;
@@ -415,7 +415,7 @@ export function RegisterScreen() {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        {usesDualOtpFlow && onboardingStep === 'otp' ? (
+        {onboardingStep === 'otp' ? (
           <DualOtpVerificationStep
             phone={watchedPhone}
             email={watchedEmail}
@@ -437,7 +437,7 @@ export function RegisterScreen() {
           />
         ) : null}
 
-        {usesDualOtpFlow && onboardingStep === 'password' ? (
+        {onboardingStep === 'password' ? (
           <SetPasswordStep
             customerName={watchedFirstName.trim()}
             isSubmitting={isAuthenticating}
@@ -446,11 +446,11 @@ export function RegisterScreen() {
           />
         ) : null}
 
-        {!usesDualOtpFlow || onboardingStep === 'details' ? (
+        {onboardingStep === 'details' ? (
           <View style={styles.formCard}>
             <View style={styles.topMetaRow}>
               <Text style={[typography.labelMd, styles.fieldLabel]}>Account Role</Text>
-              {usesDualOtpFlow ? <StatusBadge label="Step 1 of 3" tone="soft" /> : null}
+              <StatusBadge label="Step 1 of 3" tone="soft" />
             </View>
 
             <View style={styles.roleChipsGrid}>
@@ -465,6 +465,7 @@ export function RegisterScreen() {
                       setAddressErrors({});
                       setMapLinkError(undefined);
                       setDigiLockerError(undefined);
+                      setBuildingErrors({});
                       setOnboardingStep('details');
                       setValue('role', roleOption.id);
                     }}
@@ -769,128 +770,22 @@ export function RegisterScreen() {
                 }}
               />
             ) : (
-              <>
-                <View style={styles.fieldGroup}>
-                  <Text style={[typography.labelMd, styles.fieldLabel]}>
-                    Society / Building Name *
-                  </Text>
-                  <Controller
-                    control={control}
-                    name="buildingName"
-                    render={({ field: { onChange, value } }) => (
-                      <TextInput
-                        value={value}
-                        onFocus={() => setFocusedField('buildingName')}
-                        onBlur={() =>
-                          setFocusedField((prev) =>
-                            prev === 'buildingName' ? null : prev
-                          )
-                        }
-                        onChangeText={onChange}
-                        placeholder="Sharma Grocery / Indiranagar Zone"
-                        placeholderTextColor={palette.onSurfaceVariant}
-                        style={[
-                          typography.bodyMd,
-                          styles.textInput,
-                          focusedField === 'buildingName' && styles.textInputFocused,
-                        ]}
-                      />
-                    )}
-                  />
-                  {errors.buildingName ? (
-                    <Text style={[typography.bodySm, styles.errorText]}>
-                      {errors.buildingName.message}
-                    </Text>
-                  ) : null}
-                </View>
-
-                <View style={styles.fieldGroup}>
-                  <Text style={[typography.labelMd, styles.fieldLabel]}>Password *</Text>
-                  <View style={styles.passwordInputRow}>
-                    <Controller
-                      control={control}
-                      name="password"
-                      render={({ field: { onChange, value } }) => (
-                        <TextInput
-                          value={value}
-                          onFocus={() => setFocusedField('partnerPassword')}
-                          onBlur={() =>
-                            setFocusedField((prev) =>
-                              prev === 'partnerPassword' ? null : prev
-                            )
-                          }
-                          onChangeText={onChange}
-                          secureTextEntry={!showPartnerPassword}
-                          placeholder="Minimum 6 characters"
-                          placeholderTextColor={palette.onSurfaceVariant}
-                          style={[
-                            typography.bodyMd,
-                            styles.textInput,
-                            styles.flexInput,
-                            focusedField === 'partnerPassword' && styles.textInputFocused,
-                          ]}
-                        />
-                      )}
-                    />
-                    <Pressable
-                      onPress={() => setShowPartnerPassword((prev) => !prev)}
-                      style={styles.eyeToggle}
-                    >
-                      <AppIcon
-                        name={showPartnerPassword ? 'visibility_off' : 'visibility'}
-                        size={18}
-                        color={palette.onSurfaceVariant}
-                      />
-                    </Pressable>
-                  </View>
-                  {errors.password ? (
-                    <Text style={[typography.bodySm, styles.errorText]}>
-                      {errors.password.message}
-                    </Text>
-                  ) : null}
-                </View>
-
-                <View style={styles.fieldGroup}>
-                  <Text style={[typography.labelMd, styles.fieldLabel]}>
-                    Confirm Password *
-                  </Text>
-                  <Controller
-                    control={control}
-                    name="confirmPassword"
-                    render={({ field: { onChange, value } }) => (
-                      <TextInput
-                        value={value}
-                        onFocus={() => setFocusedField('partnerConfirmPassword')}
-                        onBlur={() =>
-                          setFocusedField((prev) =>
-                            prev === 'partnerConfirmPassword' ? null : prev
-                          )
-                        }
-                        onChangeText={onChange}
-                        secureTextEntry={!showPartnerPassword}
-                        returnKeyType="go"
-                        enablesReturnKeyAutomatically
-                        onSubmitEditing={() => {
-                          void handleSubmit(handlePrimaryDetailsSubmit)();
-                        }}
-                        placeholder="Re-enter password"
-                        placeholderTextColor={palette.onSurfaceVariant}
-                        style={[
-                          typography.bodyMd,
-                          styles.textInput,
-                          focusedField === 'partnerConfirmPassword' &&
-                            styles.textInputFocused,
-                        ]}
-                      />
-                    )}
-                  />
-                  {errors.confirmPassword ? (
-                    <Text style={[typography.bodySm, styles.errorText]}>
-                      {errors.confirmPassword.message}
-                    </Text>
-                  ) : null}
-                </View>
-              </>
+              <BuildingAdminFields
+                buildingDraft={buildingDraft}
+                buildingErrors={buildingErrors}
+                onChangeBuilding={(updater) => {
+                  setBuildingDraft(updater);
+                  setBuildingErrors({});
+                }}
+                addressDraft={addressDraft}
+                addressErrors={addressErrors}
+                onChangeAddress={(updater) => {
+                  setAddressDraft(updater);
+                  setAddressErrors({});
+                }}
+                buildingImage={buildingImage}
+                onChangeBuildingImage={setBuildingImage}
+              />
             )}
 
             {combinedErrorBanner ? (
@@ -902,7 +797,7 @@ export function RegisterScreen() {
             ) : null}
 
             <ActionButton
-              label={usesDualOtpFlow ? 'Continue & Verify OTPs' : 'Create Account'}
+              label="Continue & Verify OTPs"
               icon="arrow_forward"
               loading={isSendingOtp || isAuthenticating}
               onPress={handleSubmit(handlePrimaryDetailsSubmit)}
@@ -984,25 +879,6 @@ const styles = StyleSheet.create({
   textInputFocused: {
     borderColor: palette.primary,
     backgroundColor: palette.surface,
-  },
-  passwordInputRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.gutterSm,
-  },
-  flexInput: {
-    flex: 1,
-    minWidth: 0,
-  },
-  eyeToggle: {
-    width: 44,
-    height: 44,
-    borderRadius: radii.md,
-    backgroundColor: palette.background,
-    borderWidth: 1,
-    borderColor: palette.outlineVariant,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   addressSection: {
     paddingTop: spacing.gutterSm,
