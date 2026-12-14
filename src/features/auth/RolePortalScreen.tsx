@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -34,12 +34,19 @@ interface RolePortalScreenProps {
 export function RolePortalScreen({ onBrowseBack }: RolePortalScreenProps = {}) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const session = useSessionStore((state) => state.session);
   const isAuthenticating = useSessionStore((state) => state.isAuthenticating);
   const authError = useSessionStore((state) => state.authError);
   const pendingAuthAction = useSessionStore((state) => state.pendingAuthAction);
   const clearAuthError = useSessionStore((state) => state.clearAuthError);
   const clearPendingAuthAction = useSessionStore((state) => state.clearPendingAuthAction);
   const loginWithCredentials = useSessionStore((state) => state.loginWithCredentials);
+
+  useEffect(() => {
+    if (session) {
+      router.replace(ROLE_ENTRY_ROUTES[session.role] ?? '/(customer)');
+    }
+  }, [session, router]);
 
   const [showPassword, setShowPassword] = useState(false);
 
