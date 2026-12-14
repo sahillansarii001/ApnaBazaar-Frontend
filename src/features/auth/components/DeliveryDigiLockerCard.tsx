@@ -159,7 +159,7 @@ export function DeliveryDigiLockerCard({
             Aadhaar KYC via DigiLocker *
           </Text>
           <Text style={[typography.bodySm, styles.mutedText]}>
-            Verify your Aadhaar through DigiLocker before WhatsApp &amp; Email OTP
+            Verify your Aadhaar through DigiLocker before Email OTP verification
           </Text>
         </View>
         <StatusBadge

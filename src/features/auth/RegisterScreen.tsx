@@ -104,6 +104,7 @@ export function RegisterScreen() {
   const [verificationToken, setVerificationToken] = useState<string | undefined>(
     undefined
   );
+  const [phoneVerifiedOnSignup, setPhoneVerifiedOnSignup] = useState(false);
   const [focusedField, setFocusedField] = useState<string | null>(null);
 
   const lastNameRef = useRef<ComponentRef<typeof TextInput>>(null);
@@ -161,9 +162,10 @@ export function RegisterScreen() {
           phone: `+91${values.phone.replace(/\D/g, '').slice(-10)}`,
           email: values.email.trim().toLowerCase(),
           expiresInSeconds: 600,
+          phoneVerificationRequired: false,
           whatsappDispatched: false,
           emailDispatched: false,
-          devOtpHints: { phoneOtp: '123456', emailOtp: '654321' },
+          devOtpHints: { emailOtp: '654321' },
         });
         setOnboardingStep('otp');
         return;
@@ -265,7 +267,7 @@ export function RegisterScreen() {
   };
 
   const handleVerifyBothOtps = async (codes: {
-    phoneOtp: string;
+    phoneOtp?: string;
     emailOtp: string;
   }) => {
     const values = getValues();
@@ -274,9 +276,13 @@ export function RegisterScreen() {
     setIsVerifyingOtp(true);
     try {
       if (appEnv.useMockData) {
-        if (codes.phoneOtp !== '123456' || codes.emailOtp !== '654321') {
-          throw new Error('Enter dev OTPs 123456 (WhatsApp) and 654321 (email)');
+        if (otpDispatchInfo?.phoneVerificationRequired && codes.phoneOtp !== '123456') {
+          throw new Error('Enter dev WhatsApp OTP 123456');
         }
+        if (codes.emailOtp !== '654321') {
+          throw new Error('Enter dev Email OTP 654321');
+        }
+        setPhoneVerifiedOnSignup(Boolean(otpDispatchInfo?.phoneVerificationRequired));
         setVerificationToken('mock-verified-token');
         setOnboardingStep('password');
         return;
@@ -285,14 +291,15 @@ export function RegisterScreen() {
       const verified = await authService.verifySignupOtps({
         phone: values.phone.trim(),
         email: values.email.trim().toLowerCase(),
-        phoneOtp: codes.phoneOtp,
+        ...(codes.phoneOtp ? { phoneOtp: codes.phoneOtp } : {}),
         emailOtp: codes.emailOtp,
       });
+      setPhoneVerifiedOnSignup(Boolean(verified.phoneVerified));
       setVerificationToken(verified.registrationVerificationToken);
       setOnboardingStep('password');
     } catch (error) {
       setStepError(
-        error instanceof Error ? error.message : 'Unable to verify OTP codes.'
+        error instanceof Error ? error.message : 'Unable to verify OTP code.'
       );
     } finally {
       setIsVerifyingOtp(false);
@@ -377,16 +384,22 @@ export function RegisterScreen() {
     router.back();
   };
 
+  const requiresPhoneOtp = Boolean(otpDispatchInfo?.phoneVerificationRequired);
+
   const headerTitle =
     onboardingStep === 'otp'
-      ? 'Verify WhatsApp & Email'
+      ? requiresPhoneOtp
+        ? 'Verify WhatsApp & Email'
+        : 'Verify Email'
       : onboardingStep === 'password'
         ? 'Create Password'
         : 'Create Account';
 
   const headerSubtitle =
     onboardingStep === 'otp'
-      ? 'Confirm both 6-digit codes'
+      ? requiresPhoneOtp
+        ? 'Confirm both 6-digit codes'
+        : 'Confirm your 6-digit email OTP'
       : onboardingStep === 'password'
         ? selectedRole === 'vendor'
           ? 'Secure your new vendor shop account'
@@ -419,6 +432,7 @@ export function RegisterScreen() {
           <DualOtpVerificationStep
             phone={watchedPhone}
             email={watchedEmail}
+            phoneVerificationRequired={requiresPhoneOtp}
             whatsappDispatched={Boolean(otpDispatchInfo?.whatsappDispatched)}
             emailDispatched={Boolean(otpDispatchInfo?.emailDispatched)}
             devOtpHints={otpDispatchInfo?.devOtpHints}
@@ -440,6 +454,7 @@ export function RegisterScreen() {
         {onboardingStep === 'password' ? (
           <SetPasswordStep
             customerName={watchedFirstName.trim()}
+            phoneVerified={phoneVerifiedOnSignup}
             isSubmitting={isAuthenticating}
             serverError={combinedErrorBanner}
             onCreateAccount={handleCompleteVerifiedSignup}
@@ -797,7 +812,7 @@ export function RegisterScreen() {
             ) : null}
 
             <ActionButton
-              label="Continue & Verify OTPs"
+              label="Continue & Verify Email"
               icon="arrow_forward"
               loading={isSendingOtp || isAuthenticating}
               onPress={handleSubmit(handlePrimaryDetailsSubmit)}

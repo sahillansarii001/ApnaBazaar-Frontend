@@ -9,6 +9,7 @@ import { typography } from '@/theme/typography';
 interface DualOtpVerificationStepProps {
   phone: string;
   email: string;
+  phoneVerificationRequired?: boolean;
   whatsappDispatched: boolean;
   emailDispatched: boolean;
   devOtpHints?: {
@@ -20,12 +21,13 @@ interface DualOtpVerificationStepProps {
   serverError: string | null;
   onEditDetails: () => void;
   onResendOtps: () => Promise<void>;
-  onVerifyOtps: (codes: { phoneOtp: string; emailOtp: string }) => Promise<void>;
+  onVerifyOtps: (codes: { phoneOtp?: string; emailOtp: string }) => Promise<void>;
 }
 
 export function DualOtpVerificationStep({
   phone,
   email,
+  phoneVerificationRequired = false,
   whatsappDispatched,
   emailDispatched,
   devOtpHints,
@@ -56,7 +58,7 @@ export function DualOtpVerificationStep({
     const cleanPhoneOtp = phoneOtp.replace(/\D/g, '').trim();
     const cleanEmailOtp = emailOtp.replace(/\D/g, '').trim();
 
-    if (cleanPhoneOtp.length !== 6) {
+    if (phoneVerificationRequired && cleanPhoneOtp.length !== 6) {
       setLocalError('Enter the 6-digit OTP sent to your WhatsApp number.');
       return;
     }
@@ -66,7 +68,10 @@ export function DualOtpVerificationStep({
     }
 
     setLocalError(null);
-    await onVerifyOtps({ phoneOtp: cleanPhoneOtp, emailOtp: cleanEmailOtp });
+    await onVerifyOtps({
+      ...(phoneVerificationRequired ? { phoneOtp: cleanPhoneOtp } : {}),
+      emailOtp: cleanEmailOtp,
+    });
   };
 
   const handleResend = async () => {
@@ -85,73 +90,77 @@ export function DualOtpVerificationStep({
       <View style={styles.stepHeaderRow}>
         <StatusBadge label="Step 2 of 3" tone="soft" />
         <Pressable onPress={onEditDetails} hitSlop={8}>
-          <Text style={[typography.labelMd, styles.editLink]}>Edit Phone / Email</Text>
+          <Text style={[typography.labelMd, styles.editLink]}>
+            {phoneVerificationRequired ? 'Edit Phone / Email' : 'Edit Email'}
+          </Text>
         </Pressable>
       </View>
 
       <View style={styles.headingBlock}>
         <Text style={[typography.headlineMd, styles.headingTitle]}>
-          Verify WhatsApp &amp; Email
+          {phoneVerificationRequired ? 'Verify WhatsApp & Email' : 'Verify Email Address'}
         </Text>
         <Text style={[typography.bodySm, styles.mutedText]}>
-          Enter the 6-digit OTP sent via WhatsApp and the 6-digit Email OTP before setting your
-          password.
+          {phoneVerificationRequired
+            ? 'Enter the 6-digit OTP sent via WhatsApp and the 6-digit Email OTP before setting your password.'
+            : 'Enter the 6-digit OTP sent to your email address before setting your password.'}
         </Text>
       </View>
 
-      {/* WhatsApp OTP Verification Section */}
-      <View style={styles.channelCard}>
-        <View style={styles.channelHeaderRow}>
-          <View style={styles.channelIconBadge}>
-            <AppIcon name="whatsapp" size={19} color={palette.primary} />
+      {phoneVerificationRequired ? (
+        <View style={styles.channelCard}>
+          <View style={styles.channelHeaderRow}>
+            <View style={styles.channelIconBadge}>
+              <AppIcon name="whatsapp" size={19} color={palette.primary} />
+            </View>
+            <View style={styles.channelMeta}>
+              <Text style={[typography.labelLg, styles.headingTitle]}>
+                WhatsApp Number OTP
+              </Text>
+              <Text style={[typography.bodySm, styles.mutedText]} numberOfLines={1}>
+                {whatsappDispatched
+                  ? `Sent via WhatsApp to +91 ${phone.replace(/\D/g, '').slice(-10)}`
+                  : `WhatsApp code for +91 ${phone.replace(/\D/g, '').slice(-10)}`}
+              </Text>
+            </View>
+            {phoneOtp.length === 6 ? (
+              <AppIcon name="check_circle" size={18} color={palette.primary} />
+            ) : null}
           </View>
-          <View style={styles.channelMeta}>
-            <Text style={[typography.labelLg, styles.headingTitle]}>
-              WhatsApp Number OTP
+
+          <TextInput
+            value={phoneOtp}
+            onFocus={() => setFocusedChannel('phone')}
+            onBlur={() => setFocusedChannel((prev) => (prev === 'phone' ? null : prev))}
+            onChangeText={(nextValue) => {
+              const digits = nextValue.replace(/\D/g, '').slice(0, 6);
+              setLocalError(null);
+              setPhoneOtp(digits);
+              if (digits.length === 6 && emailOtp.length < 6) {
+                emailOtpInputRef.current?.focus();
+              }
+            }}
+            keyboardType="number-pad"
+            maxLength={6}
+            textContentType="oneTimeCode"
+            returnKeyType="next"
+            onSubmitEditing={() => emailOtpInputRef.current?.focus()}
+            placeholder="••••••"
+            placeholderTextColor={palette.onSurfaceVariant}
+            style={[
+              typography.monoMd,
+              styles.otpInput,
+              focusedChannel === 'phone' && styles.otpInputFocused,
+            ]}
+          />
+
+          {devOtpHints?.phoneOtp ? (
+            <Text style={[typography.bodySm, styles.devHintText]}>
+              WhatsApp API inactive — Dev WhatsApp OTP: {devOtpHints.phoneOtp}
             </Text>
-            <Text style={[typography.bodySm, styles.mutedText]} numberOfLines={1}>
-              {whatsappDispatched
-                ? `Sent via WhatsApp to +91 ${phone.replace(/\D/g, '').slice(-10)}`
-                : `WhatsApp code for +91 ${phone.replace(/\D/g, '').slice(-10)}`}
-            </Text>
-          </View>
-          {phoneOtp.length === 6 ? (
-            <AppIcon name="check_circle" size={18} color={palette.primary} />
           ) : null}
         </View>
-
-        <TextInput
-          value={phoneOtp}
-          onFocus={() => setFocusedChannel('phone')}
-          onBlur={() => setFocusedChannel((prev) => (prev === 'phone' ? null : prev))}
-          onChangeText={(nextValue) => {
-            const digits = nextValue.replace(/\D/g, '').slice(0, 6);
-            setLocalError(null);
-            setPhoneOtp(digits);
-            if (digits.length === 6 && emailOtp.length < 6) {
-              emailOtpInputRef.current?.focus();
-            }
-          }}
-          keyboardType="number-pad"
-          maxLength={6}
-          textContentType="oneTimeCode"
-          returnKeyType="next"
-          onSubmitEditing={() => emailOtpInputRef.current?.focus()}
-          placeholder="••••••"
-          placeholderTextColor={palette.onSurfaceVariant}
-          style={[
-            typography.monoMd,
-            styles.otpInput,
-            focusedChannel === 'phone' && styles.otpInputFocused,
-          ]}
-        />
-
-        {devOtpHints?.phoneOtp ? (
-          <Text style={[typography.bodySm, styles.devHintText]}>
-            WhatsApp API inactive — Dev WhatsApp OTP: {devOtpHints.phoneOtp}
-          </Text>
-        ) : null}
-      </View>
+      ) : null}
 
       {/* Email OTP Verification Section */}
       <View style={styles.channelCard}>
@@ -210,7 +219,7 @@ export function DualOtpVerificationStep({
       ) : null}
 
       <ActionButton
-        label="Verify OTPs & Continue"
+        label={phoneVerificationRequired ? 'Verify OTPs & Continue' : 'Verify Email & Continue'}
         icon="arrow_forward"
         loading={isSubmitting}
         onPress={() => {
@@ -232,10 +241,14 @@ export function DualOtpVerificationStep({
           ]}
         >
           {isResending
-            ? 'Sending new codes...'
+            ? 'Sending new code...'
             : cooldownSeconds > 0
-              ? `Resend both OTPs in ${cooldownSeconds}s`
-              : 'Resend WhatsApp & Email OTPs'}
+              ? phoneVerificationRequired
+                ? `Resend both OTPs in ${cooldownSeconds}s`
+                : `Resend Email OTP in ${cooldownSeconds}s`
+              : phoneVerificationRequired
+                ? 'Resend WhatsApp & Email OTPs'
+                : 'Resend Email OTP'}
         </Text>
       </Pressable>
     </View>
