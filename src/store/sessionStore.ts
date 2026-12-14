@@ -1,5 +1,7 @@
 import type { Href } from 'expo-router';
+import { Platform } from 'react-native';
 import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
 import { appEnv } from '@/constants/env';
 import { authService } from '@/services/authService';
 import {
@@ -92,119 +94,163 @@ const DEFAULT_ROLE_PROFILE: Record<UserRole, Omit<UserSession, 'role' | 'token'>
   },
 };
 
-export const useSessionStore = create<SessionState>((set, get) => ({
-  session: null,
-  pendingAuthAction: null,
-  selectedAddress: {
-    buildingName: 'Green Park Residency',
-    flatDetail: 'Flat 402, Indiranagar, Bengaluru',
-  },
-  isAuthenticating: false,
-  authError: null,
-
-  clearAuthError: () => set({ authError: null }),
-  requestSignInForAction: (action) => set({ pendingAuthAction: action, authError: null }),
-  clearPendingAuthAction: () => set({ pendingAuthAction: null }),
-
-  loginWithCredentials: async ({ identifier, password, role }) => {
-    set({ isAuthenticating: true, authError: null });
-    const trimmed = identifier.trim();
-    try {
-      if (appEnv.useMockData) {
-        const inferredRole = role ?? resolveMockRoleFromIdentifier(trimmed);
-        const template = DEFAULT_ROLE_PROFILE[inferredRole];
-        const mockSession: UserSession = {
-          ...template,
-          role: inferredRole,
-          phone: !trimmed.includes('@') && trimmed ? `+91 ${trimmed}` : template.phone,
-          email: trimmed.includes('@') ? trimmed : template.email,
-          token: `mock-${inferredRole}-token`,
-        };
-        set({ session: mockSession, isAuthenticating: false });
-        return mockSession;
+const crossPlatformStorage = {
+  getItem: (name: string): string | null => {
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      try {
+        return localStorage.getItem(name);
+      } catch {
+        return null;
       }
-
-      const session = await authService.login({
-        identifier: trimmed,
-        password,
-        ...(role ? { role } : {}),
-      });
-      connectRealtimeSocket(session.token);
-      set({
-        session,
-        selectedAddress: {
-          buildingName: session.buildingName,
-          flatDetail: session.flatLabel,
-        },
-        isAuthenticating: false,
-        authError: null,
-      });
-      return session;
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : 'Unable to sign in. Check credentials.';
-      set({ isAuthenticating: false, authError: message });
-      throw error;
+    }
+    return null;
+  },
+  setItem: (name: string, value: string): void => {
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      try {
+        localStorage.setItem(name, value);
+      } catch {}
     }
   },
-
-  registerAccount: async (payload) => {
-    set({ isAuthenticating: true, authError: null });
-    try {
-      if (appEnv.useMockData) {
-        const template = DEFAULT_ROLE_PROFILE[payload.role];
-        const mockSession: UserSession = {
-          ...template,
-          role: payload.role,
-          fullName: payload.fullName.trim(),
-          phone: `+91 ${payload.phone.trim()}`,
-          buildingName: payload.buildingName ?? template.buildingName,
-          token: `mock-${payload.role}-token`,
-        };
-        set({
-          session: mockSession,
-          selectedAddress: {
-            buildingName: mockSession.buildingName,
-            flatDetail: 'Flat 402, Indiranagar, Bengaluru',
-          },
-          isAuthenticating: false,
-        });
-        return mockSession;
-      }
-
-      const session = await authService.register(payload);
-      connectRealtimeSocket(session.token);
-      set({
-        session,
-        selectedAddress: {
-          buildingName: session.buildingName,
-          flatDetail: session.flatLabel,
-        },
-        isAuthenticating: false,
-      });
-      return session;
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : 'Unable to register account.';
-      set({ isAuthenticating: false, authError: message });
-      throw error;
+  removeItem: (name: string): void => {
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      try {
+        localStorage.removeItem(name);
+      } catch {}
     }
   },
+};
 
-  setDeliveryAddress: (buildingName, flatDetail) =>
-    set((state) => ({
-      selectedAddress: { buildingName, flatDetail },
-      session: state.session
-        ? { ...state.session, buildingName, flatLabel: flatDetail }
-        : state.session,
-    })),
+export const useSessionStore = create<SessionState>()(
+  persist(
+    (set, get) => ({
+      session: null,
+      pendingAuthAction: null,
+      selectedAddress: {
+        buildingName: 'Green Park Residency',
+        flatDetail: 'Flat 402, Indiranagar, Bengaluru',
+      },
+      isAuthenticating: false,
+      authError: null,
 
-  signOut: () => {
-    const token = get().session?.token;
-    disconnectRealtimeSocket();
-    if (!appEnv.useMockData && token) {
-      void authService.logout(token);
+      clearAuthError: () => set({ authError: null }),
+      requestSignInForAction: (action) => set({ pendingAuthAction: action, authError: null }),
+      clearPendingAuthAction: () => set({ pendingAuthAction: null }),
+
+      loginWithCredentials: async ({ identifier, password, role }) => {
+        set({ isAuthenticating: true, authError: null });
+        const trimmed = identifier.trim();
+        try {
+          if (appEnv.useMockData) {
+            const inferredRole = role ?? resolveMockRoleFromIdentifier(trimmed);
+            const template = DEFAULT_ROLE_PROFILE[inferredRole];
+            const mockSession: UserSession = {
+              ...template,
+              role: inferredRole,
+              phone: !trimmed.includes('@') && trimmed ? `+91 ${trimmed}` : template.phone,
+              email: trimmed.includes('@') ? trimmed : template.email,
+              token: `mock-${inferredRole}-token`,
+            };
+            set({ session: mockSession, isAuthenticating: false });
+            return mockSession;
+          }
+
+          const session = await authService.login({
+            identifier: trimmed,
+            password,
+            ...(role ? { role } : {}),
+          });
+          connectRealtimeSocket(session.token);
+          set({
+            session,
+            selectedAddress: {
+              buildingName: session.buildingName,
+              flatDetail: session.flatLabel,
+            },
+            isAuthenticating: false,
+            authError: null,
+          });
+          return session;
+        } catch (error) {
+          const message =
+            error instanceof Error ? error.message : 'Unable to sign in. Check credentials.';
+          set({ isAuthenticating: false, authError: message });
+          throw error;
+        }
+      },
+
+      registerAccount: async (payload) => {
+        set({ isAuthenticating: true, authError: null });
+        try {
+          if (appEnv.useMockData) {
+            const template = DEFAULT_ROLE_PROFILE[payload.role];
+            const mockSession: UserSession = {
+              ...template,
+              role: payload.role,
+              fullName: payload.fullName.trim(),
+              phone: `+91 ${payload.phone.trim()}`,
+              buildingName: payload.buildingName ?? template.buildingName,
+              token: `mock-${payload.role}-token`,
+            };
+            set({
+              session: mockSession,
+              selectedAddress: {
+                buildingName: mockSession.buildingName,
+                flatDetail: 'Flat 402, Indiranagar, Bengaluru',
+              },
+              isAuthenticating: false,
+            });
+            return mockSession;
+          }
+
+          const session = await authService.register(payload);
+          connectRealtimeSocket(session.token);
+          set({
+            session,
+            selectedAddress: {
+              buildingName: session.buildingName,
+              flatDetail: session.flatLabel,
+            },
+            isAuthenticating: false,
+          });
+          return session;
+        } catch (error) {
+          const message =
+            error instanceof Error ? error.message : 'Unable to register account.';
+          set({ isAuthenticating: false, authError: message });
+          throw error;
+        }
+      },
+
+      setDeliveryAddress: (buildingName, flatDetail) =>
+        set((state) => ({
+          selectedAddress: { buildingName, flatDetail },
+          session: state.session
+            ? { ...state.session, buildingName, flatLabel: flatDetail }
+            : state.session,
+        })),
+
+      signOut: () => {
+        const token = get().session?.token;
+        disconnectRealtimeSocket();
+        if (!appEnv.useMockData && token) {
+          void authService.logout(token);
+        }
+        set({ session: null, pendingAuthAction: null, authError: null });
+      },
+    }),
+    {
+      name: 'apnabazaar-session-storage',
+      storage: createJSONStorage(() => crossPlatformStorage),
+      partialize: (state) => ({
+        session: state.session,
+        selectedAddress: state.selectedAddress,
+      }),
+      onRehydrateStorage: () => (state) => {
+        if (state?.session?.token) {
+          connectRealtimeSocket(state.session.token);
+        }
+      },
     }
-    set({ session: null, pendingAuthAction: null, authError: null });
-  },
-}));
+  )
+);
