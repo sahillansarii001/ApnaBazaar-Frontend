@@ -1,4 +1,4 @@
-import { Redirect, Tabs } from 'expo-router';
+import { Redirect, Tabs, useRouter } from 'expo-router';
 import { RoleBottomBar, type RoleTabItem } from '@/components/navigation/RoleBottomBar';
 import { ROLE_ENTRY_ROUTES } from '@/constants/roleRoutes';
 import { useRoleWorkspaceGuard } from '@/hooks/useRoleWorkspaceGuard';
@@ -22,7 +22,9 @@ const CUSTOMER_SOCKET_EVENTS = [
 ];
 
 export default function CustomerLayout() {
+  const router = useRouter();
   const session = useSessionStore((state) => state.session);
+  const requestSignInForAction = useSessionStore((state) => state.requestSignInForAction);
   const hydrateCustomerWorkspace = useCustomerStore(
     (state) => state.hydrateCustomerWorkspace
   );
@@ -46,7 +48,21 @@ export default function CustomerLayout() {
       <Tabs.Screen name="categories" />
       <Tabs.Screen name="group-deals/index" />
       <Tabs.Screen name="orders" />
-      <Tabs.Screen name="profile" />
+      <Tabs.Screen
+        name="profile"
+        listeners={{
+          tabPress: (event) => {
+            if (!useSessionStore.getState().session) {
+              event.preventDefault();
+              requestSignInForAction({
+                redirectRoute: '/(customer)/profile',
+                reason: 'Sign in with your Apna बाजार account to open your profile.',
+              });
+              router.push('/(auth)/role-portal');
+            }
+          },
+        }}
+      />
       <Tabs.Screen name="group-deals/[dealId]" options={{ href: null }} />
       <Tabs.Screen name="product/[productId]" options={{ href: null }} />
       <Tabs.Screen name="cart" options={{ href: null }} />

@@ -27,7 +27,11 @@ const signInFormSchema = z.object({
 
 type SignInFormValues = z.infer<typeof signInFormSchema>;
 
-export function RolePortalScreen() {
+interface RolePortalScreenProps {
+  onBrowseBack?: () => void;
+}
+
+export function RolePortalScreen({ onBrowseBack }: RolePortalScreenProps = {}) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const isAuthenticating = useSessionStore((state) => state.isAuthenticating);
@@ -54,6 +58,10 @@ export function RolePortalScreen() {
   const handleBackToBrowsing = () => {
     clearAuthError();
     clearPendingAuthAction();
+    if (onBrowseBack) {
+      onBrowseBack();
+      return;
+    }
     if (router.canGoBack()) {
       router.back();
       return;

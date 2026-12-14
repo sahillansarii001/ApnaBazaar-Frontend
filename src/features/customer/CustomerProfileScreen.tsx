@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { AppIcon } from '@/components/common/AppIcon';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { RolePortalScreen } from '@/features/auth/RolePortalScreen';
 import { useSessionStore } from '@/store/sessionStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
@@ -17,12 +18,15 @@ export function CustomerProfileScreen() {
   const signOut = useSessionStore((state) => state.signOut);
 
   const fullName = session?.fullName ?? 'Guest Shopper';
-  const isSignedIn = Boolean(session);
 
   const handleLogout = () => {
     signOut();
     router.replace('/(customer)');
   };
+
+  if (!session) {
+    return <RolePortalScreen onBrowseBack={() => router.replace('/(customer)')} />;
+  }
 
   return (
     <View style={styles.screen}>
@@ -46,15 +50,9 @@ export function CustomerProfileScreen() {
           </View>
           <View style={styles.profileInfo}>
             <Text style={[typography.titleLg, styles.title]}>{fullName}</Text>
-            <Text style={[typography.bodySm, styles.subtitle]}>
-              {session?.phone ?? 'Sign in to place orders & track deliveries'}
-            </Text>
+            <Text style={[typography.bodySm, styles.subtitle]}>{session.phone}</Text>
           </View>
-          <StatusBadge
-            label={isSignedIn ? 'Resident' : 'Guest'}
-            tone={isSignedIn ? 'primary' : 'neutral'}
-            pill
-          />
+          <StatusBadge label="Resident" tone="primary" pill />
         </View>
 
         <View style={styles.menuCard}>
@@ -70,10 +68,7 @@ export function CustomerProfileScreen() {
                 </Text>
               </View>
             </View>
-            <StatusBadge
-              label={isSignedIn ? 'Verified' : 'Default'}
-              tone={isSignedIn ? 'soft' : 'neutral'}
-            />
+            <StatusBadge label="Verified" tone="soft" />
           </View>
 
           <Pressable
@@ -97,31 +92,14 @@ export function CustomerProfileScreen() {
             </View>
             <AppIcon name="arrow_forward" size={18} color={palette.onSurfaceVariant} />
           </Pressable>
-
-          {!isSignedIn ? (
-            <Pressable
-              onPress={() => router.push('/(auth)/role-portal')}
-              style={styles.menuRowDivider}
-            >
-              <View style={styles.menuLeft}>
-                <AppIcon name="login" size={20} color={palette.primary} />
-                <Text style={[typography.labelLg, styles.primaryText]}>
-                  Sign In to Apna बाजार
-                </Text>
-              </View>
-              <AppIcon name="arrow_forward" size={18} color={palette.primary} />
-            </Pressable>
-          ) : null}
         </View>
 
-        {isSignedIn ? (
-          <ActionButton
-            label="Sign Out"
-            variant="danger"
-            icon="logout"
-            onPress={handleLogout}
-          />
-        ) : null}
+        <ActionButton
+          label="Sign Out"
+          variant="danger"
+          icon="logout"
+          onPress={handleLogout}
+        />
       </ScrollView>
     </View>
   );
