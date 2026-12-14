@@ -16,7 +16,7 @@
 - **Navigation**: Expo Router `~58.1.0` (`src/app/` file-based routing)
 - **State & Data**: Zustand `^5.1.0`, TanStack Query `^5.108.7`
 - **Forms & Validation**: React Hook Form `^7.93.0`, Zod `^4.6.7`, `@hookform/resolvers`
-- **Media, Graphics & Hardware**: `expo-image`, `expo-camera`, `expo-location`, `react-native-svg`, `react-native-reanimated`, `react-native-gesture-handler`, `@expo/vector-icons`
+- **Media, Graphics & Hardware**: `expo-image`, `expo-image-picker`, `expo-camera`, `expo-location`, `react-native-svg`, `react-native-reanimated`, `react-native-gesture-handler`, `@expo/vector-icons`
 - **Fonts**: `@expo-google-fonts/inter`, `@expo-google-fonts/noto-sans-devanagari`, `@expo-google-fonts/jetbrains-mono`
 - **Realtime Readiness**: `socket.io-client`
 
@@ -38,7 +38,7 @@
 
 ### Auth & Sign In (`(auth)`)
 - `role-portal` (`RolePortalScreen`): Focused credential login screen asking only for email or mobile number (`identifier`) and password against `/api/v1/auth/login`, routing users automatically to their assigned dashboard (`ROLE_ENTRY_ROUTES`).
-- `register` (`RegisterScreen`): Multi-step Customer onboarding flow collecting First Name, Last Name, Phone Number, Email, and optional Save Address As (`Home`, `Work`, `Hotel`, `Other` custom label + GPS auto-fill), followed by a 2-channel WhatsApp & Email OTP verification page (`DualOtpVerificationStep`) and Password + Confirm Password step (`SetPasswordStep`), alongside partner/admin registration.
+- `register` (`RegisterScreen`): Multi-step onboarding flow for Customer (First/Last Name, Phone, Email, optional Save Address As + GPS/PIN auto-fill), Vendor (First/Last Name, Shop Name, Phone, Email, Shop Address with GPS/PIN auto-fill without Save Address As, Map Link, optional Shop Image), and Delivery Partner (First/Last Name, Phone, Email, Aadhaar KYC via DigiLocker), followed by dual WhatsApp & Email OTP confirmation (`DualOtpVerificationStep`) and Password + Confirm Password creation (`SetPasswordStep`), alongside Building Admin registration.
 
 ### Customer App (`(customer)` — 5 Stitch screens + tab completion)
 - `index` (`CustomerHomeScreen`): Location selector, cart badge, greeting + `Apna बाजार` header, search bar, Group Buying promo banner, 5×2 category grid, active Group Deal card, horizontal nearby shops, 2-column popular discounts, quick reorder.
@@ -232,13 +232,16 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 - `src/types/domain.ts`: Domain interfaces and status unions for sessions, products, group deals, orders, delivery tasks, KYC docs, and building entities.
 - `src/utils/deviceLocation.ts`: Cross-platform GPS helper using `expo-location` (and Web Geolocation API) to resolve foreground coordinates for address auto-fill.
 - `src/utils/formatters.ts`: Display formatters (`formatRupees`, `formatUnitRate`, `formatInitials`, `clampPercentage`).
+- `src/utils/shopImagePicker.ts`: Cross-platform storefront photo selector using `expo-image-picker` with optional compressed data URL output.
 
 ### Feature Screens, Components & Helpers (`src/features/`)
 
 #### Auth (`src/features/auth/`)
-- `src/features/auth/RegisterScreen.tsx`: Multi-step registration screen coordinating Customer contact/address entry (`Step 1`), dual WhatsApp + Email OTP verification (`Step 2`), and Password + Confirm Password creation (`Step 3`), plus Vendor/Delivery/Building Admin registration.
+- `src/features/auth/RegisterScreen.tsx`: Multi-step registration screen coordinating Customer, Vendor, and Delivery onboarding (`Step 1`), dual WhatsApp + Email OTP verification (`Step 2`), and Password + Confirm Password creation (`Step 3`), plus Building Admin registration.
+- `src/features/auth/components/DeliveryDigiLockerCard.tsx`: Delivery Step-1 Aadhaar KYC card initiating live DigiLocker OAuth2 PKCE or non-production DigiLocker sandbox Aadhaar + OTP verification.
 - `src/features/auth/components/DualOtpVerificationStep.tsx`: Step-2 UI displaying separate 6-digit WhatsApp Number OTP and Email Address OTP verification sections with countdown resend and error handling.
 - `src/features/auth/components/SetPasswordStep.tsx`: Step-3 password creation card validating minimum length and password confirmation match before calling `/auth/register`.
+- `src/features/auth/components/VendorShopFields.tsx`: Vendor Step-1 section combining GPS/PIN-autofilled Shop Address (`DeliveryAddressFields` without Save Address As), Shop Location Map Link input/GPS generator, and optional Shop Image picker/preview.
 - `src/features/auth/RolePortalScreen.tsx`: Credential-only Sign In screen (`identifier` email/phone + password with visibility toggle) displaying pending checkout prompts, continue-browsing back navigation, and automatic post-login routing.
 
 #### Customer (`src/features/customer/`)
@@ -333,7 +336,7 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 - `src/mocks/superAdminSeed.ts`: Seed platform customers, pending vendor KYC applications, marketplace orders, GMV data, and top shop stats.
 - `src/mocks/buildingAdminSeed.ts`: Seed floors/flats, resident requests, delivery coordination windows, floor batch metrics, and announcements.
 - `src/services/apiClient.ts`: Shared JSON HTTP helper (`requestJson`) injecting auth headers and translating both server errors and unreachable-host network errors into typed `ApiRequestError` responses.
-- `src/services/authService.ts`: Authentication service handling `/auth/login`, `/auth/register/otp/request`, `/auth/register/otp/verify`, `/auth/register`, and role session mapping for mock or live API mode.
+- `src/services/authService.ts`: Authentication service handling `/auth/login`, `/auth/register/otp/request`, `/auth/register/otp/verify`, `/auth/digilocker/*`, `/auth/register`, and role session mapping for mock or live API mode.
 - `src/services/buildingAdminService.ts`: Building-admin data adapter delegating to `/buildings/me/*`, `/residents/*`, `/announcements/*`, or `buildingAdminSeed`.
 - `src/services/customerService.ts`: Customer data adapter connecting catalog, cart, coupons, group deals, shares, reverse-geocoding, PIN code lookup, saved customer addresses, multi-shop checkout, sandbox payment authorization, orders, and notifications.
 - `src/services/deliveryService.ts`: Delivery adapter connecting rider workspace, duty status, atomic assignment accept/reject, signed `ABQR1` QR token verification, delivery completion, and withdrawals.

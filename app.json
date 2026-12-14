@@ -43,6 +43,12 @@
         {
           "locationWhenInUsePermission": "Allow Apna Bazaar to detect your current delivery location for faster address entry."
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Apna Bazaar to upload a storefront photo for your shop profile."
+        }
       ]
     ],
     "experiments": {

@@ -1,6 +1,8 @@
 import { requestJson } from '@/services/apiClient';
 import type {
   ApiResponse,
+  DigiLockerInitiateResponse,
+  DigiLockerVerifiedResult,
   LoginRequest,
   RegisterRequest,
   SignupOtpRequest,
@@ -41,6 +43,41 @@ export const authService = {
         method: 'POST',
         body: payload,
       }
+    );
+    return apiResponse.data;
+  },
+
+  async initiateDigiLocker(
+    applicantName: string
+  ): Promise<DigiLockerInitiateResponse> {
+    const apiResponse = await requestJson<ApiResponse<DigiLockerInitiateResponse>>(
+      '/auth/digilocker/initiate',
+      {
+        method: 'POST',
+        body: { applicantName },
+      }
+    );
+    return apiResponse.data;
+  },
+
+  async verifyDigiLockerSandbox(payload: {
+    sessionId: string;
+    aadhaarNumber: string;
+    otp: string;
+  }): Promise<DigiLockerVerifiedResult> {
+    const apiResponse = await requestJson<ApiResponse<DigiLockerVerifiedResult>>(
+      '/auth/digilocker/sandbox-verify',
+      {
+        method: 'POST',
+        body: payload,
+      }
+    );
+    return apiResponse.data;
+  },
+
+  async fetchDigiLockerStatus(sessionId: string): Promise<DigiLockerVerifiedResult> {
+    const apiResponse = await requestJson<ApiResponse<DigiLockerVerifiedResult>>(
+      `/auth/digilocker/status/${encodeURIComponent(sessionId)}`
     );
     return apiResponse.data;
   },

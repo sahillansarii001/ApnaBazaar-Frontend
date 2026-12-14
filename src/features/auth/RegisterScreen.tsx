@@ -19,19 +19,26 @@ import {
 import { ContextualHeader } from '@/components/navigation/ContextualHeader';
 import { appEnv } from '@/constants/env';
 import { ROLE_ENTRY_ROUTES } from '@/constants/roleRoutes';
+import { DeliveryDigiLockerCard } from '@/features/auth/components/DeliveryDigiLockerCard';
 import { DualOtpVerificationStep } from '@/features/auth/components/DualOtpVerificationStep';
 import { SetPasswordStep } from '@/features/auth/components/SetPasswordStep';
+import { VendorShopFields } from '@/features/auth/components/VendorShopFields';
 import { authService } from '@/services/authService';
 import { useSessionStore } from '@/store/sessionStore';
-import type { SignupOtpRequestResponse } from '@/types/api';
+import type {
+  DigiLockerVerifiedResult,
+  SignupOtpRequestResponse,
+} from '@/types/api';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
+import type { SelectedShopImage } from '@/utils/shopImagePicker';
 
-type CustomerSignupStep = 'details' | 'otp' | 'password';
+type SignupStep = 'details' | 'otp' | 'password';
 
 const accountRegistrationSchema = z.object({
   firstName: z.string().trim().min(1, 'Enter your first name').max(60),
   lastName: z.string().trim().min(1, 'Enter your last name').max(60),
+  shopName: z.string().trim().max(160).optional(),
   phone: z
     .string()
     .trim()
@@ -68,10 +75,16 @@ export function RegisterScreen() {
   const authError = useSessionStore((state) => state.authError);
   const clearAuthError = useSessionStore((state) => state.clearAuthError);
 
-  const [customerStep, setCustomerStep] = useState<CustomerSignupStep>('details');
+  const [onboardingStep, setOnboardingStep] = useState<SignupStep>('details');
   const [includeAddress, setIncludeAddress] = useState(true);
   const [addressDraft, setAddressDraft] = useState<AddressFormDraft>(EMPTY_ADDRESS_DRAFT);
   const [addressErrors, setAddressErrors] = useState<AddressDraftErrors>({});
+  const [mapLink, setMapLink] = useState('');
+  const [mapLinkError, setMapLinkError] = useState<string | undefined>(undefined);
+  const [shopImage, setShopImage] = useState<SelectedShopImage | null>(null);
+  const [digiLockerResult, setDigiLockerResult] =
+    useState<DigiLockerVerifiedResult | null>(null);
+  const [digiLockerError, setDigiLockerError] = useState<string | undefined>(undefined);
 
   const [stepError, setStepError] = useState<string | null>(null);
   const [isSendingOtp, setIsSendingOtp] = useState(false);
@@ -85,6 +98,7 @@ export function RegisterScreen() {
   const [showPartnerPassword, setShowPartnerPassword] = useState(false);
 
   const lastNameRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const shopNameRef = useRef<ComponentRef<typeof TextInput>>(null);
   const phoneRef = useRef<ComponentRef<typeof TextInput>>(null);
   const emailRef = useRef<ComponentRef<typeof TextInput>>(null);
 
@@ -100,6 +114,7 @@ export function RegisterScreen() {
     defaultValues: {
       firstName: '',
       lastName: '',
+      shopName: '',
       phone: '',
       email: '',
       role: 'customer',
@@ -111,8 +126,13 @@ export function RegisterScreen() {
 
   const selectedRole = useWatch({ control, name: 'role' });
   const watchedFirstName = useWatch({ control, name: 'firstName' });
+  const watchedLastName = useWatch({ control, name: 'lastName' });
   const watchedPhone = useWatch({ control, name: 'phone' });
   const watchedEmail = useWatch({ control, name: 'email' });
+  const usesDualOtpFlow =
+    selectedRole === 'customer' ||
+    selectedRole === 'vendor' ||
+    selectedRole === 'delivery';
 
   const completeNavigationAfterRegister = (createdRole: string) => {
     if (createdRole === 'customer' && pendingAuthAction?.redirectRoute) {
@@ -143,7 +163,7 @@ export function RegisterScreen() {
           emailDispatched: false,
           devOtpHints: { phoneOtp: '123456', emailOtp: '654321' },
         });
-        setCustomerStep('otp');
+        setOnboardingStep('otp');
         return;
       }
 
@@ -153,7 +173,7 @@ export function RegisterScreen() {
         firstName: values.firstName.trim(),
       });
       setOtpDispatchInfo(otpResponse);
-      setCustomerStep('otp');
+      setOnboardingStep('otp');
     } catch (error) {
       setStepError(
         error instanceof Error
@@ -171,7 +191,7 @@ export function RegisterScreen() {
 
     if (formValues.role === 'customer') {
       if (includeAddress) {
-        const validationErrors = validateAddressDraft(addressDraft);
+        const validationErrors = validateAddressDraft(addressDraft, { requireTag: true });
         setAddressErrors(validationErrors);
         if (Object.keys(validationErrors).length > 0) {
           return;
@@ -180,6 +200,46 @@ export function RegisterScreen() {
         setAddressErrors({});
       }
 
+      await requestBothSignupOtps(formValues);
+      return;
+    }
+
+    if (formValues.role === 'vendor') {
+      if (!formValues.shopName || formValues.shopName.trim().length < 2) {
+        setError('shopName', {
+          type: 'manual',
+          message: 'Enter your shop name',
+        });
+        return;
+      }
+
+      const validationErrors = validateAddressDraft(addressDraft, { requireTag: false });
+      setAddressErrors(validationErrors);
+
+      const trimmedMapLink = mapLink.trim();
+      const mapUrlValid = /^https?:\/\/.+/.test(trimmedMapLink);
+      setMapLinkError(
+        mapUrlValid
+          ? undefined
+          : 'Enter or generate a valid Google Maps link (https://...)'
+      );
+
+      if (Object.keys(validationErrors).length > 0 || !mapUrlValid) {
+        return;
+      }
+
+      await requestBothSignupOtps(formValues);
+      return;
+    }
+
+    if (formValues.role === 'delivery') {
+      if (!digiLockerResult?.digiLockerVerificationToken) {
+        setDigiLockerError(
+          'Verify your Aadhaar card through DigiLocker before OTP verification'
+        );
+        return;
+      }
+      setDigiLockerError(undefined);
       await requestBothSignupOtps(formValues);
       return;
     }
@@ -235,10 +295,10 @@ export function RegisterScreen() {
     try {
       if (appEnv.useMockData) {
         if (codes.phoneOtp !== '123456' || codes.emailOtp !== '654321') {
-          throw new Error('Enter dev OTPs 123456 (mobile) and 654321 (email)');
+          throw new Error('Enter dev OTPs 123456 (WhatsApp) and 654321 (email)');
         }
         setVerificationToken('mock-verified-token');
-        setCustomerStep('password');
+        setOnboardingStep('password');
         return;
       }
 
@@ -249,7 +309,7 @@ export function RegisterScreen() {
         emailOtp: codes.emailOtp,
       });
       setVerificationToken(verified.registrationVerificationToken);
-      setCustomerStep('password');
+      setOnboardingStep('password');
     } catch (error) {
       setStepError(
         error instanceof Error ? error.message : 'Unable to verify OTP codes.'
@@ -259,7 +319,7 @@ export function RegisterScreen() {
     }
   };
 
-  const handleCompleteCustomerSignup = async (passwords: {
+  const handleCompleteVerifiedSignup = async (passwords: {
     password: string;
     confirmPassword: string;
   }) => {
@@ -275,9 +335,25 @@ export function RegisterScreen() {
         email: values.email.trim().toLowerCase(),
         password: passwords.password,
         confirmPassword: passwords.confirmPassword,
-        role: 'customer',
+        role: values.role,
         registrationVerificationToken: verificationToken,
-        ...(includeAddress ? { address: buildAddressPayload(addressDraft) } : {}),
+        ...(values.role === 'vendor'
+          ? {
+              shopName: values.shopName?.trim(),
+              address: {
+                ...buildAddressPayload(addressDraft),
+                label: 'Shop',
+              },
+              mapLink: mapLink.trim(),
+              ...(shopImage ? { shopImage: shopImage.dataUrl } : {}),
+            }
+          : values.role === 'delivery'
+            ? {
+                digiLockerVerificationToken: digiLockerResult?.digiLockerVerificationToken,
+              }
+            : includeAddress
+              ? { address: buildAddressPayload(addressDraft) }
+              : {}),
       });
       completeNavigationAfterRegister(created.role);
     } catch (error) {
@@ -290,13 +366,13 @@ export function RegisterScreen() {
   const handleHeaderBack = () => {
     setStepError(null);
     clearAuthError();
-    if (selectedRole === 'customer') {
-      if (customerStep === 'password') {
-        setCustomerStep('otp');
+    if (usesDualOtpFlow) {
+      if (onboardingStep === 'password') {
+        setOnboardingStep('otp');
         return;
       }
-      if (customerStep === 'otp') {
-        setCustomerStep('details');
+      if (onboardingStep === 'otp') {
+        setOnboardingStep('details');
         return;
       }
     }
@@ -304,17 +380,21 @@ export function RegisterScreen() {
   };
 
   const headerTitle =
-    selectedRole === 'customer' && customerStep === 'otp'
+    usesDualOtpFlow && onboardingStep === 'otp'
       ? 'Verify WhatsApp & Email'
-      : selectedRole === 'customer' && customerStep === 'password'
+      : usesDualOtpFlow && onboardingStep === 'password'
         ? 'Create Password'
         : 'Create Account';
 
   const headerSubtitle =
-    selectedRole === 'customer' && customerStep === 'otp'
+    usesDualOtpFlow && onboardingStep === 'otp'
       ? 'Confirm both 6-digit codes'
-      : selectedRole === 'customer' && customerStep === 'password'
-        ? 'Secure your new customer account'
+      : usesDualOtpFlow && onboardingStep === 'password'
+        ? selectedRole === 'vendor'
+          ? 'Secure your new vendor shop account'
+          : selectedRole === 'delivery'
+            ? 'Secure your new delivery partner account'
+            : 'Secure your new customer account'
         : 'Join your neighbourhood bazaar';
 
   const combinedErrorBanner = stepError ?? authError;
@@ -335,7 +415,7 @@ export function RegisterScreen() {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        {selectedRole === 'customer' && customerStep === 'otp' ? (
+        {usesDualOtpFlow && onboardingStep === 'otp' ? (
           <DualOtpVerificationStep
             phone={watchedPhone}
             email={watchedEmail}
@@ -348,7 +428,7 @@ export function RegisterScreen() {
             onEditDetails={() => {
               setStepError(null);
               clearAuthError();
-              setCustomerStep('details');
+              setOnboardingStep('details');
             }}
             onResendOtps={async () => {
               await requestBothSignupOtps(getValues());
@@ -357,22 +437,20 @@ export function RegisterScreen() {
           />
         ) : null}
 
-        {selectedRole === 'customer' && customerStep === 'password' ? (
+        {usesDualOtpFlow && onboardingStep === 'password' ? (
           <SetPasswordStep
             customerName={watchedFirstName.trim()}
             isSubmitting={isAuthenticating}
             serverError={combinedErrorBanner}
-            onCreateAccount={handleCompleteCustomerSignup}
+            onCreateAccount={handleCompleteVerifiedSignup}
           />
         ) : null}
 
-        {selectedRole !== 'customer' || customerStep === 'details' ? (
+        {!usesDualOtpFlow || onboardingStep === 'details' ? (
           <View style={styles.formCard}>
             <View style={styles.topMetaRow}>
               <Text style={[typography.labelMd, styles.fieldLabel]}>Account Role</Text>
-              {selectedRole === 'customer' ? (
-                <StatusBadge label="Step 1 of 3" tone="soft" />
-              ) : null}
+              {usesDualOtpFlow ? <StatusBadge label="Step 1 of 3" tone="soft" /> : null}
             </View>
 
             <View style={styles.roleChipsGrid}>
@@ -384,7 +462,10 @@ export function RegisterScreen() {
                     onPress={() => {
                       clearAuthError();
                       setStepError(null);
-                      setCustomerStep('details');
+                      setAddressErrors({});
+                      setMapLinkError(undefined);
+                      setDigiLockerError(undefined);
+                      setOnboardingStep('details');
                       setValue('role', roleOption.id);
                     }}
                     style={[styles.roleChip, isSelected && styles.roleChipSelected]}
@@ -464,7 +545,11 @@ export function RegisterScreen() {
                       }}
                       returnKeyType="next"
                       submitBehavior="submit"
-                      onSubmitEditing={() => phoneRef.current?.focus()}
+                      onSubmitEditing={() =>
+                        selectedRole === 'vendor'
+                          ? shopNameRef.current?.focus()
+                          : phoneRef.current?.focus()
+                      }
                       placeholder="Ansari"
                       placeholderTextColor={palette.onSurfaceVariant}
                       style={[
@@ -482,6 +567,46 @@ export function RegisterScreen() {
                 ) : null}
               </View>
             </View>
+
+            {selectedRole === 'vendor' ? (
+              <View style={styles.fieldGroup}>
+                <Text style={[typography.labelMd, styles.fieldLabel]}>Shop Name *</Text>
+                <Controller
+                  control={control}
+                  name="shopName"
+                  render={({ field: { onChange, onBlur, value } }) => (
+                    <TextInput
+                      ref={shopNameRef}
+                      value={value}
+                      onFocus={() => setFocusedField('shopName')}
+                      onBlur={() => {
+                        setFocusedField((prev) => (prev === 'shopName' ? null : prev));
+                        onBlur();
+                      }}
+                      onChangeText={(nextValue) => {
+                        setStepError(null);
+                        onChange(nextValue);
+                      }}
+                      returnKeyType="next"
+                      submitBehavior="submit"
+                      onSubmitEditing={() => phoneRef.current?.focus()}
+                      placeholder="Sharma Fresh Grocery"
+                      placeholderTextColor={palette.onSurfaceVariant}
+                      style={[
+                        typography.bodyMd,
+                        styles.textInput,
+                        focusedField === 'shopName' && styles.textInputFocused,
+                      ]}
+                    />
+                  )}
+                />
+                {errors.shopName ? (
+                  <Text style={[typography.bodySm, styles.errorText]}>
+                    {errors.shopName.message}
+                  </Text>
+                ) : null}
+              </View>
+            ) : null}
 
             <View style={styles.fieldGroup}>
               <Text style={[typography.labelMd, styles.fieldLabel]}>Phone Number *</Text>
@@ -616,11 +741,38 @@ export function RegisterScreen() {
                   </View>
                 )}
               </View>
+            ) : selectedRole === 'vendor' ? (
+              <VendorShopFields
+                addressDraft={addressDraft}
+                addressErrors={addressErrors}
+                onChangeAddress={(nextDraft) => {
+                  setAddressDraft(nextDraft);
+                  setAddressErrors({});
+                }}
+                mapLink={mapLink}
+                mapLinkError={mapLinkError}
+                onChangeMapLink={(nextUrl) => {
+                  setMapLink(nextUrl);
+                  setMapLinkError(undefined);
+                }}
+                shopImage={shopImage}
+                onChangeShopImage={setShopImage}
+              />
+            ) : selectedRole === 'delivery' ? (
+              <DeliveryDigiLockerCard
+                applicantName={`${watchedFirstName} ${watchedLastName}`.trim()}
+                verifiedResult={digiLockerResult}
+                errorText={digiLockerError}
+                onVerified={(result) => {
+                  setDigiLockerError(undefined);
+                  setDigiLockerResult(result);
+                }}
+              />
             ) : (
               <>
                 <View style={styles.fieldGroup}>
                   <Text style={[typography.labelMd, styles.fieldLabel]}>
-                    Shop / Zone / Society Name *
+                    Society / Building Name *
                   </Text>
                   <Controller
                     control={control}
@@ -750,11 +902,7 @@ export function RegisterScreen() {
             ) : null}
 
             <ActionButton
-              label={
-                selectedRole === 'customer'
-                  ? 'Continue & Verify OTPs'
-                  : 'Create Account'
-              }
+              label={usesDualOtpFlow ? 'Continue & Verify OTPs' : 'Create Account'}
               icon="arrow_forward"
               loading={isSendingOtp || isAuthenticating}
               onPress={handleSubmit(handlePrimaryDetailsSubmit)}

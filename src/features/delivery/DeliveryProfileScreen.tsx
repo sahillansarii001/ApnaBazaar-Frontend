@@ -13,7 +13,11 @@ import { typography } from '@/theme/typography';
 export function DeliveryProfileScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const session = useSessionStore((state) => state.session);
   const signOut = useSessionStore((state) => state.signOut);
+
+  const partnerName = session?.fullName ?? 'Delivery Partner';
+  const partnerSubtitle = `${session?.flatLabel ?? 'Partner ID • Pending'} • ${session?.buildingName ?? 'Indiranagar Zone'}`;
 
   return (
     <View style={styles.screen}>
@@ -34,9 +38,9 @@ export function DeliveryProfileScreen() {
             contentFit="cover"
           />
           <View style={styles.profileInfo}>
-            <Text style={[typography.titleLg, styles.title]}>Vikram Singh</Text>
+            <Text style={[typography.titleLg, styles.title]}>{partnerName}</Text>
             <Text style={[typography.bodySm, styles.subtitle]}>
-              Partner ID • DEL-409 • Indiranagar Zone
+              {partnerSubtitle}
             </Text>
           </View>
           <StatusBadge label="4.9 ★" tone="soft" />

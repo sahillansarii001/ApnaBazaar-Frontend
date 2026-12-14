@@ -119,6 +119,24 @@ export interface CreateCustomerAddressRequest {
   isDefault?: boolean;
 }
 
+export interface DigiLockerInitiateResponse {
+  sessionId: string;
+  mode: 'live-oauth' | 'dev-sandbox';
+  status: 'PENDING' | 'VERIFIED' | 'FAILED';
+  authorizeUrl?: string;
+  sandboxOtpHint?: string;
+}
+
+export interface DigiLockerVerifiedResult {
+  sessionId: string;
+  status: 'PENDING' | 'VERIFIED' | 'FAILED';
+  mode: 'live-oauth' | 'dev-sandbox';
+  maskedAadhaar?: string;
+  verifiedHolderName?: string;
+  digiLockerRefId?: string;
+  digiLockerVerificationToken?: string;
+}
+
 export interface RegisterRequest {
   firstName?: string;
   lastName?: string;
@@ -130,6 +148,10 @@ export interface RegisterRequest {
   role: 'customer' | 'vendor' | 'delivery' | 'building-admin';
   registrationVerificationToken?: string;
   address?: SignupAddressInput;
+  shopName?: string;
+  mapLink?: string;
+  shopImage?: string;
+  digiLockerVerificationToken?: string;
   buildingName?: string;
   flatNumber?: string;
 }

@@ -206,9 +206,10 @@ export const useSessionStore = create<SessionState>()(
         try {
           if (appEnv.useMockData) {
             const template = DEFAULT_ROLE_PROFILE[payload.role];
-            const hasAddress = Boolean(payload.address || payload.buildingName);
+            const hasAddress = Boolean(payload.address || payload.shopName || payload.buildingName);
             const resolvedBuilding =
               payload.address?.buildingName ??
+              payload.shopName ??
               payload.buildingName ??
               (hasAddress ? template.buildingName : 'Add Delivery Address');
             const resolvedFlatLabel = payload.address

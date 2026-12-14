@@ -68,9 +68,13 @@ const ADDRESS_TAG_OPTIONS: {
   { id: 'Other', label: 'Other', icon: 'edit' },
 ];
 
-export function validateAddressDraft(draft: AddressFormDraft): AddressDraftErrors {
+export function validateAddressDraft(
+  draft: AddressFormDraft,
+  options?: { requireTag?: boolean }
+): AddressDraftErrors {
   const nextErrors: AddressDraftErrors = {};
-  if (draft.labelPreset === 'Other' && draft.customLabel.trim().length < 2) {
+  const shouldCheckTag = options?.requireTag ?? true;
+  if (shouldCheckTag && draft.labelPreset === 'Other' && draft.customLabel.trim().length < 2) {
     nextErrors.customLabel = 'Enter a name for this address (e.g. Hostel, Parents)';
   }
   if (!draft.flatNumber.trim()) {
@@ -124,12 +128,26 @@ interface DeliveryAddressFieldsProps {
   value: AddressFormDraft;
   errors?: AddressDraftErrors;
   onChange: Dispatch<SetStateAction<AddressFormDraft>>;
+  showSaveAsTags?: boolean;
+  flatFieldLabel?: string;
+  flatFieldPlaceholder?: string;
+  buildingFieldLabel?: string;
+  buildingFieldPlaceholder?: string;
+  showInstructionsField?: boolean;
+  onGpsCoordinatesResolved?: (coords: { latitude: number; longitude: number }) => void;
 }
 
 export function DeliveryAddressFields({
   value,
   errors = {},
   onChange,
+  showSaveAsTags = true,
+  flatFieldLabel = 'Flat / House / Room No. *',
+  flatFieldPlaceholder = 'Flat 402, 4th Floor',
+  buildingFieldLabel = 'Building / Society / Hotel Name *',
+  buildingFieldPlaceholder = 'Green Park Residency',
+  showInstructionsField = true,
+  onGpsCoordinatesResolved,
 }: DeliveryAddressFieldsProps) {
   const [isLocating, setIsLocating] = useState(false);
   const [isLookingUpPin, setIsLookingUpPin] = useState(false);
@@ -171,7 +189,11 @@ export function DeliveryAddressFields({
         latitude: resolved.latitude,
         longitude: resolved.longitude,
       }));
-      setLocationHint(`Filled ${resolved.area}, ${resolved.city}. Add your flat/room number.`);
+      setLocationHint(`Filled ${resolved.area}, ${resolved.city}. Confirm unit number.`);
+      onGpsCoordinatesResolved?.({
+        latitude: resolved.latitude,
+        longitude: resolved.longitude,
+      });
     } catch (error) {
       setLocationError(
         error instanceof Error
@@ -287,39 +309,41 @@ export function DeliveryAddressFields({
         <Text style={[typography.bodySm, styles.errorText]}>{locationError}</Text>
       ) : null}
 
-      <View style={styles.fieldGroup}>
-        <Text style={[typography.labelMd, styles.fieldLabel]}>Save Address As</Text>
-        <View style={styles.tagGrid}>
-          {ADDRESS_TAG_OPTIONS.map((tagOption) => {
-            const isSelected = value.labelPreset === tagOption.id;
-            return (
-              <Pressable
-                key={tagOption.id}
-                onPress={() => patchDraft({ labelPreset: tagOption.id })}
-                accessibilityRole="button"
-                accessibilityState={{ selected: isSelected }}
-                style={[styles.tagChip, isSelected && styles.tagChipSelected]}
-              >
-                <AppIcon
-                  name={tagOption.icon}
-                  size={15}
-                  color={isSelected ? palette.onPrimary : palette.onSurfaceVariant}
-                />
-                <Text
-                  style={[
-                    typography.labelMd,
-                    { color: isSelected ? palette.onPrimary : palette.onSurfaceVariant },
-                  ]}
+      {showSaveAsTags ? (
+        <View style={styles.fieldGroup}>
+          <Text style={[typography.labelMd, styles.fieldLabel]}>Save Address As</Text>
+          <View style={styles.tagGrid}>
+            {ADDRESS_TAG_OPTIONS.map((tagOption) => {
+              const isSelected = value.labelPreset === tagOption.id;
+              return (
+                <Pressable
+                  key={tagOption.id}
+                  onPress={() => patchDraft({ labelPreset: tagOption.id })}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isSelected }}
+                  style={[styles.tagChip, isSelected && styles.tagChipSelected]}
                 >
-                  {tagOption.label}
-                </Text>
-              </Pressable>
-            );
-          })}
+                  <AppIcon
+                    name={tagOption.icon}
+                    size={15}
+                    color={isSelected ? palette.onPrimary : palette.onSurfaceVariant}
+                  />
+                  <Text
+                    style={[
+                      typography.labelMd,
+                      { color: isSelected ? palette.onPrimary : palette.onSurfaceVariant },
+                    ]}
+                  >
+                    {tagOption.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
         </View>
-      </View>
+      ) : null}
 
-      {value.labelPreset === 'Other' ? (
+      {showSaveAsTags && value.labelPreset === 'Other' ? (
         <View style={styles.fieldGroup}>
           <Text style={[typography.labelMd, styles.fieldLabel]}>
             Custom Address Label *
@@ -340,13 +364,13 @@ export function DeliveryAddressFields({
       ) : null}
 
       <View style={styles.fieldGroup}>
-        <Text style={[typography.labelMd, styles.fieldLabel]}>Flat / House / Room No. *</Text>
+        <Text style={[typography.labelMd, styles.fieldLabel]}>{flatFieldLabel}</Text>
         <TextInput
           value={value.flatNumber}
           onFocus={() => setFocusedField('flatNumber')}
           onBlur={() => setFocusedField((prev) => (prev === 'flatNumber' ? null : prev))}
           onChangeText={(text) => patchDraft({ flatNumber: text })}
-          placeholder="Flat 402, 4th Floor"
+          placeholder={flatFieldPlaceholder}
           placeholderTextColor={palette.onSurfaceVariant}
           style={renderFieldStyle('flatNumber', Boolean(errors.flatNumber))}
         />
@@ -356,15 +380,13 @@ export function DeliveryAddressFields({
       </View>
 
       <View style={styles.fieldGroup}>
-        <Text style={[typography.labelMd, styles.fieldLabel]}>
-          Building / Society / Hotel Name *
-        </Text>
+        <Text style={[typography.labelMd, styles.fieldLabel]}>{buildingFieldLabel}</Text>
         <TextInput
           value={value.buildingName}
           onFocus={() => setFocusedField('buildingName')}
           onBlur={() => setFocusedField((prev) => (prev === 'buildingName' ? null : prev))}
           onChangeText={(text) => patchDraft({ buildingName: text })}
-          placeholder="Green Park Residency"
+          placeholder={buildingFieldPlaceholder}
           placeholderTextColor={palette.onSurfaceVariant}
           style={renderFieldStyle('buildingName', Boolean(errors.buildingName))}
         />
@@ -488,22 +510,24 @@ export function DeliveryAddressFields({
         ) : null}
       </View>
 
-      <View style={styles.fieldGroup}>
-        <Text style={[typography.labelMd, styles.fieldLabel]}>
-          Delivery Instructions (Optional)
-        </Text>
-        <TextInput
-          value={value.deliveryInstructions}
-          onFocus={() => setFocusedField('deliveryInstructions')}
-          onBlur={() =>
-            setFocusedField((prev) => (prev === 'deliveryInstructions' ? null : prev))
-          }
-          onChangeText={(text) => patchDraft({ deliveryInstructions: text })}
-          placeholder="Near metro pillar, gate code, or leave at reception"
-          placeholderTextColor={palette.onSurfaceVariant}
-          style={renderFieldStyle('deliveryInstructions', false)}
-        />
-      </View>
+      {showInstructionsField ? (
+        <View style={styles.fieldGroup}>
+          <Text style={[typography.labelMd, styles.fieldLabel]}>
+            Delivery Instructions (Optional)
+          </Text>
+          <TextInput
+            value={value.deliveryInstructions}
+            onFocus={() => setFocusedField('deliveryInstructions')}
+            onBlur={() =>
+              setFocusedField((prev) => (prev === 'deliveryInstructions' ? null : prev))
+            }
+            onChangeText={(text) => patchDraft({ deliveryInstructions: text })}
+            placeholder="Near metro pillar, gate code, or leave at reception"
+            placeholderTextColor={palette.onSurfaceVariant}
+            style={renderFieldStyle('deliveryInstructions', false)}
+          />
+        </View>
+      ) : null}
     </View>
   );
 }
