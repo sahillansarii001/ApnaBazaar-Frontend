@@ -18,23 +18,26 @@ interface SessionState {
   authError: string | null;
   clearAuthError: () => void;
   loginWithCredentials: (params: {
-    phone: string;
+    identifier: string;
     password: string;
-    role: UserRole;
+    role?: UserRole;
   }) => Promise<UserSession>;
   registerAccount: (payload: RegisterRequest) => Promise<UserSession>;
-  switchRole: (role: UserRole, customName?: string, phone?: string) => void;
   setDeliveryAddress: (buildingName: string, flatDetail: string) => void;
   signOut: () => void;
 }
 
-export const ROLE_DEMO_PHONES: Record<UserRole, string> = {
-  customer: '9845012345',
-  vendor: '9845122334',
-  delivery: '9880477610',
-  'super-admin': '8041200100',
-  'building-admin': '9845511102',
-};
+function resolveMockRoleFromIdentifier(identifier: string): UserRole {
+  const normalized = identifier.trim().toLowerCase();
+  const digits = normalized.replace(/\D/g, '').slice(-10);
+  if (digits === '9845122334' || normalized.includes('vendor')) return 'vendor';
+  if (digits === '9880477610' || normalized.includes('delivery') || normalized.includes('vikram')) {
+    return 'delivery';
+  }
+  if (digits === '8041200100' || normalized.includes('superadmin')) return 'super-admin';
+  if (digits === '9845511102' || normalized.includes('buildingadmin')) return 'building-admin';
+  return 'customer';
+}
 
 const DEFAULT_ROLE_PROFILE: Record<UserRole, Omit<UserSession, 'role' | 'token'>> = {
   customer: {
@@ -90,22 +93,29 @@ export const useSessionStore = create<SessionState>((set, get) => ({
 
   clearAuthError: () => set({ authError: null }),
 
-  loginWithCredentials: async ({ phone, password, role }) => {
+  loginWithCredentials: async ({ identifier, password, role }) => {
     set({ isAuthenticating: true, authError: null });
+    const trimmed = identifier.trim();
     try {
       if (appEnv.useMockData) {
-        const template = DEFAULT_ROLE_PROFILE[role];
+        const inferredRole = role ?? resolveMockRoleFromIdentifier(trimmed);
+        const template = DEFAULT_ROLE_PROFILE[inferredRole];
         const mockSession: UserSession = {
           ...template,
-          role,
-          phone: phone.trim() ? `+91 ${phone.trim()}` : template.phone,
-          token: `mock-${role}-token`,
+          role: inferredRole,
+          phone: !trimmed.includes('@') && trimmed ? `+91 ${trimmed}` : template.phone,
+          email: trimmed.includes('@') ? trimmed : template.email,
+          token: `mock-${inferredRole}-token`,
         };
         set({ session: mockSession, isAuthenticating: false });
         return mockSession;
       }
 
-      const session = await authService.login({ phone, password, role });
+      const session = await authService.login({
+        identifier: trimmed,
+        password,
+        ...(role ? { role } : {}),
+      });
       connectRealtimeSocket(session.token);
       set({
         session,
@@ -166,20 +176,6 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       set({ isAuthenticating: false, authError: message });
       throw error;
     }
-  },
-
-  switchRole: (role, customName, phone) => {
-    const template = DEFAULT_ROLE_PROFILE[role];
-    set({
-      session: {
-        ...template,
-        role,
-        fullName: customName?.trim() || template.fullName,
-        phone: phone?.trim() || template.phone,
-        token: `mock-${role}-token`,
-      },
-      authError: null,
-    });
   },
 
   setDeliveryAddress: (buildingName, flatDetail) =>

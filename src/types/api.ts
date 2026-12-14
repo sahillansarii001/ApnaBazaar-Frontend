@@ -23,6 +23,7 @@ export interface PaginatedResponse<T> {
 }
 
 export interface LoginRequest {
+  identifier?: string;
   phone?: string;
   email?: string;
   password?: string;

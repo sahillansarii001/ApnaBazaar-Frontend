@@ -117,9 +117,7 @@ export function VendorEarningsScreen() {
           }}
           style={styles.logoutCard}
         >
-          <Text style={[typography.labelLg, styles.errorText]}>
-            Switch App Role / Logout
-          </Text>
+          <Text style={[typography.labelLg, styles.errorText]}>Sign Out</Text>
           <AppIcon name="logout" size={20} color={palette.error} />
         </Pressable>
       </ScrollView>

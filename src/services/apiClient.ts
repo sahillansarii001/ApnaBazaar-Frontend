@@ -33,11 +33,21 @@ export async function requestJson<T>(
     headers.Authorization = `Bearer ${options.token}`;
   }
 
-  const response = await fetch(url, {
-    method: options.method ?? 'GET',
-    headers,
-    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
-  });
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: options.method ?? 'GET',
+      headers,
+      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+    });
+  } catch (networkError) {
+    const reason = networkError instanceof Error ? networkError.message : 'Network error';
+    throw new ApiRequestError(
+      `Unable to connect to ${appEnv.apiBaseUrl} (${reason}). Start the backend server and keep this device on the same network.`,
+      0,
+      'NETWORK_UNREACHABLE'
+    );
+  }
 
   if (!response.ok) {
     const rawText = await response.text().catch(() => 'Request failed');

@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { z } from 'zod';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { ContextualHeader } from '@/components/navigation/ContextualHeader';
-import { ROLE_WORKSPACE_OPTIONS } from '@/features/auth/components/RoleWorkspaceList';
+import { ROLE_ENTRY_ROUTES } from '@/constants/roleRoutes';
 import { useSessionStore } from '@/store/sessionStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
@@ -66,10 +66,7 @@ export function RegisterScreen() {
         buildingName: formValues.buildingName,
         role: formValues.role,
       });
-      const matchingWorkspace = ROLE_WORKSPACE_OPTIONS.find(
-        (workspace) => workspace.role === created.role
-      );
-      router.replace(matchingWorkspace?.entryRoute ?? '/(customer)');
+      router.replace(ROLE_ENTRY_ROUTES[created.role] ?? '/(customer)');
     } catch {
       // Surfacing error from sessionStore.authError
     }

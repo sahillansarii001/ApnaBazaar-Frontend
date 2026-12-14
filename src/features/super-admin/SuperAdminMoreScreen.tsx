@@ -266,9 +266,7 @@ export function SuperAdminMoreScreen() {
             >
               <View style={styles.listLeft}>
                 <AppIcon name="security" size={20} color={palette.primary} />
-                <Text style={[typography.labelLg, styles.title]}>
-                  Admin Profile &amp; Switch Role
-                </Text>
+                <Text style={[typography.labelLg, styles.title]}>Sign Out</Text>
               </View>
               <Text style={[typography.bodySm, styles.subtitle]}>→</Text>
             </Pressable>

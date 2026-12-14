@@ -27,7 +27,7 @@ export function CustomerProfileScreen() {
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) }]}>
         <Text style={[typography.headlineMd, styles.title]}>Profile</Text>
         <Text style={[typography.bodySm, styles.subtitle]}>
-          Account, residency &amp; role switching
+          Account &amp; residency details
         </Text>
       </View>
 
@@ -92,9 +92,7 @@ export function CustomerProfileScreen() {
           <Pressable onPress={handleLogout} style={styles.menuRowDivider}>
             <View style={styles.menuLeft}>
               <AppIcon name="logout" size={20} color={palette.error} />
-              <Text style={[typography.labelLg, styles.errorText]}>
-                Switch App Role / Logout
-              </Text>
+              <Text style={[typography.labelLg, styles.errorText]}>Sign Out</Text>
             </View>
             <AppIcon name="arrow_forward" size={18} color={palette.error} />
           </Pressable>

@@ -36,8 +36,8 @@
 
 ## 6. Screens Implemented
 
-### Auth & Role Portal (`(auth)`)
-- `role-portal` (`RolePortalScreen`): Unified Role-Based Login form (phone/email + password + role selector) validating credentials against `/api/v1/auth/login` with server RBAC error reporting and demo phone autofill for all 5 roles.
+### Auth & Sign In (`(auth)`)
+- `role-portal` (`RolePortalScreen`): Focused credential login screen asking only for email or mobile number (`identifier`) and password against `/api/v1/auth/login`, routing users automatically to their assigned dashboard (`ROLE_ENTRY_ROUTES`).
 - `register` (`RegisterScreen`): Account registration form submitting `/api/v1/auth/register` with role selector and Zod validation.
 
 ### Customer App (`(customer)` — 5 Stitch screens + tab completion)
@@ -220,7 +220,8 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 
 ### Constants, Hooks, Theme, Types & Utilities
 
-- `src/constants/env.ts`: Typed environment wrapper (`appEnv`) exposing API URL, socket URL, mock toggle, Supabase, Razorpay public key, and Google Maps client key.
+- `src/constants/env.ts`: Typed environment wrapper (`appEnv`) rewriting loopback dev URLs dynamically to the active Expo Metro LAN host (or emulator host) alongside mock toggle and public client keys.
+- `src/constants/roleRoutes.ts`: Canonical `ROLE_ENTRY_ROUTES` map translating authenticated `UserRole` values to target Expo Router workspaces.
 - `src/constants/stitchImages.ts`: Static `require(...)` map (`stitchImages`) tying `StitchImageKey` names to bundled JPEG and official logo PNG assets.
 - `src/hooks/useMarketplaceQueries.ts`: TanStack Query hooks (`useCustomerCatalogQuery`, `useVendorDashboardQuery`, `useDeliveryWorkspaceQuery`, `useSuperAdminOverviewQuery`, `useBuildingAdminQuery`).
 - `src/hooks/useRoleWorkspaceGuard.ts`: Shared layout guard enforcing session/role matching, triggering store hydration from backend APIs, and opening authenticated Socket.IO connections for all five role layouts.
@@ -234,8 +235,7 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 
 #### Auth (`src/features/auth/`)
 - `src/features/auth/RegisterScreen.tsx`: New-user onboarding form validated with `react-hook-form` and `zod` for role and building selection.
-- `src/features/auth/RolePortalScreen.tsx`: Login and instant demo-role switcher validated via `react-hook-form` and `zod`.
-- `src/features/auth/components/RoleWorkspaceList.tsx`: Scrollable role workspace card selector (`ROLE_WORKSPACE_OPTIONS`) navigating to each role portal.
+- `src/features/auth/RolePortalScreen.tsx`: Credential-only Sign In screen (`identifier` email/phone + password with visibility toggle) validated via `react-hook-form` and `zod`.
 
 #### Customer (`src/features/customer/`)
 - `src/features/customer/CustomerHomeScreen.tsx`: Customer storefront composing header, promo banner, category grid, active group deal, nearby shops, popular discounts, reorder card, and sheets.
@@ -328,7 +328,7 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 - `src/mocks/deliverySeed.ts`: Seed delivery assignments, package QR codes, weekly trend bars, and payout history.
 - `src/mocks/superAdminSeed.ts`: Seed platform customers, pending vendor KYC applications, marketplace orders, GMV data, and top shop stats.
 - `src/mocks/buildingAdminSeed.ts`: Seed floors/flats, resident requests, delivery coordination windows, floor batch metrics, and announcements.
-- `src/services/apiClient.ts`: Shared JSON HTTP helper (`requestJson`) injecting auth headers and throwing typed `ApiRequestError` responses.
+- `src/services/apiClient.ts`: Shared JSON HTTP helper (`requestJson`) injecting auth headers and translating both server errors and unreachable-host network errors into typed `ApiRequestError` responses.
 - `src/services/authService.ts`: Authentication service handling `/auth/login`, `/auth/register`, and role session mapping for mock or live API mode.
 - `src/services/buildingAdminService.ts`: Building-admin data adapter delegating to `/buildings/me/*`, `/residents/*`, `/announcements/*`, or `buildingAdminSeed`.
 - `src/services/customerService.ts`: Customer data adapter connecting catalog, cart, coupons, group deals, shares, multi-shop checkout, sandbox payment authorization, orders, and notifications.
@@ -336,7 +336,7 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 - `src/services/socketClient.ts`: Socket.IO client manager (`connectRealtimeSocket`, `subscribeToGroupDealRoom`, `subscribeToOrderRoom`, `disconnectRealtimeSocket`).
 - `src/services/superAdminService.ts`: Super-admin data adapter connecting platform overview analytics, vendor KYC approvals, customer moderation, and refund decisions.
 - `src/services/vendorService.ts`: Vendor data adapter connecting shop dashboard, open/closed toggle, order status transitions, inventory restock, SKU creation, group deals, and payouts.
-- `src/store/sessionStore.ts`: Auth state store handling `switchRole`, `setDeliveryAddress`, and `signOut`.
+- `src/store/sessionStore.ts`: Auth state store handling `loginWithCredentials`, `registerAccount`, `setDeliveryAddress`, and `signOut`.
 - `src/store/customerStore.ts`: Customer store coordinating search/category filters, cart mutations, group deal joins/launches, checkout, and pure pricing helpers.
 - `src/store/vendorStore.ts`: Vendor store managing shop status, order transitions/rejection, product additions/restocking/pricing, deal creation, and withdrawals.
 - `src/store/deliveryStore.ts`: Delivery store managing duty toggle, assignment acceptance/rejection, QR verification (`verifyPackageByCode`), completion, and payouts.
