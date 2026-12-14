@@ -49,6 +49,7 @@ export function RolePortalScreen({ onBrowseBack }: RolePortalScreenProps = {}) {
   }, [session, router]);
 
   const [showPassword, setShowPassword] = useState(false);
+  const [focusedField, setFocusedField] = useState<'identifier' | 'password' | null>(null);
 
   const {
     control,
@@ -150,11 +151,29 @@ export function RolePortalScreen({ onBrowseBack }: RolePortalScreenProps = {}) {
           <Controller
             control={control}
             name="identifier"
-            render={({ field: { onChange, value } }) => (
-              <View style={styles.inputWrapper}>
-                <AppIcon name="person" size={18} color={palette.onSurfaceVariant} />
+            render={({ field: { onChange, onBlur, value } }) => (
+              <View
+                style={[
+                  styles.inputWrapper,
+                  focusedField === 'identifier' && styles.inputWrapperFocused,
+                ]}
+              >
+                <AppIcon
+                  name="person"
+                  size={18}
+                  color={
+                    focusedField === 'identifier'
+                      ? palette.primary
+                      : palette.onSurfaceVariant
+                  }
+                />
                 <TextInput
                   value={value}
+                  onFocus={() => setFocusedField('identifier')}
+                  onBlur={() => {
+                    setFocusedField((prev) => (prev === 'identifier' ? null : prev));
+                    onBlur();
+                  }}
                   onChangeText={(nextValue) => {
                     clearAuthError();
                     onChange(nextValue);
@@ -181,11 +200,29 @@ export function RolePortalScreen({ onBrowseBack }: RolePortalScreenProps = {}) {
           <Controller
             control={control}
             name="password"
-            render={({ field: { onChange, value } }) => (
-              <View style={styles.inputWrapper}>
-                <AppIcon name="lock" size={18} color={palette.onSurfaceVariant} />
+            render={({ field: { onChange, onBlur, value } }) => (
+              <View
+                style={[
+                  styles.inputWrapper,
+                  focusedField === 'password' && styles.inputWrapperFocused,
+                ]}
+              >
+                <AppIcon
+                  name="lock"
+                  size={18}
+                  color={
+                    focusedField === 'password'
+                      ? palette.primary
+                      : palette.onSurfaceVariant
+                  }
+                />
                 <TextInput
                   value={value}
+                  onFocus={() => setFocusedField('password')}
+                  onBlur={() => {
+                    setFocusedField((prev) => (prev === 'password' ? null : prev));
+                    onBlur();
+                  }}
                   onChangeText={(nextValue) => {
                     clearAuthError();
                     onChange(nextValue);
@@ -330,8 +367,17 @@ const styles = StyleSheet.create({
     height: 46,
     gap: spacing.gutterSm,
   },
+  inputWrapperFocused: {
+    borderColor: palette.primary,
+    backgroundColor: palette.surface,
+  },
   textInput: {
     flex: 1,
+    minWidth: 0,
+    height: '100%',
+    paddingVertical: 0,
+    backgroundColor: 'transparent',
+    outlineWidth: 0,
     color: palette.onSurface,
   },
   errorText: {

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { AppIcon } from '@/components/common/AppIcon';
 import { palette, radii, spacing } from '@/theme/tokens';
@@ -20,11 +21,19 @@ export function SearchField({
   showFilterButton = false,
   onSubmitEditing,
 }: SearchFieldProps) {
+  const [isFocused, setIsFocused] = useState(false);
+
   return (
-    <View style={styles.searchContainer}>
-      <AppIcon name="search" size={20} color={palette.onSurfaceVariant} />
+    <View style={[styles.searchContainer, isFocused && styles.searchContainerFocused]}>
+      <AppIcon
+        name="search"
+        size={20}
+        color={isFocused ? palette.primary : palette.onSurfaceVariant}
+      />
       <TextInput
         value={value}
+        onFocus={() => setIsFocused(true)}
+        onBlur={() => setIsFocused(false)}
         onChangeText={onChangeText}
         onSubmitEditing={onSubmitEditing}
         placeholder={placeholder}
@@ -66,10 +75,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.gutterMd,
     paddingVertical: 8,
   },
+  searchContainerFocused: {
+    borderColor: palette.primary,
+    backgroundColor: palette.surface,
+  },
   searchInput: {
     flex: 1,
+    minWidth: 0,
     color: palette.onSurface,
     paddingVertical: 0,
+    backgroundColor: 'transparent',
+    outlineWidth: 0,
   },
   accessoryButton: {
     padding: 4,

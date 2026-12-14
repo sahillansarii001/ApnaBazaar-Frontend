@@ -14,6 +14,10 @@ export default function RootHtml({ children }: { children: ReactNode }) {
           dangerouslySetInnerHTML={{
             __html: `
               body { background-color: #DDE5DB; }
+              input:focus, textarea:focus, input:focus-visible, textarea:focus-visible {
+                outline: none !important;
+                box-shadow: none !important;
+              }
             `,
           }}
         />

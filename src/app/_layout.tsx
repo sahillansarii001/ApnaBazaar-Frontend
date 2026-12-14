@@ -18,6 +18,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { MobileViewportFrame } from '@/components/common/MobileViewportFrame';
@@ -59,6 +60,27 @@ export default function RootLayout() {
       SplashScreen.hideAsync().catch(() => {});
     }
   }, [fontsLoaded]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    if (document.getElementById('apnabazaar-web-focus-reset')) return;
+
+    const styleEl = document.createElement('style');
+    styleEl.id = 'apnabazaar-web-focus-reset';
+    styleEl.textContent = `
+      input:focus, textarea:focus, input:focus-visible, textarea:focus-visible {
+        outline: none !important;
+        box-shadow: none !important;
+      }
+      input:-webkit-autofill,
+      input:-webkit-autofill:hover,
+      input:-webkit-autofill:focus {
+        -webkit-box-shadow: 0 0 0 1000px #F7F9F6 inset !important;
+        -webkit-text-fill-color: #202820 !important;
+      }
+    `;
+    document.head.appendChild(styleEl);
+  }, []);
 
   if (!fontsLoaded) {
     return null;
