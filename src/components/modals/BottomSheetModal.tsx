@@ -7,8 +7,10 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon } from '@/components/common/AppIcon';
 import { MAX_MOBILE_FRAME_WIDTH, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
@@ -28,11 +30,17 @@ export function BottomSheetModal({
   onClose,
   children,
 }: BottomSheetModalProps) {
+  const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
+  const maxSheetHeight = Math.max(240, Math.round(windowHeight * 0.85));
+
   return (
     <Modal
       visible={visible}
       transparent
       animationType="slide"
+      statusBarTranslucent
+      navigationBarTranslucent
       onRequestClose={onClose}
     >
       <View style={styles.backdrop}>
@@ -41,7 +49,15 @@ export function BottomSheetModal({
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.sheetOuter}
         >
-          <View style={styles.sheetContainer}>
+          <View
+            style={[
+              styles.sheetContainer,
+              {
+                maxHeight: maxSheetHeight,
+                paddingBottom: Math.max(insets.bottom, spacing.gutterMd) + spacing.gutterMd,
+              },
+            ]}
+          >
             <View style={styles.dragHandle} />
             <View style={styles.headerRow}>
               <View style={styles.titleBlock}>
@@ -60,7 +76,10 @@ export function BottomSheetModal({
               </Pressable>
             </View>
             <ScrollView
+              bounces={false}
               showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              style={styles.sheetScroll}
               contentContainerStyle={styles.sheetContent}
             >
               {children}
@@ -95,8 +114,9 @@ const styles = StyleSheet.create({
     borderColor: palette.outlineVariant,
     paddingHorizontal: spacing.pageMargin,
     paddingTop: spacing.gutterMd,
-    paddingBottom: spacing.gutterXl,
-    maxHeight: '85%',
+  },
+  sheetScroll: {
+    flexGrow: 0,
   },
   dragHandle: {
     width: 40,

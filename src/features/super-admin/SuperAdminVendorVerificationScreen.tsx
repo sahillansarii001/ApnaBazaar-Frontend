@@ -119,10 +119,10 @@ export function SuperAdminVendorVerificationScreen() {
             size={36}
             color={palette.primary}
           />
-          <Text style={[typography.labelLg, styles.titleText]}>
+          <Text style={[typography.labelLg, styles.titleText, styles.centeredText]}>
             {pendingApplication.shopName}
           </Text>
-          <Text style={[typography.bodySm, styles.subtitleText]}>
+          <Text style={[typography.bodySm, styles.subtitleText, styles.centeredText]}>
             Document verified against KYC registry format and legible for audit.
           </Text>
         </View>
@@ -149,6 +149,9 @@ const styles = StyleSheet.create({
   },
   subtitleText: {
     color: palette.onSurfaceVariant,
+  },
+  centeredText: {
+    textAlign: 'center',
   },
   footerRow: {
     gap: spacing.gutterSm,

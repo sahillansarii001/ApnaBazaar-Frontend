@@ -37,17 +37,17 @@ export function VendorApplicationSummaryCard({
         <Text style={[typography.titleMd, styles.titleText]}>Registration Details</Text>
         <View style={styles.detailsList}>
           <View style={styles.detailRow}>
-            <Text style={[typography.bodySm, styles.subtitleText]}>Shop Address</Text>
+            <Text style={[typography.bodySm, styles.detailLabel]}>Shop Address</Text>
             <Text style={[typography.labelMd, styles.detailValue]}>{application.address}</Text>
           </View>
           <View style={styles.detailRow}>
-            <Text style={[typography.bodySm, styles.subtitleText]}>Contact Phone</Text>
+            <Text style={[typography.bodySm, styles.detailLabel]}>Contact Phone</Text>
             <Text style={[typography.labelMd, typography.tabular, styles.detailValue]}>
               {application.maskedPhone}
             </Text>
           </View>
           <View style={styles.detailRow}>
-            <Text style={[typography.bodySm, styles.subtitleText]}>Categories</Text>
+            <Text style={[typography.bodySm, styles.detailLabel]}>Categories</Text>
             <Text style={[typography.labelMd, styles.detailValue]}>
               {application.categories}
             </Text>
@@ -98,13 +98,17 @@ const styles = StyleSheet.create({
   },
   detailRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
     gap: spacing.gutterSm,
+  },
+  detailLabel: {
+    color: palette.onSurfaceVariant,
+    flexShrink: 0,
   },
   detailValue: {
     color: palette.onSurface,
     textAlign: 'right',
-    flexShrink: 1,
+    flex: 1,
   },
 });

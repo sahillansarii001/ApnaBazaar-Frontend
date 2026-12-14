@@ -213,7 +213,7 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 - `src/components/common/StatusBadge.tsx`: Status pill badges (`StatusBadge`), counter pills (`NumericBadge`), and notification indicators (`NotificationDot`).
 - `src/components/forms/FilterChipRow.tsx`: Horizontal chip bar rendering `FilterChipOption` tabs for filtering queues and catalogs.
 - `src/components/forms/SearchField.tsx`: Search bar input component with icon prefix and quick-clear trigger.
-- `src/components/modals/BottomSheetModal.tsx`: Modal sheet container used for deal creation, checkout options, and inventory forms.
+- `src/components/modals/BottomSheetModal.tsx`: Edge-to-edge modal sheet container computing numeric viewport max-height and safe bottom insets to prevent Android sheet clipping.
 - `src/components/navigation/ContextualHeader.tsx`: Contextual screen header with back navigation, title/mono subtitle, and optional right slot.
 - `src/components/navigation/RoleBottomBar.tsx`: Bottom navigation bar consuming `RoleTabItem` metadata with active highlights and focus handlers.
 - `src/components/navigation/StickyFooterBar.tsx`: Safe-area-aware bottom footer container for checkout, deal joining, pickup, and KYC decision bars.
@@ -303,9 +303,9 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 - `src/features/super-admin/SuperAdminCustomersScreen.tsx`: Searchable customer directory supporting account suspension and reactivation.
 - `src/features/super-admin/SuperAdminOrdersScreen.tsx`: Marketplace order tracker across shops, partners, and delivery stages.
 - `src/features/super-admin/SuperAdminAnalyticsScreen.tsx`: Platform performance analytics comparing GMV bars and top-performing merchants.
-- `src/features/super-admin/SuperAdminVendorVerificationScreen.tsx`: Vendor KYC verification console reviewing submitted documents for approval, doc requests, or rejection.
+- `src/features/super-admin/SuperAdminVendorVerificationScreen.tsx`: Vendor KYC verification console reviewing submitted documents via preview sheets for approval, doc requests, or rejection.
 - `src/features/super-admin/SuperAdminMoreScreen.tsx`: Admin control center linking verification routes and session management.
-- `src/features/super-admin/components/VendorApplicationSummaryCard.tsx`: Merchant identity and registration metadata cards shown during KYC review.
+- `src/features/super-admin/components/VendorApplicationSummaryCard.tsx`: Merchant identity and top-aligned registration metadata cards shown during KYC review.
 - `src/features/super-admin/components/VendorSubmittedDocumentsSection.tsx`: Submitted KYC documents list triggering individual document preview sheets.
 
 #### Building Admin (`src/features/building-admin/`)
