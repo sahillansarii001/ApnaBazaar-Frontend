@@ -249,15 +249,15 @@ export const groupCampaignsSeed = [
 ];
 
 export const platformStatsSeed = {
-  totalRevenue: 482400,
-  totalOrders: 1428,
-  customersCount: 24810,
-  vendorsCount: 312,
-  pendingVendorsCount: 5,
-  deliveryPartnersCount: 186,
-  onlinePartnersCount: 112,
-  activeGroupDealsCount: 48,
-  openTicketsCount: 7,
-  pendingRefundsCount: 4,
-  groupSharePercent: 38.5,
+  totalRevenue: platformOrdersSeed.reduce((sum, o) => sum + o.amount, 0),
+  totalOrders: platformOrdersSeed.length,
+  customersCount: platformCustomersSeed.length,
+  vendorsCount: topPerformingShopsSeed.length,
+  pendingVendorsCount: pendingVendorApplicationsSeed.filter((v) => v.status === 'pending').length,
+  deliveryPartnersCount: deliveryPartnersSeed.length,
+  onlinePartnersCount: deliveryPartnersSeed.filter((d) => d.isOnline).length,
+  activeGroupDealsCount: groupCampaignsSeed.filter((c) => c.status === 'ACTIVE').length,
+  openTicketsCount: supportTicketsSeed.filter((t) => t.status === 'Open').length,
+  pendingRefundsCount: refundsSeed.filter((r) => r.status === 'REQUESTED').length,
+  groupSharePercent: 33.3,
 };
