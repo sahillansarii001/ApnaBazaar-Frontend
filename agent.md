@@ -199,7 +199,7 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 
 ### Reusable UI Components (`src/components/`)
 
-- `src/components/buttons/ActionButton.tsx`: Button primitive supporting `ButtonVariant` appearances, icons, and disabled or loading states.
+- `src/components/buttons/ActionButton.tsx`: Button primitive supporting `ButtonVariant` appearances (including solid `danger` sign-out styling), icons, and disabled or loading states.
 - `src/components/buttons/IconCircleButton.tsx`: Circular header button with optional numeric counter badge or notification dot.
 - `src/components/buttons/QuantityStepper.tsx`: Plus/minus quantity selector shared by product details and multi-shop cart cards.
 - `src/components/cards/BarChartCard.tsx`: Bar chart card displaying `BarDatum` values for sales, payouts, and platform GMV views.

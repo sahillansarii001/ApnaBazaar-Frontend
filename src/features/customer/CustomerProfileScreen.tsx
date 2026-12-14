@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ActionButton } from '@/components/buttons/ActionButton';
 import { AppIcon } from '@/components/common/AppIcon';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { useSessionStore } from '@/store/sessionStore';
@@ -97,15 +98,7 @@ export function CustomerProfileScreen() {
             <AppIcon name="arrow_forward" size={18} color={palette.onSurfaceVariant} />
           </Pressable>
 
-          {isSignedIn ? (
-            <Pressable onPress={handleLogout} style={styles.menuRowDivider}>
-              <View style={styles.menuLeft}>
-                <AppIcon name="logout" size={20} color={palette.error} />
-                <Text style={[typography.labelLg, styles.errorText]}>Sign Out</Text>
-              </View>
-              <AppIcon name="arrow_forward" size={18} color={palette.error} />
-            </Pressable>
-          ) : (
+          {!isSignedIn ? (
             <Pressable
               onPress={() => router.push('/(auth)/role-portal')}
               style={styles.menuRowDivider}
@@ -118,8 +111,17 @@ export function CustomerProfileScreen() {
               </View>
               <AppIcon name="arrow_forward" size={18} color={palette.primary} />
             </Pressable>
-          )}
+          ) : null}
         </View>
+
+        {isSignedIn ? (
+          <ActionButton
+            label="Sign Out"
+            variant="danger"
+            icon="logout"
+            onPress={handleLogout}
+          />
+        ) : null}
       </ScrollView>
     </View>
   );
@@ -146,9 +148,6 @@ const styles = StyleSheet.create({
   onPrimaryText: {
     color: palette.onPrimary,
   },
-  errorText: {
-    color: palette.error,
-  },
   primaryText: {
     color: palette.primary,
   },
@@ -158,6 +157,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     padding: spacing.pageMargin,
     gap: spacing.gutterLg,
+    paddingBottom: spacing.gutterXl,
   },
   profileCard: {
     flexDirection: 'row',

@@ -9,7 +9,8 @@ export type ButtonVariant =
   | 'soft'
   | 'neutral'
   | 'accent'
-  | 'destructive';
+  | 'destructive'
+  | 'danger';
 
 interface ActionButtonProps {
   label: string;
@@ -57,6 +58,11 @@ const BUTTON_PALETTE_BY_VARIANT: Record<
     background: palette.errorContainer,
     text: palette.onErrorContainer,
     pressedBackground: '#F9C4BE',
+  },
+  danger: {
+    background: palette.error,
+    text: palette.onError,
+    pressedBackground: '#931313',
   },
 };
 

@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { AppIcon } from '@/components/common/AppIcon';
+import { ActionButton } from '@/components/buttons/ActionButton';
 import { MetricCard } from '@/components/cards/MetricCard';
+import { AppIcon } from '@/components/common/AppIcon';
 import { ContextualHeader } from '@/components/navigation/ContextualHeader';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { useSessionStore } from '@/store/sessionStore';
@@ -110,16 +111,15 @@ export function VendorEarningsScreen() {
           ))}
         </View>
 
-        <Pressable
+        <ActionButton
+          label="Sign Out"
+          variant="danger"
+          icon="logout"
           onPress={() => {
             signOut();
             router.replace('/(auth)/role-portal');
           }}
-          style={styles.logoutCard}
-        >
-          <Text style={[typography.labelLg, styles.errorText]}>Sign Out</Text>
-          <AppIcon name="logout" size={20} color={palette.error} />
-        </Pressable>
+        />
       </ScrollView>
     </View>
   );
@@ -205,17 +205,5 @@ const styles = StyleSheet.create({
   },
   txMeta: {
     flex: 1,
-  },
-  logoutCard: {
-    backgroundColor: palette.surface,
-    borderRadius: radii.lg,
-    padding: spacing.gutterMd,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    ...cardElevation,
-  },
-  errorText: {
-    color: palette.error,
   },
 });

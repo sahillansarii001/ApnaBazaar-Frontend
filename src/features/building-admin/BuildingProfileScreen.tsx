@@ -132,18 +132,17 @@ export function BuildingProfileScreen() {
             <Text style={[typography.labelLg, styles.title]}>Security Settings</Text>
             <Text style={[typography.bodySm, styles.subtitle]}>→</Text>
           </Pressable>
-
-          <Pressable
-            onPress={() => {
-              signOut();
-              router.replace('/(auth)/role-portal');
-            }}
-            style={styles.settingRow}
-          >
-            <Text style={[typography.labelLg, styles.errorText]}>Logout</Text>
-            <AppIcon name="logout" size={20} color={palette.error} />
-          </Pressable>
         </View>
+
+        <ActionButton
+          label="Log Out"
+          variant="danger"
+          icon="logout"
+          onPress={() => {
+            signOut();
+            router.replace('/(auth)/role-portal');
+          }}
+        />
       </ScrollView>
 
       <BottomSheetModal
@@ -216,9 +215,6 @@ const styles = StyleSheet.create({
   },
   primaryText: {
     color: palette.primary,
-  },
-  errorText: {
-    color: palette.error,
   },
   scroll: {
     flex: 1,

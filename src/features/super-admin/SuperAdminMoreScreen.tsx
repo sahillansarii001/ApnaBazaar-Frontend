@@ -248,22 +248,18 @@ export function SuperAdminMoreScreen() {
               </View>
               <StatusBadge label={`${openTicketsCount} Open`} tone="error" pill />
             </Pressable>
-
-            <Pressable
-              onPress={() => {
-                signOut();
-                router.replace('/(auth)/role-portal');
-              }}
-              style={[styles.listRow, styles.rowDivider]}
-            >
-              <View style={styles.listLeft}>
-                <AppIcon name="security" size={20} color={palette.primary} />
-                <Text style={[typography.labelLg, styles.title]}>Sign Out</Text>
-              </View>
-              <Text style={[typography.bodySm, styles.subtitle]}>→</Text>
-            </Pressable>
           </View>
         </View>
+
+        <ActionButton
+          label="Sign Out"
+          variant="danger"
+          icon="logout"
+          onPress={() => {
+            signOut();
+            router.replace('/(auth)/role-portal');
+          }}
+        />
       </ScrollView>
 
       <BottomSheetModal

@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ActionButton } from '@/components/buttons/ActionButton';
 import { AppIcon } from '@/components/common/AppIcon';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { stitchImages } from '@/constants/stitchImages';
@@ -56,17 +57,17 @@ export function DeliveryProfileScreen() {
             <Text style={[typography.labelLg, styles.title]}>Delivery Requests</Text>
             <AppIcon name="arrow_forward" size={18} color={palette.onSurfaceVariant} />
           </Pressable>
-          <Pressable
-            onPress={() => {
-              signOut();
-              router.replace('/(auth)/role-portal');
-            }}
-            style={styles.menuRowDivider}
-          >
-            <Text style={[typography.labelLg, styles.errorText]}>Sign Out</Text>
-            <AppIcon name="logout" size={20} color={palette.error} />
-          </Pressable>
         </View>
+
+        <ActionButton
+          label="Sign Out"
+          variant="danger"
+          icon="logout"
+          onPress={() => {
+            signOut();
+            router.replace('/(auth)/role-portal');
+          }}
+        />
       </ScrollView>
     </View>
   );
@@ -93,15 +94,13 @@ const styles = StyleSheet.create({
   subtitle: {
     color: palette.onSurfaceVariant,
   },
-  errorText: {
-    color: palette.error,
-  },
   scroll: {
     flex: 1,
   },
   scrollContent: {
     padding: spacing.pageMargin,
     gap: spacing.gutterLg,
+    paddingBottom: spacing.gutterXl,
   },
   profileCard: {
     flexDirection: 'row',
