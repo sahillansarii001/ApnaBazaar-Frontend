@@ -1,5 +1,13 @@
 import { requestJson } from '@/services/apiClient';
-import type { ApiResponse, LoginRequest, RegisterRequest } from '@/types/api';
+import type {
+  ApiResponse,
+  LoginRequest,
+  RegisterRequest,
+  SignupOtpRequest,
+  SignupOtpRequestResponse,
+  SignupOtpVerifyRequest,
+  SignupOtpVerifyResponse,
+} from '@/types/api';
 import type { UserSession } from '@/types/domain';
 
 export const authService = {
@@ -8,6 +16,32 @@ export const authService = {
       method: 'POST',
       body: payload,
     });
+    return apiResponse.data;
+  },
+
+  async requestSignupOtps(
+    payload: SignupOtpRequest
+  ): Promise<SignupOtpRequestResponse> {
+    const apiResponse = await requestJson<ApiResponse<SignupOtpRequestResponse>>(
+      '/auth/register/otp/request',
+      {
+        method: 'POST',
+        body: payload,
+      }
+    );
+    return apiResponse.data;
+  },
+
+  async verifySignupOtps(
+    payload: SignupOtpVerifyRequest
+  ): Promise<SignupOtpVerifyResponse> {
+    const apiResponse = await requestJson<ApiResponse<SignupOtpVerifyResponse>>(
+      '/auth/register/otp/verify',
+      {
+        method: 'POST',
+        body: payload,
+      }
+    );
     return apiResponse.data;
   },
 

@@ -1,10 +1,12 @@
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { AppIcon } from '@/components/common/AppIcon';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { RolePortalScreen } from '@/features/auth/RolePortalScreen';
+import { DeliveryAddressSheet } from '@/features/customer/components/DeliveryAddressSheet';
 import { useSessionStore } from '@/store/sessionStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
@@ -15,7 +17,9 @@ export function CustomerProfileScreen() {
   const router = useRouter();
   const session = useSessionStore((state) => state.session);
   const selectedAddress = useSessionStore((state) => state.selectedAddress);
+  const setDeliveryAddress = useSessionStore((state) => state.setDeliveryAddress);
   const signOut = useSessionStore((state) => state.signOut);
+  const [isAddressSheetOpen, setIsAddressSheetOpen] = useState(false);
 
   const fullName = session?.fullName ?? 'Guest Shopper';
 
@@ -56,20 +60,28 @@ export function CustomerProfileScreen() {
         </View>
 
         <View style={styles.menuCard}>
-          <View style={styles.menuRow}>
+          <Pressable
+            onPress={() => setIsAddressSheetOpen(true)}
+            style={styles.menuRow}
+            accessibilityRole="button"
+            accessibilityLabel="Manage delivery addresses"
+          >
             <View style={styles.menuLeft}>
               <AppIcon name="location_on" size={20} color={palette.primary} />
-              <View>
-                <Text style={[typography.labelLg, styles.title]}>
+              <View style={styles.addressMeta}>
+                <Text style={[typography.labelLg, styles.title]} numberOfLines={1}>
                   {selectedAddress.buildingName}
                 </Text>
-                <Text style={[typography.bodySm, styles.subtitle]}>
+                <Text style={[typography.bodySm, styles.subtitle]} numberOfLines={1}>
                   {selectedAddress.flatDetail}
                 </Text>
               </View>
             </View>
-            <StatusBadge label="Verified" tone="soft" />
-          </View>
+            <StatusBadge
+              label={selectedAddress.hasSavedAddress ? 'Change' : 'Add'}
+              tone="soft"
+            />
+          </Pressable>
 
           <Pressable
             onPress={() => router.push('/(customer)/orders')}
@@ -101,6 +113,14 @@ export function CustomerProfileScreen() {
           onPress={handleLogout}
         />
       </ScrollView>
+
+      <DeliveryAddressSheet
+        visible={isAddressSheetOpen}
+        selectedBuildingName={selectedAddress.buildingName}
+        initialMode={selectedAddress.hasSavedAddress ? 'list' : 'add'}
+        onSelectAddress={setDeliveryAddress}
+        onClose={() => setIsAddressSheetOpen(false)}
+      />
     </View>
   );
 }
@@ -180,5 +200,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.gutterMd,
+    flex: 1,
+    minWidth: 0,
+  },
+  addressMeta: {
+    flex: 1,
+    minWidth: 0,
   },
 });

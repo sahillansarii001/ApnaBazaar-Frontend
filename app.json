@@ -37,7 +37,13 @@
         }
       ],
       "expo-font",
-      "expo-image"
+      "expo-image",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow Apna Bazaar to detect your current delivery location for faster address entry."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

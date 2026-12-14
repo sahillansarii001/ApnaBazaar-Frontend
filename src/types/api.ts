@@ -31,12 +31,93 @@ export interface LoginRequest {
   role?: UserRole;
 }
 
+export interface SignupAddressInput {
+  label: string;
+  flatNumber: string;
+  buildingName: string;
+  street: string;
+  area: string;
+  city: string;
+  state?: string;
+  pinCode: string;
+  latitude?: number;
+  longitude?: number;
+  deliveryInstructions?: string;
+}
+
+export interface SignupOtpRequest {
+  phone: string;
+  email: string;
+  firstName?: string;
+}
+
+export interface SignupOtpRequestResponse {
+  phone: string;
+  email: string;
+  expiresInSeconds: number;
+  emailDispatched: boolean;
+  smsDispatched: boolean;
+  devOtpHints?: {
+    phoneOtp?: string;
+    emailOtp?: string;
+  };
+}
+
+export interface SignupOtpVerifyRequest {
+  phone: string;
+  email: string;
+  phoneOtp: string;
+  emailOtp: string;
+}
+
+export interface SignupOtpVerifyResponse {
+  verified: boolean;
+  phoneVerified: boolean;
+  emailVerified: boolean;
+  registrationVerificationToken: string;
+}
+
+export interface ReverseGeocodedAddress {
+  formattedAddress: string;
+  street: string;
+  area: string;
+  city: string;
+  state: string;
+  pinCode: string;
+  buildingHint?: string;
+  latitude: number;
+  longitude: number;
+  source: 'google-maps' | 'osm-nominatim' | 'coordinate-fallback';
+}
+
+export interface CreateCustomerAddressRequest {
+  label: string;
+  name: string;
+  phoneNumber: string;
+  flatNumber: string;
+  buildingName: string;
+  street: string;
+  area: string;
+  city: string;
+  state?: string;
+  pinCode: string;
+  latitude?: number;
+  longitude?: number;
+  deliveryInstructions?: string;
+  isDefault?: boolean;
+}
+
 export interface RegisterRequest {
-  fullName: string;
+  firstName?: string;
+  lastName?: string;
+  fullName?: string;
   phone: string;
   email?: string;
   password: string;
+  confirmPassword?: string;
   role: 'customer' | 'vendor' | 'delivery' | 'building-admin';
+  registrationVerificationToken?: string;
+  address?: SignupAddressInput;
   buildingName?: string;
   flatNumber?: string;
 }

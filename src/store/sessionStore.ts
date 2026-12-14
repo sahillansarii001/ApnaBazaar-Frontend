@@ -4,12 +4,13 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { appEnv } from '@/constants/env';
 import { authService } from '@/services/authService';
+import { customerService } from '@/services/customerService';
 import {
   connectRealtimeSocket,
   disconnectRealtimeSocket,
 } from '@/services/socketClient';
-import type { RegisterRequest } from '@/types/api';
-import type { UserRole, UserSession } from '@/types/domain';
+import type { CreateCustomerAddressRequest, RegisterRequest } from '@/types/api';
+import type { CustomerSavedAddress, UserRole, UserSession } from '@/types/domain';
 
 export interface PendingAuthAction {
   redirectRoute: Href;
@@ -20,9 +21,11 @@ export interface PendingAuthAction {
 interface SessionState {
   session: UserSession | null;
   pendingAuthAction: PendingAuthAction | null;
+  savedAddresses: CustomerSavedAddress[];
   selectedAddress: {
     buildingName: string;
     flatDetail: string;
+    hasSavedAddress: boolean;
   };
   isAuthenticating: boolean;
   authError: string | null;
@@ -35,7 +38,16 @@ interface SessionState {
     role?: UserRole;
   }) => Promise<UserSession>;
   registerAccount: (payload: RegisterRequest) => Promise<UserSession>;
-  setDeliveryAddress: (buildingName: string, flatDetail: string) => void;
+  loadSavedAddresses: () => Promise<CustomerSavedAddress[]>;
+  saveCustomerAddress: (
+    payload: Omit<CreateCustomerAddressRequest, 'name' | 'phoneNumber'>
+  ) => Promise<CustomerSavedAddress | null>;
+  selectSavedAddress: (address: CustomerSavedAddress) => Promise<void>;
+  setDeliveryAddress: (
+    buildingName: string,
+    flatDetail: string,
+    hasSavedAddress?: boolean
+  ) => void;
   signOut: () => void;
 }
 
@@ -126,9 +138,11 @@ export const useSessionStore = create<SessionState>()(
     (set, get) => ({
       session: null,
       pendingAuthAction: null,
+      savedAddresses: [],
       selectedAddress: {
         buildingName: 'Green Park Residency',
         flatDetail: 'Flat 402, Indiranagar, Bengaluru',
+        hasSavedAddress: false,
       },
       isAuthenticating: false,
       authError: null,
@@ -161,15 +175,20 @@ export const useSessionStore = create<SessionState>()(
             ...(role ? { role } : {}),
           });
           connectRealtimeSocket(session.token);
+          const hasSavedAddress = session.hasSavedAddress ?? true;
           set({
             session,
             selectedAddress: {
               buildingName: session.buildingName,
               flatDetail: session.flatLabel,
+              hasSavedAddress,
             },
             isAuthenticating: false,
             authError: null,
           });
+          if (session.role === 'customer') {
+            void get().loadSavedAddresses();
+          }
           return session;
         } catch (error) {
           const message =
@@ -181,22 +200,42 @@ export const useSessionStore = create<SessionState>()(
 
       registerAccount: async (payload) => {
         set({ isAuthenticating: true, authError: null });
+        const displayFullName =
+          payload.fullName?.trim() ||
+          [payload.firstName?.trim(), payload.lastName?.trim()].filter(Boolean).join(' ');
         try {
           if (appEnv.useMockData) {
             const template = DEFAULT_ROLE_PROFILE[payload.role];
+            const hasAddress = Boolean(payload.address || payload.buildingName);
+            const resolvedBuilding =
+              payload.address?.buildingName ??
+              payload.buildingName ??
+              (hasAddress ? template.buildingName : 'Add Delivery Address');
+            const resolvedFlatLabel = payload.address
+              ? `${payload.address.flatNumber}, ${payload.address.area}, ${payload.address.city}`
+              : hasAddress
+                ? 'Flat 402, Indiranagar, Bengaluru'
+                : 'Tap to add flat & building before checkout';
+
             const mockSession: UserSession = {
               ...template,
               role: payload.role,
-              fullName: payload.fullName.trim(),
+              fullName: displayFullName || template.fullName,
+              firstName: payload.firstName,
+              lastName: payload.lastName,
+              email: payload.email ?? template.email,
               phone: `+91 ${payload.phone.trim()}`,
-              buildingName: payload.buildingName ?? template.buildingName,
+              buildingName: resolvedBuilding,
+              flatLabel: resolvedFlatLabel,
+              hasSavedAddress: hasAddress,
               token: `mock-${payload.role}-token`,
             };
             set({
               session: mockSession,
               selectedAddress: {
                 buildingName: mockSession.buildingName,
-                flatDetail: 'Flat 402, Indiranagar, Bengaluru',
+                flatDetail: mockSession.flatLabel,
+                hasSavedAddress: hasAddress,
               },
               isAuthenticating: false,
             });
@@ -205,14 +244,19 @@ export const useSessionStore = create<SessionState>()(
 
           const session = await authService.register(payload);
           connectRealtimeSocket(session.token);
+          const hasSavedAddress = session.hasSavedAddress ?? Boolean(payload.address);
           set({
             session,
             selectedAddress: {
               buildingName: session.buildingName,
               flatDetail: session.flatLabel,
+              hasSavedAddress,
             },
             isAuthenticating: false,
           });
+          if (session.role === 'customer') {
+            void get().loadSavedAddresses();
+          }
           return session;
         } catch (error) {
           const message =
@@ -222,11 +266,154 @@ export const useSessionStore = create<SessionState>()(
         }
       },
 
-      setDeliveryAddress: (buildingName, flatDetail) =>
+      loadSavedAddresses: async () => {
+        const currentSession = get().session;
+        if (!currentSession || currentSession.role !== 'customer' || appEnv.useMockData) {
+          return get().savedAddresses;
+        }
+        try {
+          const addresses = await customerService.fetchAddresses(currentSession.token);
+          const primary = addresses.find((a) => a.isDefault) ?? addresses[0];
+          set((state) => ({
+            savedAddresses: addresses,
+            selectedAddress: primary
+              ? {
+                  buildingName: primary.buildingName,
+                  flatDetail: `${primary.flatNumber}, ${primary.area}, ${primary.city}`,
+                  hasSavedAddress: true,
+                }
+              : {
+                  buildingName: 'Add Delivery Address',
+                  flatDetail: 'Tap to add flat & building before checkout',
+                  hasSavedAddress: false,
+                },
+            session: state.session
+              ? {
+                  ...state.session,
+                  hasSavedAddress: Boolean(primary),
+                  ...(primary
+                    ? {
+                        buildingName: primary.buildingName,
+                        flatLabel: `${primary.flatNumber}, ${primary.area}, ${primary.city}`,
+                      }
+                    : {}),
+                }
+              : state.session,
+          }));
+          return addresses;
+        } catch {
+          return get().savedAddresses;
+        }
+      },
+
+      saveCustomerAddress: async (addressInput) => {
+        const currentSession = get().session;
+        const flatDetail = `${addressInput.flatNumber}, ${addressInput.area}, ${addressInput.city}`;
+        if (!currentSession || appEnv.useMockData) {
+          const localAddress: CustomerSavedAddress = {
+            _id: `local-addr-${Date.now()}`,
+            label: addressInput.label,
+            name: currentSession?.fullName ?? 'Neighbour',
+            phoneNumber: currentSession?.phone ?? '+91 98450 12345',
+            buildingName: addressInput.buildingName,
+            flatNumber: addressInput.flatNumber,
+            street: addressInput.street,
+            area: addressInput.area,
+            city: addressInput.city,
+            state: addressInput.state ?? 'Karnataka',
+            pinCode: addressInput.pinCode,
+            latitude: addressInput.latitude,
+            longitude: addressInput.longitude,
+            deliveryInstructions: addressInput.deliveryInstructions,
+            isDefault: true,
+          };
+          set((state) => ({
+            savedAddresses: [
+              localAddress,
+              ...state.savedAddresses.map((entry) => ({ ...entry, isDefault: false })),
+            ],
+            selectedAddress: {
+              buildingName: addressInput.buildingName,
+              flatDetail,
+              hasSavedAddress: true,
+            },
+            session: state.session
+              ? {
+                  ...state.session,
+                  buildingName: addressInput.buildingName,
+                  flatLabel: flatDetail,
+                  hasSavedAddress: true,
+                }
+              : state.session,
+          }));
+          return localAddress;
+        }
+
+        const created = await customerService.createAddress(
+          {
+            ...addressInput,
+            name: currentSession.fullName,
+            phoneNumber: currentSession.phone,
+            isDefault: true,
+          },
+          currentSession.token
+        );
         set((state) => ({
-          selectedAddress: { buildingName, flatDetail },
+          savedAddresses: [
+            created,
+            ...state.savedAddresses
+              .filter((entry) => entry._id !== created._id)
+              .map((entry) => ({ ...entry, isDefault: false })),
+          ],
+          selectedAddress: {
+            buildingName: created.buildingName,
+            flatDetail: `${created.flatNumber}, ${created.area}, ${created.city}`,
+            hasSavedAddress: true,
+          },
           session: state.session
-            ? { ...state.session, buildingName, flatLabel: flatDetail }
+            ? {
+                ...state.session,
+                buildingName: created.buildingName,
+                flatLabel: `${created.flatNumber}, ${created.area}, ${created.city}`,
+                hasSavedAddress: true,
+              }
+            : state.session,
+        }));
+        return created;
+      },
+
+      selectSavedAddress: async (address) => {
+        const currentSession = get().session;
+        const flatDetail = `${address.flatNumber}, ${address.area}, ${address.city}`;
+        if (currentSession && !appEnv.useMockData && !address._id.startsWith('local-addr-')) {
+          await customerService.setDefaultAddress(address._id, currentSession.token).catch(() => null);
+        }
+        set((state) => ({
+          savedAddresses: state.savedAddresses.map((entry) => ({
+            ...entry,
+            isDefault: entry._id === address._id,
+          })),
+          selectedAddress: {
+            buildingName: address.buildingName,
+            flatDetail,
+            hasSavedAddress: true,
+          },
+          session: state.session
+            ? {
+                ...state.session,
+                buildingName: address.buildingName,
+                flatLabel: flatDetail,
+                hasSavedAddress: true,
+              }
+            : state.session,
+        }));
+      },
+
+      setDeliveryAddress: (buildingName, flatDetail, hasSavedAddress = true) =>
+        set((state) => ({
+          selectedAddress: { buildingName, flatDetail, hasSavedAddress },
+          session: state.session
+            ? { ...state.session, buildingName, flatLabel: flatDetail, hasSavedAddress }
             : state.session,
         })),
 
@@ -236,7 +423,17 @@ export const useSessionStore = create<SessionState>()(
         if (!appEnv.useMockData && token) {
           void authService.logout(token);
         }
-        set({ session: null, pendingAuthAction: null, authError: null });
+        set({
+          session: null,
+          savedAddresses: [],
+          selectedAddress: {
+            buildingName: 'Green Park Residency',
+            flatDetail: 'Flat 402, Indiranagar, Bengaluru',
+            hasSavedAddress: false,
+          },
+          pendingAuthAction: null,
+          authError: null,
+        });
       },
     }),
     {

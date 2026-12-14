@@ -16,7 +16,7 @@
 - **Navigation**: Expo Router `~58.1.0` (`src/app/` file-based routing)
 - **State & Data**: Zustand `^5.1.0`, TanStack Query `^5.108.7`
 - **Forms & Validation**: React Hook Form `^7.93.0`, Zod `^4.6.7`, `@hookform/resolvers`
-- **Media, Graphics & Hardware**: `expo-image`, `expo-camera`, `react-native-svg`, `react-native-reanimated`, `react-native-gesture-handler`, `@expo/vector-icons`
+- **Media, Graphics & Hardware**: `expo-image`, `expo-camera`, `expo-location`, `react-native-svg`, `react-native-reanimated`, `react-native-gesture-handler`, `@expo/vector-icons`
 - **Fonts**: `@expo-google-fonts/inter`, `@expo-google-fonts/noto-sans-devanagari`, `@expo-google-fonts/jetbrains-mono`
 - **Realtime Readiness**: `socket.io-client`
 
@@ -38,7 +38,7 @@
 
 ### Auth & Sign In (`(auth)`)
 - `role-portal` (`RolePortalScreen`): Focused credential login screen asking only for email or mobile number (`identifier`) and password against `/api/v1/auth/login`, routing users automatically to their assigned dashboard (`ROLE_ENTRY_ROUTES`).
-- `register` (`RegisterScreen`): Account registration form submitting `/api/v1/auth/register` with role selector and Zod validation.
+- `register` (`RegisterScreen`): Multi-step Customer onboarding flow collecting First Name, Last Name, Phone Number, Email, and optional Save Address As (`Home`, `Work`, `Hotel`, `Other` custom label + GPS auto-fill), followed by a 2-channel Phone & Email OTP verification page (`DualOtpVerificationStep`) and Password + Confirm Password step (`SetPasswordStep`), alongside partner/admin registration.
 
 ### Customer App (`(customer)` — 5 Stitch screens + tab completion)
 - `index` (`CustomerHomeScreen`): Location selector, cart badge, greeting + `Apna बाजार` header, search bar, Group Buying promo banner, 5×2 category grid, active Group Deal card, horizontal nearby shops, 2-column popular discounts, quick reorder.
@@ -211,6 +211,7 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 - `src/components/common/ProgressBar.tsx`: Animated linear progress indicator built with `react-native-reanimated`.
 - `src/components/common/SectionHeader.tsx`: Shared section heading with optional status badge, right link action, or muted subtitle.
 - `src/components/common/StatusBadge.tsx`: Status pill badges (`StatusBadge`), counter pills (`NumericBadge`), and notification indicators (`NotificationDot`).
+- `src/components/forms/DeliveryAddressFields.tsx`: Shared address form component featuring **Use Current Location** GPS reverse-geocoding auto-fill, **Save Address As** (`Home`, `Work`, `Hotel`, `Other` with custom label input), full street/area/city/PIN fields, and validation helpers (`validateAddressDraft`, `buildAddressPayload`).
 - `src/components/forms/FilterChipRow.tsx`: Horizontal chip bar rendering `FilterChipOption` tabs for filtering queues and catalogs.
 - `src/components/forms/SearchField.tsx`: Search bar input component with icon prefix and quick-clear trigger.
 - `src/components/modals/BottomSheetModal.tsx`: Edge-to-edge modal sheet container (and shared `SheetDetailCard` helper) with Android soft-keyboard offset, numeric max-height, and safe bottom insets.
@@ -229,12 +230,15 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 - `src/theme/typography.ts`: Loaded font definitions (`fontFamilies`) and shared text style presets (`typography`).
 - `src/types/api.ts`: API response envelopes (`ApiResponse<T>`, `PaginatedResponse<T>`) and typed mutation request contracts.
 - `src/types/domain.ts`: Domain interfaces and status unions for sessions, products, group deals, orders, delivery tasks, KYC docs, and building entities.
+- `src/utils/deviceLocation.ts`: Cross-platform GPS helper using `expo-location` (and Web Geolocation API) to resolve foreground coordinates for address auto-fill.
 - `src/utils/formatters.ts`: Display formatters (`formatRupees`, `formatUnitRate`, `formatInitials`, `clampPercentage`).
 
 ### Feature Screens, Components & Helpers (`src/features/`)
 
 #### Auth (`src/features/auth/`)
-- `src/features/auth/RegisterScreen.tsx`: New-user onboarding form validated with `react-hook-form` and `zod`, returning customers to any pending checkout route after registration.
+- `src/features/auth/RegisterScreen.tsx`: Multi-step registration screen coordinating Customer contact/address entry (`Step 1`), dual Phone + Email OTP verification (`Step 2`), and Password + Confirm Password creation (`Step 3`), plus Vendor/Delivery/Building Admin registration.
+- `src/features/auth/components/DualOtpVerificationStep.tsx`: Step-2 UI displaying separate 6-digit Mobile Number OTP and Email Address OTP verification sections with countdown resend and error handling.
+- `src/features/auth/components/SetPasswordStep.tsx`: Step-3 password creation card validating minimum length and password confirmation match before calling `/auth/register`.
 - `src/features/auth/RolePortalScreen.tsx`: Credential-only Sign In screen (`identifier` email/phone + password with visibility toggle) displaying pending checkout prompts, continue-browsing back navigation, and automatic post-login routing.
 
 #### Customer (`src/features/customer/`)
@@ -251,8 +255,8 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 - `src/features/customer/components/CategoryShortcutGrid.tsx`: Five-column category shortcut grid linking straight into filtered product browsing.
 - `src/features/customer/components/FeaturedGroupDealCard.tsx`: Active group-deal preview card on home showing progress, next tier price, and join action.
 - `src/features/customer/components/NearbyShopsCarousel.tsx`: Horizontal store strip highlighting nearby kirana ratings, ETAs, and active group deals.
-- `src/features/customer/components/ProductCatalogCard.tsx`: Shared 2-column grocery product card with discount tag, pricing, and quick add button.
-- `src/features/customer/components/DeliveryAddressSheet.tsx`: Modal address switcher (`SAVED_COMMUNITY_ADDRESSES`) updating the active residential community.
+- `src/features/customer/components/ProductCatalogCard.tsx`: Shared 2-column grocery product card with discount tag, pricing, quick Add button, and compact `- <qty> +` cart stepper synced to cart state.
+- `src/features/customer/components/DeliveryAddressSheet.tsx`: Saved customer address selector (`Home`, `Work`, `Hotel`, `Other`) and inline GPS/manual new-address creator used across Home, Profile, and pre-checkout gating.
 - `src/features/customer/components/CustomerNotificationsSheet.tsx`: Modal alert tray surfacing live group-deal progress and order dispatch notices.
 - `src/features/customer/components/DealTierBreakdownCard.tsx`: Live group-deal pricing header, savings estimator, progress bar, and 4-column tier matrix.
 - `src/features/customer/components/PriceProtectionNoticeCard.tsx`: Notice box guaranteeing locked tier pricing even if higher volume thresholds are missed.
@@ -329,14 +333,14 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 - `src/mocks/superAdminSeed.ts`: Seed platform customers, pending vendor KYC applications, marketplace orders, GMV data, and top shop stats.
 - `src/mocks/buildingAdminSeed.ts`: Seed floors/flats, resident requests, delivery coordination windows, floor batch metrics, and announcements.
 - `src/services/apiClient.ts`: Shared JSON HTTP helper (`requestJson`) injecting auth headers and translating both server errors and unreachable-host network errors into typed `ApiRequestError` responses.
-- `src/services/authService.ts`: Authentication service handling `/auth/login`, `/auth/register`, and role session mapping for mock or live API mode.
+- `src/services/authService.ts`: Authentication service handling `/auth/login`, `/auth/register/otp/request`, `/auth/register/otp/verify`, `/auth/register`, and role session mapping for mock or live API mode.
 - `src/services/buildingAdminService.ts`: Building-admin data adapter delegating to `/buildings/me/*`, `/residents/*`, `/announcements/*`, or `buildingAdminSeed`.
-- `src/services/customerService.ts`: Customer data adapter connecting catalog, cart, coupons, group deals, shares, multi-shop checkout, sandbox payment authorization, orders, and notifications.
+- `src/services/customerService.ts`: Customer data adapter connecting catalog, cart, coupons, group deals, shares, reverse-geocoding, saved customer addresses, multi-shop checkout, sandbox payment authorization, orders, and notifications.
 - `src/services/deliveryService.ts`: Delivery adapter connecting rider workspace, duty status, atomic assignment accept/reject, signed `ABQR1` QR token verification, delivery completion, and withdrawals.
 - `src/services/socketClient.ts`: Socket.IO client manager (`connectRealtimeSocket`, `subscribeToGroupDealRoom`, `subscribeToOrderRoom`, `disconnectRealtimeSocket`).
 - `src/services/superAdminService.ts`: Super-admin data adapter connecting platform overview analytics, vendor KYC approvals, customer moderation, and refund decisions.
 - `src/services/vendorService.ts`: Vendor data adapter connecting shop dashboard, open/closed toggle, order status transitions, inventory restock, SKU creation, group deals, and payouts.
-- `src/store/sessionStore.ts`: Auth state store handling `loginWithCredentials`, `registerAccount`, `pendingAuthAction` redirect state, `setDeliveryAddress`, and `signOut`.
+- `src/store/sessionStore.ts`: Auth state store handling `loginWithCredentials`, `registerAccount`, `loadSavedAddresses`, `saveCustomerAddress`, `selectSavedAddress`, `pendingAuthAction` redirect state, `setDeliveryAddress`, and `signOut`.
 - `src/store/customerStore.ts`: Customer store coordinating search/category filters, local guest cart merging on sign-in, authenticated group deal joins/launches, checkout, and pure pricing helpers.
 - `src/store/vendorStore.ts`: Vendor store managing shop status, order transitions/rejection, product additions/restocking/pricing, deal creation, and withdrawals.
 - `src/store/deliveryStore.ts`: Delivery store managing duty toggle, assignment acceptance/rejection, QR verification (`verifyPackageByCode`), completion, and payouts.

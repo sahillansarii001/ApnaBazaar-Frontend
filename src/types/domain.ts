@@ -7,15 +7,38 @@ export type UserRole =
   | 'super-admin'
   | 'building-admin';
 
+export type SavedAddressLabelPreset = 'Home' | 'Work' | 'Hotel' | 'Other';
+
+export interface CustomerSavedAddress {
+  _id: string;
+  label: string;
+  name: string;
+  phoneNumber: string;
+  buildingName: string;
+  flatNumber: string;
+  street: string;
+  area: string;
+  city: string;
+  state: string;
+  pinCode: string;
+  latitude?: number;
+  longitude?: number;
+  deliveryInstructions?: string;
+  isDefault: boolean;
+}
+
 export interface UserSession {
   id: string;
   role: UserRole;
   fullName: string;
+  firstName?: string;
+  lastName?: string;
   phone: string;
   email?: string | null;
   buildingName: string;
   flatLabel: string;
   addressLine: string;
+  hasSavedAddress?: boolean;
   token: string;
 }
 

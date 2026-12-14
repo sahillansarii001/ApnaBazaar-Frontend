@@ -9,13 +9,16 @@ import { productsSeed } from '@/mocks/customer/productsCatalogSeed';
 import { requestJson } from '@/services/apiClient';
 import type {
   ApiResponse,
+  CreateCustomerAddressRequest,
   CreateGroupDealRequest,
   JoinGroupDealRequest,
   PlaceOrderRequest,
+  ReverseGeocodedAddress,
 } from '@/types/api';
 import type {
   CartItem,
   CustomerOrderRecord,
+  CustomerSavedAddress,
   GroupDeal,
   ProductCategory,
   ProductItem,
@@ -308,6 +311,63 @@ export const customerService = {
     const apiResponse = await requestJson<
       ApiResponse<{ _id: string; title: string; body: string; category: string }[]>
     >('/notifications', { token });
+    return apiResponse.data;
+  },
+
+  async reverseGeocode(latitude: number, longitude: number): Promise<ReverseGeocodedAddress> {
+    if (appEnv.useMockData) {
+      return {
+        formattedAddress: '100 Feet Road, Indiranagar, Bengaluru 560038',
+        street: '100 Feet Road',
+        area: 'Indiranagar',
+        city: 'Bengaluru',
+        state: 'Karnataka',
+        pinCode: '560038',
+        buildingHint: 'Green Park Residency',
+        latitude,
+        longitude,
+        source: 'coordinate-fallback',
+      };
+    }
+
+    const query = `lat=${encodeURIComponent(String(latitude))}&lng=${encodeURIComponent(String(longitude))}`;
+    const apiResponse = await requestJson<ApiResponse<ReverseGeocodedAddress>>(
+      `/customers/maps/reverse-geocode?${query}`
+    );
+    return apiResponse.data;
+  },
+
+  async fetchAddresses(token: string): Promise<CustomerSavedAddress[]> {
+    const apiResponse = await requestJson<ApiResponse<CustomerSavedAddress[]>>(
+      '/customers/addresses',
+      { token }
+    );
+    return apiResponse.data;
+  },
+
+  async createAddress(
+    payload: CreateCustomerAddressRequest,
+    token: string
+  ): Promise<CustomerSavedAddress> {
+    const apiResponse = await requestJson<ApiResponse<CustomerSavedAddress>>(
+      '/customers/addresses',
+      {
+        method: 'POST',
+        body: payload,
+        token,
+      }
+    );
+    return apiResponse.data;
+  },
+
+  async setDefaultAddress(addressId: string, token: string): Promise<CustomerSavedAddress> {
+    const apiResponse = await requestJson<ApiResponse<CustomerSavedAddress>>(
+      `/customers/addresses/${addressId}/default`,
+      {
+        method: 'PATCH',
+        token,
+      }
+    );
     return apiResponse.data;
   },
 };

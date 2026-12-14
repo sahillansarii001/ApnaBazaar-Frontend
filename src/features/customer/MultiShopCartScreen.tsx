@@ -11,6 +11,7 @@ import {
   type CheckoutPaymentMethod,
   CheckoutPaymentSheet,
 } from '@/features/customer/components/CheckoutPaymentSheet';
+import { DeliveryAddressSheet } from '@/features/customer/components/DeliveryAddressSheet';
 import { VendorCartGroupCard } from '@/features/customer/components/VendorCartGroupCard';
 import { useCustomerStore } from '@/store/customerStore';
 import { useSessionStore } from '@/store/sessionStore';
@@ -22,6 +23,7 @@ export function MultiShopCartScreen() {
   const router = useRouter();
   const session = useSessionStore((state) => state.session);
   const selectedAddress = useSessionStore((state) => state.selectedAddress);
+  const setDeliveryAddress = useSessionStore((state) => state.setDeliveryAddress);
   const pendingAuthAction = useSessionStore((state) => state.pendingAuthAction);
   const requestSignInForAction = useSessionStore((state) => state.requestSignInForAction);
   const clearPendingAuthAction = useSessionStore((state) => state.clearPendingAuthAction);
@@ -33,14 +35,26 @@ export function MultiShopCartScreen() {
   const getGroupedCart = useCustomerStore((state) => state.getGroupedCart);
   const getBillSummary = useCustomerStore((state) => state.getBillSummary);
 
+  const [isAddressSheetOpen, setIsAddressSheetOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [isSubmittingCheckout, setIsSubmittingCheckout] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [selectedPaymentMethod, setSelectedPaymentMethod] =
     useState<CheckoutPaymentMethod>('UPI');
 
+  const needsSavedAddressFirst =
+    session?.role === 'customer' && !selectedAddress.hasSavedAddress;
+
+  const shouldResumeAddressBeforeCheckout =
+    needsSavedAddressFirst &&
+    !isLoading &&
+    cartItems.length > 0 &&
+    pendingAuthAction?.redirectRoute === '/(customer)/cart' &&
+    Boolean(pendingAuthAction?.autoOpenCheckout);
+
   const shouldResumeCheckout =
     session?.role === 'customer' &&
+    selectedAddress.hasSavedAddress &&
     !isLoading &&
     cartItems.length > 0 &&
     pendingAuthAction?.redirectRoute === '/(customer)/cart' &&
@@ -61,6 +75,10 @@ export function MultiShopCartScreen() {
   const handleProceedToCheckout = () => {
     if (!session) {
       promptOrderSignIn();
+      return;
+    }
+    if (needsSavedAddressFirst) {
+      setIsAddressSheetOpen(true);
       return;
     }
     setIsCheckoutOpen(true);
@@ -151,6 +169,23 @@ export function MultiShopCartScreen() {
           />
         </StickyFooterBar>
       ) : null}
+
+      <DeliveryAddressSheet
+        visible={isAddressSheetOpen || shouldResumeAddressBeforeCheckout}
+        selectedBuildingName={selectedAddress.buildingName}
+        initialMode="add"
+        requireAddressPrompt
+        onSelectAddress={setDeliveryAddress}
+        onAddressConfirmed={() => {
+          clearPendingAuthAction();
+          setIsAddressSheetOpen(false);
+          setIsCheckoutOpen(true);
+        }}
+        onClose={() => {
+          clearPendingAuthAction();
+          setIsAddressSheetOpen(false);
+        }}
+      />
 
       <CheckoutPaymentSheet
         visible={isCheckoutOpen || shouldResumeCheckout}
