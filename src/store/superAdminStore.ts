@@ -1,10 +1,17 @@
 import { create } from 'zustand';
 import { appEnv } from '@/constants/env';
 import {
+  buildingsSeed,
+  couponsSeed,
+  deliveryPartnersSeed,
+  groupCampaignsSeed,
   pendingVendorApplicationsSeed,
   platformCustomersSeed,
   platformGmvBarsSeed,
   platformOrdersSeed,
+  platformStatsSeed,
+  refundsSeed,
+  supportTicketsSeed,
   topPerformingShopsSeed,
 } from '@/mocks/superAdminSeed';
 import { superAdminService, type SuperAdminSnapshot } from '@/services/superAdminService';
@@ -43,18 +50,18 @@ function getToken(): string | undefined {
 }
 
 export const useSuperAdminStore = create<SuperAdminState>((set, get) => ({
-  customers: appEnv.useMockData ? platformCustomersSeed : [],
-  vendorApplications: appEnv.useMockData ? pendingVendorApplicationsSeed : [],
-  orders: appEnv.useMockData ? platformOrdersSeed : [],
+  customers: platformCustomersSeed,
+  vendorApplications: pendingVendorApplicationsSeed,
+  orders: platformOrdersSeed,
   gmvBars: platformGmvBarsSeed,
-  topShops: appEnv.useMockData ? topPerformingShopsSeed : [],
-  platformStats: undefined,
-  deliveryPartners: [],
-  refunds: [],
-  supportTickets: [],
-  buildings: [],
-  coupons: [],
-  groupCampaigns: [],
+  topShops: topPerformingShopsSeed,
+  platformStats: platformStatsSeed,
+  deliveryPartners: deliveryPartnersSeed,
+  refunds: refundsSeed,
+  supportTickets: supportTicketsSeed,
+  buildings: buildingsSeed,
+  coupons: couponsSeed,
+  groupCampaigns: groupCampaignsSeed,
   isLoading: false,
   syncError: null,
 
@@ -69,13 +76,13 @@ export const useSuperAdminStore = create<SuperAdminState>((set, get) => ({
         orders: overview.orders,
         gmvBars: overview.gmvBars,
         topShops: overview.topShops,
-        platformStats: overview.platformStats,
-        deliveryPartners: overview.deliveryPartners ?? [],
-        refunds: overview.refunds ?? [],
-        supportTickets: overview.supportTickets ?? [],
-        buildings: overview.buildings ?? [],
-        coupons: overview.coupons ?? [],
-        groupCampaigns: overview.groupCampaigns ?? [],
+        platformStats: overview.platformStats ?? platformStatsSeed,
+        deliveryPartners: overview.deliveryPartners ?? deliveryPartnersSeed,
+        refunds: overview.refunds ?? refundsSeed,
+        supportTickets: overview.supportTickets ?? supportTicketsSeed,
+        buildings: overview.buildings ?? buildingsSeed,
+        coupons: overview.coupons ?? couponsSeed,
+        groupCampaigns: overview.groupCampaigns ?? groupCampaignsSeed,
         isLoading: false,
       });
     } catch (error) {

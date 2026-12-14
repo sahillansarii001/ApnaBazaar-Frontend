@@ -1,9 +1,16 @@
 import { appEnv } from '@/constants/env';
 import {
+  buildingsSeed,
+  couponsSeed,
+  deliveryPartnersSeed,
+  groupCampaignsSeed,
   pendingVendorApplicationsSeed,
   platformCustomersSeed,
   platformGmvBarsSeed,
   platformOrdersSeed,
+  platformStatsSeed,
+  refundsSeed,
+  supportTicketsSeed,
   topPerformingShopsSeed,
 } from '@/mocks/superAdminSeed';
 import { requestJson } from '@/services/apiClient';
@@ -77,6 +84,13 @@ export const superAdminService = {
         orders: platformOrdersSeed,
         gmvBars: platformGmvBarsSeed,
         topShops: topPerformingShopsSeed,
+        deliveryPartners: deliveryPartnersSeed,
+        refunds: refundsSeed,
+        supportTickets: supportTicketsSeed,
+        buildings: buildingsSeed,
+        coupons: couponsSeed,
+        groupCampaigns: groupCampaignsSeed,
+        platformStats: platformStatsSeed,
       };
     }
     const apiResponse = await requestJson<ApiResponse<SuperAdminSnapshot>>(

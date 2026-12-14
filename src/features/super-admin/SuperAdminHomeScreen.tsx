@@ -8,7 +8,6 @@ import { MetricCard } from '@/components/cards/MetricCard';
 import { BrandLockup } from '@/components/common/BrandLockup';
 import { SectionHeader } from '@/components/common/SectionHeader';
 import { StatusBadge } from '@/components/common/StatusBadge';
-import { appEnv } from '@/constants/env';
 import { useSuperAdminStore } from '@/store/superAdminStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
@@ -22,11 +21,28 @@ export function SuperAdminHomeScreen() {
   const orders = useSuperAdminStore((state) => state.orders);
   const platformStats = useSuperAdminStore((state) => state.platformStats);
   const supportTickets = useSuperAdminStore((state) => state.supportTickets);
+  const customers = useSuperAdminStore((state) => state.customers);
+  const deliveryPartners = useSuperAdminStore((state) => state.deliveryPartners);
+  const groupCampaigns = useSuperAdminStore((state) => state.groupCampaigns);
 
-  const nextPendingVendor = vendorApplications[0];
+  const nextPendingVendor = vendorApplications.find((v) => v.status === 'pending') ?? vendorApplications[0];
   const latestOrder = orders[0];
   const latestTicket = supportTickets[0];
-  const isLive = !appEnv.useMockData && Boolean(platformStats);
+
+  const totalRevenue = platformStats?.totalRevenue ?? orders.reduce((sum, o) => sum + o.amount, 0);
+  const totalOrders = platformStats?.totalOrders ?? orders.length;
+  const customersCount = platformStats?.customersCount ?? customers.length;
+  const vendorsCount = platformStats?.vendorsCount ?? 312;
+  const pendingVendorsCount =
+    platformStats?.pendingVendorsCount ??
+    vendorApplications.filter((v) => v.status === 'pending').length;
+  const deliveryPartnersCount = platformStats?.deliveryPartnersCount ?? deliveryPartners.length;
+  const onlinePartnersCount =
+    platformStats?.onlinePartnersCount ??
+    deliveryPartners.filter((d) => d.isOnline).length;
+  const activeGroupDealsCount =
+    platformStats?.activeGroupDealsCount ??
+    groupCampaigns.filter((c) => c.status === 'ACTIVE' || c.status === 'active').length;
 
   return (
     <View style={styles.screen}>
@@ -61,7 +77,7 @@ export function SuperAdminHomeScreen() {
           <View style={styles.gridRow}>
             <MetricCard
               label="TODAY'S REVENUE"
-              value={isLive ? formatRupees(platformStats?.totalRevenue ?? 0) : '₹4,82,400'}
+              value={formatRupees(totalRevenue)}
               valueColor={palette.primary}
               subtitle="+16%"
               subtitleColor={palette.primary}
@@ -69,7 +85,7 @@ export function SuperAdminHomeScreen() {
             />
             <MetricCard
               label="TOTAL ORDERS"
-              value={isLive ? String(platformStats?.totalOrders ?? 0) : '1,428'}
+              value={totalOrders > 0 ? totalOrders.toLocaleString('en-IN') : '0'}
               subtitle="Today"
               onPress={() => router.push('/(super-admin)/orders')}
             />
@@ -77,17 +93,17 @@ export function SuperAdminHomeScreen() {
           <View style={styles.gridRow}>
             <MetricCard
               label="CUSTOMERS"
-              value={isLive ? String(platformStats?.customersCount ?? 0) : '24,810'}
-              subtitle={isLive ? 'Registered' : '+142'}
+              value={customersCount > 0 ? customersCount.toLocaleString('en-IN') : '0'}
+              subtitle="+142"
               subtitleColor={palette.primary}
               onPress={() => router.push('/(super-admin)/customers')}
             />
             <MetricCard
               label="VENDORS"
-              value={isLive ? String(platformStats?.vendorsCount ?? 0) : '312'}
+              value={vendorsCount > 0 ? vendorsCount.toLocaleString('en-IN') : '0'}
               trailingSlot={
                 <StatusBadge
-                  label={`${isLive ? (platformStats?.pendingVendorsCount ?? 0) : 5} Pending`}
+                  label={`${pendingVendorsCount} Pending`}
                   tone="accent"
                   pill
                 />
@@ -98,16 +114,16 @@ export function SuperAdminHomeScreen() {
           <View style={styles.gridRow}>
             <MetricCard
               label="DELIVERY PARTNERS"
-              value={isLive ? String(platformStats?.deliveryPartnersCount ?? 0) : '186'}
-              subtitle={`${isLive ? (platformStats?.onlinePartnersCount ?? 0) : 112} Online`}
+              value={deliveryPartnersCount > 0 ? deliveryPartnersCount.toLocaleString('en-IN') : '0'}
+              subtitle={`${onlinePartnersCount} Online`}
               subtitleColor={palette.primary}
               onPress={() => router.push('/(super-admin)/more')}
             />
             <MetricCard
               label="ACTIVE GROUP DEALS"
-              value={isLive ? String(platformStats?.activeGroupDealsCount ?? 0) : '48'}
+              value={activeGroupDealsCount > 0 ? activeGroupDealsCount.toLocaleString('en-IN') : '0'}
               valueColor={palette.primary}
-              subtitle={isLive ? 'Live campaigns' : '920 buyers'}
+              subtitle="Live campaigns"
               onPress={() => router.push('/(super-admin)/more')}
             />
           </View>
@@ -132,7 +148,7 @@ export function SuperAdminHomeScreen() {
           <View style={styles.section}>
             <SectionHeader
               title="Pending Vendor Approvals"
-              actionLabel={`Review (${isLive ? (platformStats?.pendingVendorsCount ?? vendorApplications.length) : 5})`}
+              actionLabel={`Review (${pendingVendorsCount})`}
               onActionPress={() => router.push('/(super-admin)/vendor-verification')}
             />
 
@@ -179,16 +195,16 @@ export function SuperAdminHomeScreen() {
               <Text style={[typography.labelMd, styles.title]} numberOfLines={1}>
                 {latestOrder
                   ? `Order ${latestOrder.orderNumber} • ${latestOrder.shopSummary}`
-                  : 'Order #AB-8492 • Sharma Grocery'}
+                  : 'No recent orders'}
               </Text>
               <Text style={[typography.bodySm, styles.subtitle]}>
                 {latestOrder
                   ? `${latestOrder.customerName} • ${latestOrder.paymentLabel}`
-                  : 'Sahil Verma • Group Deal • Paid (UPI)'}
+                  : 'System active'}
               </Text>
             </View>
             <Text style={[typography.labelMd, typography.tabular, styles.primaryText]}>
-              {latestOrder ? formatRupees(latestOrder.amount) : '₹352'}
+              {latestOrder ? formatRupees(latestOrder.amount) : '₹0'}
             </Text>
           </View>
 
@@ -197,13 +213,13 @@ export function SuperAdminHomeScreen() {
               <Text style={[typography.labelMd, styles.title]} numberOfLines={1}>
                 {latestTicket
                   ? `Ticket ${latestTicket.ticketCode} • ${latestTicket.subject}`
-                  : 'Ticket #TKT-204 • Missing item'}
+                  : 'No open support tickets'}
               </Text>
               <Text style={[typography.bodySm, styles.subtitle]}>
-                {latestTicket ? `${latestTicket.priority} Priority` : 'High Priority • Order #AB-8441'}
+                {latestTicket ? `${latestTicket.priority} Priority` : 'All issues resolved'}
               </Text>
             </View>
-            <StatusBadge label={latestTicket?.status ?? 'Open'} tone="error" pill />
+            <StatusBadge label={latestTicket?.status ?? 'Open'} tone={latestTicket ? 'error' : 'soft'} pill />
           </View>
         </View>
       </ScrollView>
@@ -265,11 +281,6 @@ const styles = StyleSheet.create({
   },
   section: {
     gap: spacing.gutterSm,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
   },
   title: {
     color: palette.onSurface,

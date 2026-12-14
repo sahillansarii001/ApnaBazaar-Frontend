@@ -5,7 +5,6 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { FilterChipRow } from '@/components/forms/FilterChipRow';
 import { BottomSheetModal, SheetDetailCard } from '@/components/modals/BottomSheetModal';
-import { appEnv } from '@/constants/env';
 import { useSuperAdminStore } from '@/store/superAdminStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
@@ -27,6 +26,9 @@ export function SuperAdminOrdersScreen() {
   const [statusFilter, setStatusFilter] = useState('All');
   const [selectedOrder, setSelectedOrder] = useState<PlatformOrderRecord | null>(null);
 
+  const vendorsCount = platformStats?.vendorsCount ?? 0;
+  const totalOrders = platformStats?.totalOrders ?? orders.length;
+
   const visibleOrders = useMemo(() => {
     if (statusFilter === 'All') return orders;
     return orders.filter((orderRecord) => orderRecord.status === statusFilter);
@@ -39,9 +41,7 @@ export function SuperAdminOrdersScreen() {
           <View>
             <Text style={[typography.titleLg, styles.title]}>Global Orders</Text>
             <Text style={[typography.bodySm, typography.tabular, styles.subtitle]}>
-              {!appEnv.useMockData && platformStats
-                ? `${platformStats.totalOrders} orders today across ${platformStats.vendorsCount} shops`
-                : '1,428 orders today across 312 shops'}
+              {`${totalOrders.toLocaleString('en-IN')} orders today across ${vendorsCount} shops`}
             </Text>
           </View>
           <StatusBadge label="98.4% SLA" tone="soft" pill />

@@ -138,3 +138,126 @@ export const topPerformingShopsSeed = [
     revenueText: '₹2,95,600',
   },
 ];
+
+export const deliveryPartnersSeed = [
+  {
+    id: 'dp-1',
+    partnerCode: 'DP-104',
+    fullName: 'Vikram Singh',
+    phone: '+91 98765 ••104',
+    zone: 'Indiranagar',
+    isOnline: true,
+    verificationStatus: 'APPROVED',
+    completedTrips: 184,
+  },
+  {
+    id: 'dp-2',
+    partnerCode: 'DP-209',
+    fullName: 'Suresh Kumar',
+    phone: '+91 98765 ••209',
+    zone: 'Domlur',
+    isOnline: true,
+    verificationStatus: 'APPROVED',
+    completedTrips: 92,
+  },
+  {
+    id: 'dp-3',
+    partnerCode: 'DP-312',
+    fullName: 'Amit Patel',
+    phone: '+91 98765 ••312',
+    zone: 'Koramangala',
+    isOnline: false,
+    verificationStatus: 'APPROVED',
+    completedTrips: 45,
+  },
+];
+
+export const refundsSeed = [
+  {
+    _id: 'ref-1',
+    amount: 280,
+    reason: 'Out of stock - Nandini Milk Packet 500ml',
+    status: 'REQUESTED',
+  },
+  {
+    _id: 'ref-2',
+    amount: 350,
+    reason: 'Damaged packaging during transit',
+    status: 'REQUESTED',
+  },
+  {
+    _id: 'ref-3',
+    amount: 190,
+    reason: 'Wrong item delivered',
+    status: 'APPROVED',
+  },
+];
+
+export const supportTicketsSeed = [
+  {
+    _id: 'tkt-204',
+    ticketCode: 'TKT-204',
+    subject: 'Missing item in order #AB-8441',
+    status: 'Open',
+    priority: 'High',
+  },
+  {
+    _id: 'tkt-205',
+    ticketCode: 'TKT-205',
+    subject: 'Late delivery complaint',
+    status: 'Open',
+    priority: 'Medium',
+  },
+  {
+    _id: 'tkt-201',
+    ticketCode: 'TKT-201',
+    subject: 'Payment failed but money deducted',
+    status: 'Resolved',
+    priority: 'High',
+  },
+];
+
+export const buildingsSeed = [
+  { _id: 'bld-1', name: 'Green Park Residency', area: 'Indiranagar', approvalStatus: 'APPROVED' },
+  { _id: 'bld-2', name: 'Green Heights', area: 'Domlur', approvalStatus: 'APPROVED' },
+  { _id: 'bld-3', name: 'Palm Meadows', area: 'Koramangala', approvalStatus: 'PENDING' },
+];
+
+export const couponsSeed = [
+  { _id: 'cpn-1', code: 'APNA100', title: '₹100 Off on First Order', isActive: true },
+  { _id: 'cpn-2', code: 'GROUP20', title: '20% Extra Off on Group Deals', isActive: true },
+  { _id: 'cpn-3', code: 'FREEDEL', title: 'Free Delivery for Green Park', isActive: false },
+];
+
+export const groupCampaignsSeed = [
+  {
+    _id: 'cmp-1',
+    campaignCode: 'CMP-8841',
+    title: 'Fortune Sunlite Oil 5L Combo',
+    currentQuantity: 34,
+    targetQuantity: 50,
+    status: 'ACTIVE',
+  },
+  {
+    _id: 'cmp-2',
+    campaignCode: 'CMP-8842',
+    title: 'Aashirvaad Atta 10kg Group Buy',
+    currentQuantity: 42,
+    targetQuantity: 40,
+    status: 'COMPLETED',
+  },
+];
+
+export const platformStatsSeed = {
+  totalRevenue: 482400,
+  totalOrders: 1428,
+  customersCount: 24810,
+  vendorsCount: 312,
+  pendingVendorsCount: 5,
+  deliveryPartnersCount: 186,
+  onlinePartnersCount: 112,
+  activeGroupDealsCount: 48,
+  openTicketsCount: 7,
+  pendingRefundsCount: 4,
+  groupSharePercent: 38.5,
+};

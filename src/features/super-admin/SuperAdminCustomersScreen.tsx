@@ -7,7 +7,6 @@ import { StatusBadge } from '@/components/common/StatusBadge';
 import { FilterChipRow } from '@/components/forms/FilterChipRow';
 import { SearchField } from '@/components/forms/SearchField';
 import { BottomSheetModal, SheetDetailCard } from '@/components/modals/BottomSheetModal';
-import { appEnv } from '@/constants/env';
 import { useSuperAdminStore } from '@/store/superAdminStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
@@ -25,18 +24,14 @@ export function SuperAdminCustomersScreen() {
 
   const blockedCount = customers.filter((c) => c.status === 'blocked').length;
   const activeCount = customers.filter((c) => c.status === 'active').length;
-  const totalCustomers = !appEnv.useMockData && platformStats
-    ? platformStats.customersCount
-    : 24810;
+  const newCount = customers.filter((c) => c.isNewToday).length;
+  const totalCustomers = platformStats?.customersCount ?? customers.length;
 
   const filterChips = [
     { id: 'all', label: 'All' },
     { id: 'active', label: 'Active' },
-    {
-      id: 'blocked',
-      label: appEnv.useMockData ? 'Blocked (120)' : `Blocked (${blockedCount})`,
-    },
-    { id: 'new', label: 'New' },
+    { id: 'blocked', label: `Blocked (${blockedCount})` },
+    { id: 'new', label: `New (${newCount})` },
   ];
 
   const matchingCustomers = useMemo(() => {
@@ -63,13 +58,11 @@ export function SuperAdminCustomersScreen() {
           <View>
             <Text style={[typography.titleLg, styles.title]}>Customers</Text>
             <Text style={[typography.bodySm, typography.tabular, styles.subtitle]}>
-              {appEnv.useMockData
-                ? '24,810 total • 142 new today'
-                : `${totalCustomers} total • ${customers.length} loaded`}
+              {`${totalCustomers.toLocaleString('en-IN')} total • ${customers.length} loaded`}
             </Text>
           </View>
           <StatusBadge
-            label={appEnv.useMockData ? '24,690 Active' : `${activeCount} Active`}
+            label={`${activeCount} Active`}
             tone="soft"
             pill
           />

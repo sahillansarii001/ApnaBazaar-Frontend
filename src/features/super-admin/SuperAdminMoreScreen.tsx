@@ -6,7 +6,6 @@ import { ActionButton } from '@/components/buttons/ActionButton';
 import { AppIcon } from '@/components/common/AppIcon';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
-import { appEnv } from '@/constants/env';
 import { superAdminService } from '@/services/superAdminService';
 import { useSessionStore } from '@/store/sessionStore';
 import { useSuperAdminStore } from '@/store/superAdminStore';
@@ -29,6 +28,7 @@ export function SuperAdminMoreScreen() {
   const signOut = useSessionStore((state) => state.signOut);
   const sessionToken = useSessionStore((state) => state.session?.token);
   const platformStats = useSuperAdminStore((state) => state.platformStats);
+  const vendorApplications = useSuperAdminStore((state) => state.vendorApplications);
   const deliveryPartners = useSuperAdminStore((state) => state.deliveryPartners);
   const groupCampaigns = useSuperAdminStore((state) => state.groupCampaigns);
   const buildings = useSuperAdminStore((state) => state.buildings);
@@ -45,13 +45,23 @@ export function SuperAdminMoreScreen() {
   const [busyRefundId, setBusyRefundId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const isLive = !appEnv.useMockData && Boolean(platformStats);
-  const openRefundsCount = isLive
-    ? (platformStats?.pendingRefundsCount ?? refunds.filter((r) => r.status === 'PENDING').length)
-    : 4;
-  const openTicketsCount = isLive
-    ? (platformStats?.openTicketsCount ?? supportTickets.filter((t) => t.status === 'OPEN').length)
-    : 7;
+  const vendorsCount = platformStats?.vendorsCount ?? 312;
+  const pendingVendorsCount =
+    platformStats?.pendingVendorsCount ??
+    vendorApplications.filter((v) => v.status === 'pending').length;
+  const partnersCount = platformStats?.deliveryPartnersCount ?? deliveryPartners.length;
+  const onlineCount =
+    platformStats?.onlinePartnersCount ??
+    deliveryPartners.filter((d) => d.isOnline).length;
+  const activeDealsCount =
+    platformStats?.activeGroupDealsCount ??
+    groupCampaigns.filter((c) => c.status === 'ACTIVE' || c.status === 'active').length;
+  const openRefundsCount =
+    platformStats?.pendingRefundsCount ??
+    refunds.filter((r) => r.status === 'REQUESTED' || r.status === 'PENDING').length;
+  const openTicketsCount =
+    platformStats?.openTicketsCount ??
+    supportTickets.filter((t) => t.status === 'OPEN' || t.status === 'Open').length;
 
   const handleDecideRefund = async (refundId: string, decision: 'APPROVED' | 'REJECTED') => {
     setActionError(null);
@@ -96,9 +106,7 @@ export function SuperAdminMoreScreen() {
                 <AppIcon name="storefront" size={24} color={palette.primary} />
                 <Text style={[typography.titleMd, styles.title]}>Vendors</Text>
                 <Text style={[typography.bodySm, styles.subtitle]}>
-                  {isLive
-                    ? `${platformStats?.vendorsCount ?? 0} active • ${platformStats?.pendingVendorsCount ?? 0} pending`
-                    : '312 active • 5 pending'}
+                  {`${vendorsCount} active • ${pendingVendorsCount} pending`}
                 </Text>
               </Pressable>
 
@@ -107,9 +115,7 @@ export function SuperAdminMoreScreen() {
                   setModuleSheet({
                     kind: 'delivery',
                     title: 'Delivery Partners',
-                    detail: isLive
-                      ? `${deliveryPartners.length} registered partners (${platformStats?.onlinePartnersCount ?? 0} online).`
-                      : '186 verified riders across Indiranagar, Domlur & Koramangala. 112 currently online.',
+                    detail: `${partnersCount} registered delivery partners (${onlineCount} online across key operational zones).`,
                   })
                 }
                 style={styles.moduleCard}
@@ -117,9 +123,7 @@ export function SuperAdminMoreScreen() {
                 <AppIcon name="two_wheeler" size={24} color={palette.primary} />
                 <Text style={[typography.titleMd, styles.title]}>Delivery Partners</Text>
                 <Text style={[typography.bodySm, styles.subtitle]}>
-                  {isLive
-                    ? `${platformStats?.deliveryPartnersCount ?? deliveryPartners.length} total • ${platformStats?.onlinePartnersCount ?? 0} online`
-                    : '186 total • 112 online'}
+                  {`${partnersCount} total • ${onlineCount} online`}
                 </Text>
               </Pressable>
             </View>
@@ -130,9 +134,7 @@ export function SuperAdminMoreScreen() {
                   setModuleSheet({
                     kind: 'groups',
                     title: 'Group Buying Monitor',
-                    detail: isLive
-                      ? `${groupCampaigns.length} group campaigns tracked from database.`
-                      : '48 active campaigns running across 64 partner apartments with 920 active buyers.',
+                    detail: `${activeDealsCount} live group buying campaigns running across partner societies.`,
                   })
                 }
                 style={styles.moduleCard}
@@ -140,9 +142,7 @@ export function SuperAdminMoreScreen() {
                 <AppIcon name="groups" size={24} color={palette.primary} />
                 <Text style={[typography.titleMd, styles.title]}>Group Buying</Text>
                 <Text style={[typography.bodySm, styles.subtitle]}>
-                  {isLive
-                    ? `${platformStats?.activeGroupDealsCount ?? groupCampaigns.length} live campaigns`
-                    : '48 live campaigns'}
+                  {`${activeDealsCount} live campaigns`}
                 </Text>
               </Pressable>
 
@@ -151,9 +151,7 @@ export function SuperAdminMoreScreen() {
                   setModuleSheet({
                     kind: 'buildings',
                     title: 'Buildings & Zones',
-                    detail: isLive
-                      ? `${buildings.length} partner buildings registered on Apna बाजार.`
-                      : '64 verified residential societies including Green Park Residency and Green Heights.',
+                    detail: `${buildings.length} verified residential societies registered on Apna बाजार.`,
                   })
                 }
                 style={styles.moduleCard}
@@ -161,7 +159,7 @@ export function SuperAdminMoreScreen() {
                 <AppIcon name="apartment" size={24} color={palette.primary} />
                 <Text style={[typography.titleMd, styles.title]}>Buildings &amp; Zones</Text>
                 <Text style={[typography.bodySm, styles.subtitle]}>
-                  {isLive ? `${buildings.length} apartments` : '64 apartments'}
+                  {`${buildings.length} apartments`}
                 </Text>
               </Pressable>
             </View>
@@ -178,9 +176,9 @@ export function SuperAdminMoreScreen() {
                 setModuleSheet({
                   kind: 'settlements',
                   title: 'Payments & Settlements',
-                  detail: isLive
-                    ? `Total tracked platform GMV: ${formatRupees(platformStats?.totalRevenue ?? 0)}. Next vendor payout batch runs daily at 9:00 AM.`
-                    : 'Next daily vendor payout batch (₹3,84,200) scheduled for 9:00 AM.',
+                  detail: `Total tracked platform GMV: ${formatRupees(
+                    platformStats?.totalRevenue ?? 482400
+                  )}. Daily vendor payout batch runs automatically at 9:00 AM.`,
                 })
               }
               style={styles.listRow}
@@ -199,9 +197,7 @@ export function SuperAdminMoreScreen() {
                 setModuleSheet({
                   kind: 'refunds',
                   title: 'Refund Management',
-                  detail: isLive
-                    ? `${openRefundsCount} pending refund requests in queue.`
-                    : '4 open refund requests totalling ₹1,260 awaiting approval.',
+                  detail: `${openRefundsCount} pending refund requests in queue awaiting admin verification.`,
                 })
               }
               style={[styles.listRow, styles.rowDivider]}
@@ -218,9 +214,7 @@ export function SuperAdminMoreScreen() {
                 setModuleSheet({
                   kind: 'coupons',
                   title: 'Coupons & Promotions',
-                  detail: isLive
-                    ? `${coupons.filter((c) => c.isActive).length} active coupons configured.`
-                    : '8 active city-wide and first-group-order promo rules.',
+                  detail: `${coupons.filter((c) => c.isActive).length} active promotional campaign rules running live.`,
                 })
               }
               style={[styles.listRow, styles.rowDivider]}
@@ -232,7 +226,7 @@ export function SuperAdminMoreScreen() {
                 </Text>
               </View>
               <Text style={[typography.bodySm, styles.subtitle]}>
-                {isLive ? `${coupons.filter((c) => c.isActive).length} active` : '8 active'}
+                {`${coupons.filter((c) => c.isActive).length} active`}
               </Text>
             </Pressable>
 
@@ -241,9 +235,7 @@ export function SuperAdminMoreScreen() {
                 setModuleSheet({
                   kind: 'support',
                   title: 'Support & Complaints',
-                  detail: isLive
-                    ? `${openTicketsCount} open support tickets.`
-                    : '7 open support tickets including #TKT-204 (Missing item).',
+                  detail: `${openTicketsCount} open customer and vendor support tickets in queue.`,
                 })
               }
               style={[styles.listRow, styles.rowDivider]}
@@ -338,7 +330,7 @@ export function SuperAdminMoreScreen() {
                 </View>
                 <StatusBadge label={refund.status} tone="accent" pill />
               </View>
-              {refund.status === 'PENDING' ? (
+              {refund.status === 'PENDING' || refund.status === 'REQUESTED' ? (
                 <View style={styles.refundActions}>
                   <ActionButton
                     label="Approve"

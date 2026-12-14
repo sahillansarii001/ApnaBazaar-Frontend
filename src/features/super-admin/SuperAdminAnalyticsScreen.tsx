@@ -2,7 +2,6 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MetricCard } from '@/components/cards/MetricCard';
 import { StatusBadge } from '@/components/common/StatusBadge';
-import { appEnv } from '@/constants/env';
 import { useSuperAdminStore } from '@/store/superAdminStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
@@ -12,9 +11,11 @@ export function SuperAdminAnalyticsScreen() {
   const insets = useSafeAreaInsets();
   const topShops = useSuperAdminStore((state) => state.topShops);
   const platformStats = useSuperAdminStore((state) => state.platformStats);
-  const isLive = !appEnv.useMockData && Boolean(platformStats);
-  const gmvValue = platformStats?.totalRevenue ?? 0;
+  const orders = useSuperAdminStore((state) => state.orders);
+
+  const gmvValue = platformStats?.totalRevenue ?? orders.reduce((sum, o) => sum + o.amount, 0);
   const commissionValue = Math.round(gmvValue * 0.04);
+  const groupSharePercent = platformStats?.groupSharePercent ?? 38.5;
 
   return (
     <View style={styles.screen}>
@@ -37,12 +38,12 @@ export function SuperAdminAnalyticsScreen() {
           <Text style={[typography.labelMd, styles.heroLabel]}>Monthly Platform GMV</Text>
           <View style={styles.heroValueRow}>
             <Text style={[typography.displayLgMobile, typography.tabular, styles.heroValue]}>
-              {isLive ? formatRupees(gmvValue) : '₹1.42 Cr'}
+              {formatRupees(gmvValue)}
             </Text>
             <StatusBadge label="+22.4% MoM" tone="primary" pill />
           </View>
           <Text style={[typography.bodySm, typography.tabular, styles.heroLabel]}>
-            Platform Commission (4%): {isLive ? formatRupees(commissionValue) : '₹5,68,000'}
+            Platform Commission (4%): {formatRupees(commissionValue)}
           </Text>
         </View>
 
@@ -50,7 +51,7 @@ export function SuperAdminAnalyticsScreen() {
           <View style={styles.gridRow}>
             <MetricCard
               label="GROUP BUY SHARE"
-              value={isLive ? `${platformStats?.groupSharePercent ?? 0}%` : '38.5%'}
+              value={`${groupSharePercent}%`}
               valueColor={palette.primary}
             />
             <MetricCard label="AVG DELIVERY TIME" value="19 mins" />
