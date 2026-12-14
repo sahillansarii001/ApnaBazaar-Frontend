@@ -67,7 +67,7 @@ const rawSocketUrl = process.env.EXPO_PUBLIC_SOCKET_URL ?? 'http://localhost:400
 export const appEnv = {
   apiBaseUrl: resolveReachableUrl(rawApiUrl),
   socketUrl: resolveReachableUrl(rawSocketUrl),
-  useMockData: (process.env.EXPO_PUBLIC_USE_MOCK_DATA ?? 'true') !== 'false',
+  useMockData: (process.env.EXPO_PUBLIC_USE_MOCK_DATA ?? 'false') === 'true',
   supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL ?? '',
   supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '',
   razorpayKeyId: process.env.EXPO_PUBLIC_RAZORPAY_KEY_ID ?? '',

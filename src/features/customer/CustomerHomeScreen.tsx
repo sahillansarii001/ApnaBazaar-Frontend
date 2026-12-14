@@ -4,7 +4,6 @@ import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { SectionHeader } from '@/components/common/SectionHeader';
-import { appEnv } from '@/constants/env';
 import { stitchImages } from '@/constants/stitchImages';
 import { CategoryShortcutGrid } from '@/features/customer/components/CategoryShortcutGrid';
 import { CustomerHomeHeader } from '@/features/customer/components/CustomerHomeHeader';
@@ -103,7 +102,7 @@ export function CustomerHomeScreen() {
         showsVerticalScrollIndicator={false}
       >
         <GroupBuyingPromoBanner
-          liveDealsCount={appEnv.useMockData ? groupDeals.length + 9 : groupDeals.length}
+          liveDealsCount={groupDeals.length}
           onPress={() => router.push('/(customer)/group-deals')}
         />
 

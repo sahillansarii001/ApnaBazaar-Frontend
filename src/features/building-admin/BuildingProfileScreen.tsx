@@ -7,7 +7,6 @@ import { ActionButton } from '@/components/buttons/ActionButton';
 import { AppIcon } from '@/components/common/AppIcon';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
-import { appEnv } from '@/constants/env';
 import { stitchImages } from '@/constants/stitchImages';
 import { useBuildingAdminStore } from '@/store/buildingAdminStore';
 import { useSessionStore } from '@/store/sessionStore';
@@ -45,7 +44,7 @@ export function BuildingProfileScreen() {
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) }]}>
         <View>
           <Text style={[typography.titleLg, styles.title]}>Building Profile</Text>
-          <Text style={[typography.bodySm, styles.subtitle]}>{societyFullName}</Text>
+          <Text style={[typography.bodySm, styles.subtitle]}>{societyFullName || buildingName}</Text>
         </View>
         <StatusBadge label="Verified" tone="primary" pill />
       </View>
@@ -63,7 +62,7 @@ export function BuildingProfileScreen() {
           />
           <View style={styles.heroBody}>
             <View style={styles.heroText}>
-              <Text style={[typography.titleLg, styles.title]}>{buildingName}</Text>
+              <Text style={[typography.titleLg, styles.title]}>{buildingName || 'Building'}</Text>
               <Text style={[typography.bodySm, styles.subtitle]}>{address}</Text>
             </View>
             <ActionButton
@@ -82,19 +81,19 @@ export function BuildingProfileScreen() {
         <View style={styles.metricsRow}>
           <View style={styles.metricTile}>
             <Text style={[typography.headlineMd, typography.tabular, styles.title]}>
-              {appEnv.useMockData ? 4 : floors.length}
+              {floors.length}
             </Text>
             <Text style={[typography.bodySm, styles.subtitle]}>Floors</Text>
           </View>
           <View style={styles.metricTile}>
             <Text style={[typography.headlineMd, typography.tabular, styles.title]}>
-              {appEnv.useMockData ? 48 : totalFlatsCount}
+              {totalFlatsCount}
             </Text>
             <Text style={[typography.bodySm, styles.subtitle]}>Flats</Text>
           </View>
           <View style={styles.metricTile}>
             <Text style={[typography.headlineMd, typography.tabular, styles.primaryText]}>
-              {appEnv.useMockData ? 41 : verifiedResidentsCount}
+              {verifiedResidentsCount}
             </Text>
             <Text style={[typography.bodySm, styles.subtitle]}>Residents</Text>
           </View>
@@ -103,7 +102,7 @@ export function BuildingProfileScreen() {
         <View style={styles.settingsCard}>
           <View style={styles.adminRow}>
             <View>
-              <Text style={[typography.labelLg, styles.title]}>{adminName}</Text>
+              <Text style={[typography.labelLg, styles.title]}>{adminName || 'Admin'}</Text>
               <Text style={[typography.bodySm, styles.subtitle]}>
                 Building Admin • {adminPhone}
               </Text>

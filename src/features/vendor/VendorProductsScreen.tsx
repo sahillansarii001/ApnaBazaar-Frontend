@@ -5,7 +5,6 @@ import { AppIcon } from '@/components/common/AppIcon';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { FilterChipRow } from '@/components/forms/FilterChipRow';
 import { SearchField } from '@/components/forms/SearchField';
-import { appEnv } from '@/constants/env';
 import { VendorInventoryCard } from '@/features/vendor/components/VendorInventoryCard';
 import {
   VendorProductFormSheet,
@@ -29,17 +28,13 @@ export function VendorProductsScreen() {
   const [editingProduct, setEditingProduct] = useState<VendorInventoryItem | null>(null);
 
   const lowStockCount = products.filter((inventoryItem) => inventoryItem.isLowStock).length;
-  const totalDisplayedCount = appEnv.useMockData ? products.length + 144 : products.length;
-  const displayedLowStockCount = appEnv.useMockData ? lowStockCount + 3 : lowStockCount;
-  const activeCountLabel = appEnv.useMockData
-    ? '142 Active'
-    : `${Math.max(0, products.length)} Active`;
+  const activeCountLabel = `${products.length} Active`;
 
   const filterChips = [
-    { id: 'all', label: `All (${totalDisplayedCount})` },
+    { id: 'all', label: `All (${products.length})` },
     { id: 'Rice & Grains', label: 'Rice & Grains' },
     { id: 'Atta & Flour', label: 'Atta & Flour' },
-    { id: 'low', label: `Low Stock (${displayedLowStockCount})` },
+    { id: 'low', label: `Low Stock (${lowStockCount})` },
   ];
 
   const matchingInventoryItems = useMemo(() => {
@@ -84,7 +79,7 @@ export function VendorProductsScreen() {
           <View>
             <Text style={[typography.headlineMd, styles.titleText]}>Products</Text>
             <Text style={[typography.bodySm, typography.tabular, styles.subtitleText]}>
-              {totalDisplayedCount} items listed • {displayedLowStockCount} low stock
+              {products.length} items listed • {lowStockCount} low stock
             </Text>
           </View>
           <StatusBadge label={activeCountLabel} tone="soft" pill />

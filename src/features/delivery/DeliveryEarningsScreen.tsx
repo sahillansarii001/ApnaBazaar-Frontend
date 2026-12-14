@@ -4,7 +4,6 @@ import { BarChartCard } from '@/components/cards/BarChartCard';
 import { MetricCard } from '@/components/cards/MetricCard';
 import { AppIcon } from '@/components/common/AppIcon';
 import { StatusBadge } from '@/components/common/StatusBadge';
-import { appEnv } from '@/constants/env';
 import { useDeliveryStore } from '@/store/deliveryStore';
 import { useSessionStore } from '@/store/sessionStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
@@ -13,7 +12,7 @@ import { formatRupees } from '@/utils/formatters';
 
 export function DeliveryEarningsScreen() {
   const insets = useSafeAreaInsets();
-  const partnerName = useSessionStore((state) => state.session?.fullName ?? 'Vikram Singh');
+  const partnerName = useSessionStore((state) => state.session?.fullName ?? 'Delivery Partner');
   const availableBalance = useDeliveryStore((state) => state.availableBalance);
   const todayEarnings = useDeliveryStore((state) => state.todayEarnings);
   const completedOrders = useDeliveryStore((state) => state.completedOrders);
@@ -71,27 +70,32 @@ export function DeliveryEarningsScreen() {
               value={formatRupees(todayEarnings)}
               valueColor={palette.primary}
             />
-            <MetricCard label="WEEKLY EARNINGS" value="₹4,820" />
+            <MetricCard label="AVAILABLE BALANCE" value={formatRupees(availableBalance)} />
           </View>
           <View style={styles.gridRow}>
-            <MetricCard label="MONTHLY EARNINGS" value="₹19,450" />
             <MetricCard
               label="COMPLETED TRIPS"
-              value={appEnv.useMockData ? '318' : String(completedOrders)}
+              value={String(completedOrders)}
+            />
+            <MetricCard
+              label="PENDING PAYOUTS"
+              value={formatRupees(Math.max(0, availableBalance))}
             />
           </View>
         </View>
 
-        <BarChartCard
-          title="Weekly Trend"
-          subtitle="Pending settlement: ₹190"
-          rightSlot={<StatusBadge label="+12% vs last wk" tone="accent" pill />}
-          bars={weeklyTrend.map((dayEntry) => ({
-            label: dayEntry.day,
-            heightPercent: dayEntry.heightPercent,
-            color: dayEntry.color,
-          }))}
-        />
+        {weeklyTrend.length > 0 ? (
+          <BarChartCard
+            title="Weekly Trend"
+            subtitle={`Available balance: ${formatRupees(availableBalance)}`}
+            rightSlot={<StatusBadge label="Weekly" tone="accent" pill />}
+            bars={weeklyTrend.map((dayEntry) => ({
+              label: dayEntry.day,
+              heightPercent: dayEntry.heightPercent,
+              color: dayEntry.color,
+            }))}
+          />
+        ) : null}
 
         <View style={styles.card}>
           <Text style={[typography.titleMd, styles.title]}>
