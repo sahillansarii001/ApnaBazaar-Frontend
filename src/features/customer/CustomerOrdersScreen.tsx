@@ -5,6 +5,7 @@ import { ActionButton } from '@/components/buttons/ActionButton';
 import { EmptyState } from '@/components/common/EmptyState';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { useCustomerStore } from '@/store/customerStore';
+import { useSessionStore } from '@/store/sessionStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 import { formatRupees } from '@/utils/formatters';
@@ -12,6 +13,7 @@ import { formatRupees } from '@/utils/formatters';
 export function CustomerOrdersScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const session = useSessionStore((state) => state.session);
   const orders = useCustomerStore((state) => state.orders);
   const reorderLastOrder = useCustomerStore((state) => state.reorderLastOrder);
 
@@ -29,7 +31,15 @@ export function CustomerOrdersScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {orders.length === 0 ? (
+        {!session ? (
+          <EmptyState
+            icon="receipt_long"
+            title="Sign in to view your orders"
+            description="Browse groceries and build your cart freely. Sign in when you are ready to proceed with an order."
+            actionLabel="Sign In"
+            onActionPress={() => router.push('/(auth)/role-portal')}
+          />
+        ) : orders.length === 0 ? (
           <EmptyState
             icon="receipt_long"
             title="No orders yet"

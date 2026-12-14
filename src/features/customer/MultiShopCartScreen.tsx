@@ -20,8 +20,13 @@ import { formatRupees } from '@/utils/formatters';
 
 export function MultiShopCartScreen() {
   const router = useRouter();
+  const session = useSessionStore((state) => state.session);
   const selectedAddress = useSessionStore((state) => state.selectedAddress);
+  const pendingAuthAction = useSessionStore((state) => state.pendingAuthAction);
+  const requestSignInForAction = useSessionStore((state) => state.requestSignInForAction);
+  const clearPendingAuthAction = useSessionStore((state) => state.clearPendingAuthAction);
   const cartItems = useCustomerStore((state) => state.cartItems);
+  const isLoading = useCustomerStore((state) => state.isLoading);
   const incrementCartItem = useCustomerStore((state) => state.incrementCartItem);
   const decrementCartItem = useCustomerStore((state) => state.decrementCartItem);
   const checkoutMultiShopCart = useCustomerStore((state) => state.checkoutMultiShopCart);
@@ -34,13 +39,43 @@ export function MultiShopCartScreen() {
   const [selectedPaymentMethod, setSelectedPaymentMethod] =
     useState<CheckoutPaymentMethod>('UPI');
 
+  const shouldResumeCheckout =
+    session?.role === 'customer' &&
+    !isLoading &&
+    cartItems.length > 0 &&
+    pendingAuthAction?.redirectRoute === '/(customer)/cart' &&
+    Boolean(pendingAuthAction?.autoOpenCheckout);
+
   const shopGroups = getGroupedCart();
   const billSummary = getBillSummary();
 
+  const promptOrderSignIn = () => {
+    requestSignInForAction({
+      redirectRoute: '/(customer)/cart',
+      reason: 'Sign in with your Apna बाजार account to proceed with your order.',
+      autoOpenCheckout: true,
+    });
+    router.push('/(auth)/role-portal');
+  };
+
+  const handleProceedToCheckout = () => {
+    if (!session) {
+      promptOrderSignIn();
+      return;
+    }
+    setIsCheckoutOpen(true);
+  };
+
   const handleConfirmCheckout = async () => {
+    if (!session) {
+      setIsCheckoutOpen(false);
+      promptOrderSignIn();
+      return;
+    }
     setCheckoutError(null);
     setIsSubmittingCheckout(true);
     try {
+      clearPendingAuthAction();
       await checkoutMultiShopCart(selectedPaymentMethod);
       setIsCheckoutOpen(false);
       router.replace('/(customer)/orders');
@@ -111,14 +146,14 @@ export function MultiShopCartScreen() {
           <ActionButton
             label="Proceed to Checkout"
             icon="arrow_forward"
-            onPress={() => setIsCheckoutOpen(true)}
+            onPress={handleProceedToCheckout}
             style={styles.checkoutButton}
           />
         </StickyFooterBar>
       ) : null}
 
       <CheckoutPaymentSheet
-        visible={isCheckoutOpen}
+        visible={isCheckoutOpen || shouldResumeCheckout}
         buildingName={selectedAddress.buildingName}
         flatDetail={selectedAddress.flatDetail}
         finalTotal={billSummary.finalTotal}
@@ -130,6 +165,7 @@ export function MultiShopCartScreen() {
           void handleConfirmCheckout();
         }}
         onClose={() => {
+          clearPendingAuthAction();
           setCheckoutError(null);
           setIsCheckoutOpen(false);
         }}

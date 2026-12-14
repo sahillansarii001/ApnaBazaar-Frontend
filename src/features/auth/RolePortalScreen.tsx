@@ -32,7 +32,9 @@ export function RolePortalScreen() {
   const router = useRouter();
   const isAuthenticating = useSessionStore((state) => state.isAuthenticating);
   const authError = useSessionStore((state) => state.authError);
+  const pendingAuthAction = useSessionStore((state) => state.pendingAuthAction);
   const clearAuthError = useSessionStore((state) => state.clearAuthError);
+  const clearPendingAuthAction = useSessionStore((state) => state.clearPendingAuthAction);
   const loginWithCredentials = useSessionStore((state) => state.loginWithCredentials);
 
   const [showPassword, setShowPassword] = useState(false);
@@ -49,12 +51,31 @@ export function RolePortalScreen() {
     },
   });
 
+  const handleBackToBrowsing = () => {
+    clearAuthError();
+    clearPendingAuthAction();
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+    router.replace('/(customer)');
+  };
+
   const handleSignInSubmit = async (formValues: SignInFormValues) => {
     try {
       const authenticated = await loginWithCredentials({
         identifier: formValues.identifier,
         password: formValues.password,
       });
+      if (authenticated.role === 'customer' && pendingAuthAction?.redirectRoute) {
+        const destination = pendingAuthAction.redirectRoute;
+        if (!pendingAuthAction.autoOpenCheckout) {
+          clearPendingAuthAction();
+        }
+        router.replace(destination);
+        return;
+      }
+      clearPendingAuthAction();
       router.replace(ROLE_ENTRY_ROUTES[authenticated.role] ?? '/(customer)');
     } catch {
       // Surfacing error directly via sessionStore.authError
@@ -67,12 +88,22 @@ export function RolePortalScreen() {
       contentContainerStyle={[
         styles.scrollContent,
         {
-          paddingTop: Math.max(insets.top + 20, 36),
+          paddingTop: Math.max(insets.top + 12, 24),
           paddingBottom: Math.max(insets.bottom + 24, 32),
         },
       ]}
       showsVerticalScrollIndicator={false}
     >
+      <Pressable
+        onPress={handleBackToBrowsing}
+        accessibilityRole="button"
+        accessibilityLabel="Continue browsing home"
+        style={styles.backRowButton}
+      >
+        <AppIcon name="arrow_back" size={18} color={palette.primary} />
+        <Text style={[typography.labelMd, styles.backRowLabel]}>Continue Browsing</Text>
+      </Pressable>
+
       <View style={styles.brandIntroCard}>
         <View style={styles.brandLogoCenter}>
           <BrandLockup size="large" showTagline />
@@ -89,6 +120,15 @@ export function RolePortalScreen() {
             Your workspace and dashboard open automatically based on your account.
           </Text>
         </View>
+
+        {pendingAuthAction?.reason ? (
+          <View style={styles.reasonBanner}>
+            <AppIcon name="shopping_bag" size={16} color={palette.primary} />
+            <Text style={[typography.bodySm, styles.reasonBannerText]}>
+              {pendingAuthAction.reason}
+            </Text>
+          </View>
+        ) : null}
 
         <View style={styles.fieldGroup}>
           <Text style={[typography.labelMd, styles.fieldLabel]}>Email or Mobile Number</Text>
@@ -200,6 +240,32 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: spacing.pageMargin,
     gap: spacing.gutterLg,
+  },
+  backRowButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: spacing.gutterXs,
+    paddingHorizontal: spacing.gutterMd,
+    paddingVertical: 6,
+    borderRadius: radii.full,
+    backgroundColor: palette.primarySoft,
+  },
+  backRowLabel: {
+    color: palette.primary,
+  },
+  reasonBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.gutterSm,
+    backgroundColor: palette.primarySoft,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.gutterMd,
+    paddingVertical: spacing.gutterSm,
+  },
+  reasonBannerText: {
+    flex: 1,
+    color: palette.primary,
   },
   brandIntroCard: {
     backgroundColor: palette.surface,

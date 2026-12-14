@@ -1,3 +1,4 @@
+import type { Href } from 'expo-router';
 import { create } from 'zustand';
 import { appEnv } from '@/constants/env';
 import { authService } from '@/services/authService';
@@ -8,8 +9,15 @@ import {
 import type { RegisterRequest } from '@/types/api';
 import type { UserRole, UserSession } from '@/types/domain';
 
+export interface PendingAuthAction {
+  redirectRoute: Href;
+  reason?: string;
+  autoOpenCheckout?: boolean;
+}
+
 interface SessionState {
   session: UserSession | null;
+  pendingAuthAction: PendingAuthAction | null;
   selectedAddress: {
     buildingName: string;
     flatDetail: string;
@@ -17,6 +25,8 @@ interface SessionState {
   isAuthenticating: boolean;
   authError: string | null;
   clearAuthError: () => void;
+  requestSignInForAction: (action: PendingAuthAction) => void;
+  clearPendingAuthAction: () => void;
   loginWithCredentials: (params: {
     identifier: string;
     password: string;
@@ -84,6 +94,7 @@ const DEFAULT_ROLE_PROFILE: Record<UserRole, Omit<UserSession, 'role' | 'token'>
 
 export const useSessionStore = create<SessionState>((set, get) => ({
   session: null,
+  pendingAuthAction: null,
   selectedAddress: {
     buildingName: 'Green Park Residency',
     flatDetail: 'Flat 402, Indiranagar, Bengaluru',
@@ -92,6 +103,8 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   authError: null,
 
   clearAuthError: () => set({ authError: null }),
+  requestSignInForAction: (action) => set({ pendingAuthAction: action, authError: null }),
+  clearPendingAuthAction: () => set({ pendingAuthAction: null }),
 
   loginWithCredentials: async ({ identifier, password, role }) => {
     set({ isAuthenticating: true, authError: null });
@@ -192,6 +205,6 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     if (!appEnv.useMockData && token) {
       void authService.logout(token);
     }
-    set({ session: null, authError: null });
+    set({ session: null, pendingAuthAction: null, authError: null });
   },
 }));

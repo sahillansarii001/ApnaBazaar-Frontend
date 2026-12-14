@@ -7,10 +7,13 @@ import type { UserRole } from '@/types/domain';
 export function useRoleWorkspaceGuard(
   requiredRole: UserRole,
   hydrateWorkspace: (token?: string) => Promise<void>,
-  socketEvents: string[] = []
+  socketEvents: string[] = [],
+  allowGuest = false
 ): boolean {
   const session = useSessionStore((state) => state.session);
-  const authorized = Boolean(session && session.role === requiredRole) || appEnv.useMockData;
+  const authorized = allowGuest
+    ? !session || session.role === requiredRole || appEnv.useMockData
+    : Boolean(session && session.role === requiredRole) || appEnv.useMockData;
 
   useEffect(() => {
     if (!authorized) return;
@@ -18,7 +21,7 @@ export function useRoleWorkspaceGuard(
   }, [authorized, session?.token, hydrateWorkspace]);
 
   useEffect(() => {
-    if (!authorized || appEnv.useMockData || socketEvents.length === 0) {
+    if (!authorized || appEnv.useMockData || !session?.token || socketEvents.length === 0) {
       return;
     }
 

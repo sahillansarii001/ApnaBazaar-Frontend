@@ -96,6 +96,10 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
 
   hydrateCustomerWorkspace: async (explicitToken) => {
     const token = explicitToken ?? getAuthToken();
+    const guestCartItems =
+      !appEnv.useMockData && token
+        ? get().cartItems.filter((item) => item.id.startsWith('cart-'))
+        : [];
     set({ isLoading: true, syncError: null });
     try {
       const catalog = await customerService.fetchCatalog(token);
@@ -108,6 +112,24 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
       });
 
       if (!appEnv.useMockData && token) {
+        if (guestCartItems.length > 0) {
+          await Promise.all(
+            guestCartItems.map((guestItem) =>
+              customerService
+                .addCartItem(
+                  {
+                    productId: guestItem.productId,
+                    shopId: guestItem.shopId,
+                    quantity: guestItem.quantity,
+                    isGroupDeal: guestItem.isGroupDeal,
+                  },
+                  token
+                )
+                .catch(() => null)
+            )
+          );
+        }
+
         const [cartResponse, notices] = await Promise.all([
           customerService.fetchCart(token),
           customerService.fetchNotifications(token).catch(() => []),
@@ -122,6 +144,14 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
             body: n.body,
           })),
         });
+      } else if (!appEnv.useMockData && !token) {
+        set((state) => ({
+          orders: [],
+          notifications: [],
+          couponCode: null,
+          couponDiscount: 0,
+          cartItems: state.cartItems.filter((item) => item.id.startsWith('cart-')),
+        }));
       }
       set({ isLoading: false });
     } catch (error) {
@@ -242,7 +272,10 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
 
   applyCouponCode: async (code) => {
     const token = getAuthToken();
-    if (!appEnv.useMockData && token) {
+    if (!appEnv.useMockData) {
+      if (!token) {
+        throw new Error('Please sign in to apply a coupon code.');
+      }
       const serverCart = await customerService.applyCoupon(code, token);
       set({
         cartItems: serverCart.items,
@@ -299,7 +332,10 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
 
   joinGroupDeal: async (dealId, quantity, userName = 'Sahil Verma', flatLabel = 'Flat 402') => {
     const token = getAuthToken();
-    if (!appEnv.useMockData && token) {
+    if (!appEnv.useMockData) {
+      if (!token) {
+        throw new Error('Please sign in to join a group deal.');
+      }
       const updatedDeal = await customerService.joinGroupDeal(
         { dealId, quantity, flatLabel },
         token
@@ -364,7 +400,10 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
 
   createGroupDeal: async (input) => {
     const token = getAuthToken();
-    if (!appEnv.useMockData && token) {
+    if (!appEnv.useMockData) {
+      if (!token) {
+        throw new Error('Please sign in to create a group deal.');
+      }
       const created = await customerService.createGroupDeal(
         {
           productId: input.productId,
@@ -402,7 +441,10 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
     const token = getAuthToken();
     const sessionAddress = useSessionStore.getState().selectedAddress;
 
-    if (!appEnv.useMockData && token) {
+    if (!appEnv.useMockData) {
+      if (!token) {
+        throw new Error('Please sign in to place your order.');
+      }
       const shopGroups = get().getGroupedCart();
       const placedOrder = await customerService.placeMultiShopOrder(
         {

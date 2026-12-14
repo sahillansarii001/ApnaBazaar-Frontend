@@ -1,7 +1,9 @@
 import { Redirect, Tabs } from 'expo-router';
 import { RoleBottomBar, type RoleTabItem } from '@/components/navigation/RoleBottomBar';
+import { ROLE_ENTRY_ROUTES } from '@/constants/roleRoutes';
 import { useRoleWorkspaceGuard } from '@/hooks/useRoleWorkspaceGuard';
 import { useCustomerStore } from '@/store/customerStore';
+import { useSessionStore } from '@/store/sessionStore';
 
 const CUSTOMER_TABS: RoleTabItem[] = [
   { routeName: 'index', label: 'Home', icon: 'home' },
@@ -20,17 +22,19 @@ const CUSTOMER_SOCKET_EVENTS = [
 ];
 
 export default function CustomerLayout() {
+  const session = useSessionStore((state) => state.session);
   const hydrateCustomerWorkspace = useCustomerStore(
     (state) => state.hydrateCustomerWorkspace
   );
   const authorized = useRoleWorkspaceGuard(
     'customer',
     hydrateCustomerWorkspace,
-    CUSTOMER_SOCKET_EVENTS
+    CUSTOMER_SOCKET_EVENTS,
+    true
   );
 
   if (!authorized) {
-    return <Redirect href="/(auth)/role-portal" />;
+    return <Redirect href={session ? ROLE_ENTRY_ROUTES[session.role] : '/(customer)'} />;
   }
 
   return (

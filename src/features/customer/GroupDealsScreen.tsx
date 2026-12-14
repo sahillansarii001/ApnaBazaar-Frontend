@@ -28,6 +28,7 @@ export function GroupDealsScreen() {
   const router = useRouter();
   const selectedAddress = useSessionStore((state) => state.selectedAddress);
   const session = useSessionStore((state) => state.session);
+  const requestSignInForAction = useSessionStore((state) => state.requestSignInForAction);
   const products = useCustomerStore((state) => state.products);
   const groupDeals = useCustomerStore((state) => state.groupDeals);
   const createGroupDeal = useCustomerStore((state) => state.createGroupDeal);
@@ -49,6 +50,18 @@ export function GroupDealsScreen() {
     }
     return groupDeals;
   }, [selectedFilterTab, groupDeals]);
+
+  const handleOpenCreateGroup = () => {
+    if (!session) {
+      requestSignInForAction({
+        redirectRoute: '/(customer)/group-deals',
+        reason: 'Sign in with your Apna बाजार account to start a new neighbourhood group deal.',
+      });
+      router.push('/(auth)/role-portal');
+      return;
+    }
+    setIsCreateSheetOpen(true);
+  };
 
   const handleCreateGroupDeal = async (formValues: CreateGroupDealValues) => {
     setCreateDealError(null);
@@ -87,7 +100,7 @@ export function GroupDealsScreen() {
             label="Create Group"
             icon="add"
             compact
-            onPress={() => setIsCreateSheetOpen(true)}
+            onPress={handleOpenCreateGroup}
           />
         </View>
 
@@ -130,7 +143,7 @@ export function GroupDealsScreen() {
             title="No groups created yet"
             description="Start a group order for your building and share the QR code with neighbours."
             actionLabel="Create Group"
-            onActionPress={() => setIsCreateSheetOpen(true)}
+            onActionPress={handleOpenCreateGroup}
           />
         ) : (
           visibleDeals.map((deal) => (

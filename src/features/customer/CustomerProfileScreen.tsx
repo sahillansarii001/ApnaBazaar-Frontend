@@ -15,11 +15,12 @@ export function CustomerProfileScreen() {
   const selectedAddress = useSessionStore((state) => state.selectedAddress);
   const signOut = useSessionStore((state) => state.signOut);
 
-  const fullName = session?.fullName ?? 'Sahil Verma';
+  const fullName = session?.fullName ?? 'Guest Shopper';
+  const isSignedIn = Boolean(session);
 
   const handleLogout = () => {
     signOut();
-    router.replace('/(auth)/role-portal');
+    router.replace('/(customer)');
   };
 
   return (
@@ -45,10 +46,14 @@ export function CustomerProfileScreen() {
           <View style={styles.profileInfo}>
             <Text style={[typography.titleLg, styles.title]}>{fullName}</Text>
             <Text style={[typography.bodySm, styles.subtitle]}>
-              {session?.phone ?? '+91 98450 12345'}
+              {session?.phone ?? 'Sign in to place orders & track deliveries'}
             </Text>
           </View>
-          <StatusBadge label="Resident" tone="primary" pill />
+          <StatusBadge
+            label={isSignedIn ? 'Resident' : 'Guest'}
+            tone={isSignedIn ? 'primary' : 'neutral'}
+            pill
+          />
         </View>
 
         <View style={styles.menuCard}>
@@ -64,7 +69,10 @@ export function CustomerProfileScreen() {
                 </Text>
               </View>
             </View>
-            <StatusBadge label="Verified" tone="soft" />
+            <StatusBadge
+              label={isSignedIn ? 'Verified' : 'Default'}
+              tone={isSignedIn ? 'soft' : 'neutral'}
+            />
           </View>
 
           <Pressable
@@ -89,13 +97,28 @@ export function CustomerProfileScreen() {
             <AppIcon name="arrow_forward" size={18} color={palette.onSurfaceVariant} />
           </Pressable>
 
-          <Pressable onPress={handleLogout} style={styles.menuRowDivider}>
-            <View style={styles.menuLeft}>
-              <AppIcon name="logout" size={20} color={palette.error} />
-              <Text style={[typography.labelLg, styles.errorText]}>Sign Out</Text>
-            </View>
-            <AppIcon name="arrow_forward" size={18} color={palette.error} />
-          </Pressable>
+          {isSignedIn ? (
+            <Pressable onPress={handleLogout} style={styles.menuRowDivider}>
+              <View style={styles.menuLeft}>
+                <AppIcon name="logout" size={20} color={palette.error} />
+                <Text style={[typography.labelLg, styles.errorText]}>Sign Out</Text>
+              </View>
+              <AppIcon name="arrow_forward" size={18} color={palette.error} />
+            </Pressable>
+          ) : (
+            <Pressable
+              onPress={() => router.push('/(auth)/role-portal')}
+              style={styles.menuRowDivider}
+            >
+              <View style={styles.menuLeft}>
+                <AppIcon name="login" size={20} color={palette.primary} />
+                <Text style={[typography.labelLg, styles.primaryText]}>
+                  Sign In to Apna बाजार
+                </Text>
+              </View>
+              <AppIcon name="arrow_forward" size={18} color={palette.primary} />
+            </Pressable>
+          )}
         </View>
       </ScrollView>
     </View>
@@ -125,6 +148,9 @@ const styles = StyleSheet.create({
   },
   errorText: {
     color: palette.error,
+  },
+  primaryText: {
+    color: palette.primary,
   },
   scroll: {
     flex: 1,

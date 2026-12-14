@@ -28,6 +28,7 @@ export function GroupDealDetailsScreen() {
   const groupDeals = useCustomerStore((state) => state.groupDeals);
   const joinGroupDeal = useCustomerStore((state) => state.joinGroupDeal);
   const session = useSessionStore((state) => state.session);
+  const requestSignInForAction = useSessionStore((state) => state.requestSignInForAction);
 
   const selectedDeal = groupDeals.find((deal) => deal.id === dealId) ?? groupDeals[0];
   const [selectedQuantity, setSelectedQuantity] = useState(5);
@@ -80,6 +81,15 @@ export function GroupDealDetailsScreen() {
   };
 
   const handleJoinDeal = async () => {
+    if (!session) {
+      requestSignInForAction({
+        redirectRoute: `/(customer)/group-deals/${selectedDeal.id}`,
+        reason: 'Sign in with your Apna बाजार account to join this group order.',
+      });
+      router.push('/(auth)/role-portal');
+      return;
+    }
+
     setJoinError(null);
     setIsJoining(true);
     try {

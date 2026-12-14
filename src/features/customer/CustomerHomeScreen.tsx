@@ -44,7 +44,9 @@ export function CustomerHomeScreen() {
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isReordering, setIsReordering] = useState(false);
 
-  const customerFirstName = (session?.fullName ?? 'Sahil Verma').split(' ')[0];
+  const customerFirstName = session
+    ? session.fullName.split(' ')[0]
+    : 'Neighbour';
   const primaryGroupDeal = groupDeals[0];
   const latestOrder = orders[0];
 
@@ -146,46 +148,46 @@ export function CustomerHomeScreen() {
           </View>
         </View>
 
-        <View style={styles.sectionBlock}>
-          <SectionHeader
-            title="Reorder Quickly"
-            subtitle={latestOrder?.placedAtText ?? 'Last ordered 4 days ago'}
-          />
-          <View style={styles.reorderCard}>
-            <View style={styles.reorderDetailsRow}>
-              <Image
-                source={stitchImages.amulMilk}
-                style={styles.reorderThumbnail}
-                contentFit="cover"
-              />
-              <View style={styles.reorderMetadata}>
-                <Text style={[typography.labelLg, styles.onSurfaceText]} numberOfLines={1}>
-                  {latestOrder?.itemsSummary ?? 'Amul Taaza Milk + 3 items'}
-                </Text>
-                <Text style={[typography.bodySm, typography.tabular, styles.mutedText]}>
-                  {latestOrder
-                    ? `${latestOrder.shopSummary} • ${formatRupees(latestOrder.totalAmount)} total`
-                    : 'Fresh Mart • ₹214 total'}
-                </Text>
-              </View>
-            </View>
-            <ActionButton
-              label="Reorder"
-              variant="soft"
-              compact
-              loading={isReordering}
-              onPress={async () => {
-                setIsReordering(true);
-                try {
-                  await reorderLastOrder(latestOrder?.id);
-                  router.push('/(customer)/cart');
-                } finally {
-                  setIsReordering(false);
-                }
-              }}
+        {latestOrder ? (
+          <View style={styles.sectionBlock}>
+            <SectionHeader
+              title="Reorder Quickly"
+              subtitle={latestOrder.placedAtText}
             />
+            <View style={styles.reorderCard}>
+              <View style={styles.reorderDetailsRow}>
+                <Image
+                  source={stitchImages.amulMilk}
+                  style={styles.reorderThumbnail}
+                  contentFit="cover"
+                />
+                <View style={styles.reorderMetadata}>
+                  <Text style={[typography.labelLg, styles.onSurfaceText]} numberOfLines={1}>
+                    {latestOrder.itemsSummary}
+                  </Text>
+                  <Text style={[typography.bodySm, typography.tabular, styles.mutedText]}>
+                    {latestOrder.shopSummary} • {formatRupees(latestOrder.totalAmount)} total
+                  </Text>
+                </View>
+              </View>
+              <ActionButton
+                label="Reorder"
+                variant="soft"
+                compact
+                loading={isReordering}
+                onPress={async () => {
+                  setIsReordering(true);
+                  try {
+                    await reorderLastOrder(latestOrder.id);
+                    router.push('/(customer)/cart');
+                  } finally {
+                    setIsReordering(false);
+                  }
+                }}
+              />
+            </View>
           </View>
-        </View>
+        ) : null}
       </ScrollView>
 
       <DeliveryAddressSheet

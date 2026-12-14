@@ -35,6 +35,8 @@ export function RegisterScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const registerAccount = useSessionStore((state) => state.registerAccount);
+  const pendingAuthAction = useSessionStore((state) => state.pendingAuthAction);
+  const clearPendingAuthAction = useSessionStore((state) => state.clearPendingAuthAction);
   const isAuthenticating = useSessionStore((state) => state.isAuthenticating);
   const authError = useSessionStore((state) => state.authError);
   const clearAuthError = useSessionStore((state) => state.clearAuthError);
@@ -66,6 +68,15 @@ export function RegisterScreen() {
         buildingName: formValues.buildingName,
         role: formValues.role,
       });
+      if (created.role === 'customer' && pendingAuthAction?.redirectRoute) {
+        const destination = pendingAuthAction.redirectRoute;
+        if (!pendingAuthAction.autoOpenCheckout) {
+          clearPendingAuthAction();
+        }
+        router.replace(destination);
+        return;
+      }
+      clearPendingAuthAction();
       router.replace(ROLE_ENTRY_ROUTES[created.role] ?? '/(customer)');
     } catch {
       // Surfacing error from sessionStore.authError

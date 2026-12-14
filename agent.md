@@ -116,7 +116,7 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 - `src/app/+html.tsx`: Custom web document shell applying `ScrollViewStyleReset` for browser scrolling behavior.
 - `src/app/+not-found.tsx`: Unmatched route fallback screen offering navigation back to the app entry route.
 - `src/app/_layout.tsx`: Root layout wrapping navigation in `GestureHandlerRootView`, `QueryClientProvider`, and `MobileViewportFrame`, holding `SplashScreen` until fonts load and exporting `ErrorBoundary`.
-- `src/app/index.tsx`: Entry redirector reading `useSessionStore` to route signed-out visitors to `/(auth)/role-portal` or active sessions to their `UserRole` workspace.
+- `src/app/index.tsx`: Entry redirector opening the guest-accessible Customer Home storefront (`/(customer)`) when signed out or routing active sessions via `ROLE_ENTRY_ROUTES`.
 
 ### Auth Route Group (`src/app/(auth)/`)
 
@@ -126,7 +126,7 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 
 ### Customer Route Group (`src/app/(customer)/`)
 
-- `src/app/(customer)/_layout.tsx`: Five-tab Customer navigator rendered via `RoleBottomBar` with hidden routes for `group-deals/[dealId]`, `product/[productId]`, and `cart`.
+- `src/app/(customer)/_layout.tsx`: Five-tab Customer navigator rendered via `RoleBottomBar` allowing guest browsing (`allowGuest`) while redirecting non-customer sessions via `ROLE_ENTRY_ROUTES`.
 - `src/app/(customer)/index.tsx`: Customer Home tab route rendering `CustomerHomeScreen`.
 - `src/app/(customer)/categories.tsx`: Customer Categories tab route rendering `CategoriesScreen`.
 - `src/app/(customer)/group-deals/index.tsx`: Group Deals tab route rendering `GroupDealsScreen`.
@@ -224,7 +224,7 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 - `src/constants/roleRoutes.ts`: Canonical `ROLE_ENTRY_ROUTES` map translating authenticated `UserRole` values to target Expo Router workspaces.
 - `src/constants/stitchImages.ts`: Static `require(...)` map (`stitchImages`) tying `StitchImageKey` names to bundled JPEG and official logo PNG assets.
 - `src/hooks/useMarketplaceQueries.ts`: TanStack Query hooks (`useCustomerCatalogQuery`, `useVendorDashboardQuery`, `useDeliveryWorkspaceQuery`, `useSuperAdminOverviewQuery`, `useBuildingAdminQuery`).
-- `src/hooks/useRoleWorkspaceGuard.ts`: Shared layout guard enforcing session/role matching, triggering store hydration from backend APIs, and opening authenticated Socket.IO connections for all five role layouts.
+- `src/hooks/useRoleWorkspaceGuard.ts`: Shared layout guard enforcing session/role matching (with optional `allowGuest` storefront support), triggering store hydration, and opening authenticated Socket.IO connections.
 - `src/theme/tokens.ts`: Stitch design tokens (`palette`, `spacing`, `radii`, `motionDurations`, `cardElevation`, `MAX_MOBILE_FRAME_WIDTH`).
 - `src/theme/typography.ts`: Loaded font definitions (`fontFamilies`) and shared text style presets (`typography`).
 - `src/types/api.ts`: API response envelopes (`ApiResponse<T>`, `PaginatedResponse<T>`) and typed mutation request contracts.
@@ -234,18 +234,18 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 ### Feature Screens, Components & Helpers (`src/features/`)
 
 #### Auth (`src/features/auth/`)
-- `src/features/auth/RegisterScreen.tsx`: New-user onboarding form validated with `react-hook-form` and `zod` for role and building selection.
-- `src/features/auth/RolePortalScreen.tsx`: Credential-only Sign In screen (`identifier` email/phone + password with visibility toggle) validated via `react-hook-form` and `zod`.
+- `src/features/auth/RegisterScreen.tsx`: New-user onboarding form validated with `react-hook-form` and `zod`, returning customers to any pending checkout route after registration.
+- `src/features/auth/RolePortalScreen.tsx`: Credential-only Sign In screen (`identifier` email/phone + password with visibility toggle) displaying pending checkout prompts, continue-browsing back navigation, and automatic post-login routing.
 
 #### Customer (`src/features/customer/`)
-- `src/features/customer/CustomerHomeScreen.tsx`: Customer storefront composing header, promo banner, category grid, active group deal, nearby shops, popular discounts, reorder card, and sheets.
+- `src/features/customer/CustomerHomeScreen.tsx`: Guest-accessible Customer storefront composing header, promo banner, category grid, active group deal, nearby shops, popular discounts, conditional reorder card, and sheets.
 - `src/features/customer/CategoriesScreen.tsx`: Searchable grocery directory with category chips and quick cart controls.
 - `src/features/customer/ProductDetailsScreen.tsx`: Product page with pack options, vendor price comparison, group deal link, and footer actions.
-- `src/features/customer/GroupDealsScreen.tsx`: Filterable group-deal list plus modal launch workflow for starting new neighborhood deals.
-- `src/features/customer/GroupDealDetailsScreen.tsx`: Deal view pairing hero card, tier progress breakdown, price protection notice, participant list, and join stepper.
-- `src/features/customer/MultiShopCartScreen.tsx`: Vendor-grouped cart coordinating per-shop packages, bill summary, and checkout payment selection.
-- `src/features/customer/CustomerOrdersScreen.tsx`: Customer order history screen displaying status badges and one-tap reorder.
-- `src/features/customer/CustomerProfileScreen.tsx`: Customer profile for reviewing delivery address details and switching roles or signing out.
+- `src/features/customer/GroupDealsScreen.tsx`: Filterable group-deal list prompting sign-in before creating new neighborhood deals.
+- `src/features/customer/GroupDealDetailsScreen.tsx`: Deal view pairing hero card, tier progress breakdown, price protection notice, participant list, and sign-in-gated join stepper.
+- `src/features/customer/MultiShopCartScreen.tsx`: Vendor-grouped cart coordinating per-shop packages, bill summary, login-at-checkout gating with post-auth auto-resume, and payment confirmation.
+- `src/features/customer/CustomerOrdersScreen.tsx`: Customer order history screen showing a sign-in prompt for guests or order status cards with one-tap reorder.
+- `src/features/customer/CustomerProfileScreen.tsx`: Customer profile showing Guest status with Sign In when logged out, or delivery address details and Sign Out when logged in.
 - `src/features/customer/components/CustomerHomeHeader.tsx`: Customer home header displaying active building address, bag badge count, notifications button, brand mark, and search field.
 - `src/features/customer/components/GroupBuyingPromoBanner.tsx`: Hero group-buying banner showcasing collective neighbor savings and live deal count.
 - `src/features/customer/components/CategoryShortcutGrid.tsx`: Five-column category shortcut grid linking straight into filtered product browsing.
@@ -336,8 +336,8 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 - `src/services/socketClient.ts`: Socket.IO client manager (`connectRealtimeSocket`, `subscribeToGroupDealRoom`, `subscribeToOrderRoom`, `disconnectRealtimeSocket`).
 - `src/services/superAdminService.ts`: Super-admin data adapter connecting platform overview analytics, vendor KYC approvals, customer moderation, and refund decisions.
 - `src/services/vendorService.ts`: Vendor data adapter connecting shop dashboard, open/closed toggle, order status transitions, inventory restock, SKU creation, group deals, and payouts.
-- `src/store/sessionStore.ts`: Auth state store handling `loginWithCredentials`, `registerAccount`, `setDeliveryAddress`, and `signOut`.
-- `src/store/customerStore.ts`: Customer store coordinating search/category filters, cart mutations, group deal joins/launches, checkout, and pure pricing helpers.
+- `src/store/sessionStore.ts`: Auth state store handling `loginWithCredentials`, `registerAccount`, `pendingAuthAction` redirect state, `setDeliveryAddress`, and `signOut`.
+- `src/store/customerStore.ts`: Customer store coordinating search/category filters, local guest cart merging on sign-in, authenticated group deal joins/launches, checkout, and pure pricing helpers.
 - `src/store/vendorStore.ts`: Vendor store managing shop status, order transitions/rejection, product additions/restocking/pricing, deal creation, and withdrawals.
 - `src/store/deliveryStore.ts`: Delivery store managing duty toggle, assignment acceptance/rejection, QR verification (`verifyPackageByCode`), completion, and payouts.
 - `src/store/superAdminStore.ts`: Super-admin store managing customer suspension toggles and vendor KYC decisions.
