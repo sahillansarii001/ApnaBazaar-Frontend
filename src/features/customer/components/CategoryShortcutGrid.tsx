@@ -7,7 +7,7 @@ import type { ProductCategory } from '@/types/domain';
 
 interface CategoryShortcutGridProps {
   categories: ProductCategory[];
-  selectedCategoryId: string;
+  selectedCategoryId?: string;
   onSelectCategory: (categoryId: string) => void;
   onSeeAllCategories: () => void;
 }
@@ -27,24 +27,28 @@ export function CategoryShortcutGrid({
       />
       <View style={styles.categoryGrid}>
         {categories.map((category) => {
-          const isSelected = selectedCategoryId === category.id;
+          const isSelected = Boolean(selectedCategoryId && selectedCategoryId === category.id);
           return (
             <Pressable
               key={category.id}
               onPress={() => onSelectCategory(category.id)}
               style={styles.categoryItem}
             >
-              <View
-                style={[
-                  styles.categoryIconTile,
-                  isSelected && styles.categoryIconTileSelected,
-                ]}
-              >
-                <AppIcon name={category.icon} size={24} color={palette.primary} />
-              </View>
-              <Text style={[typography.labelSm, styles.categoryLabel]} numberOfLines={1}>
-                {category.label}
-              </Text>
+              {({ pressed }) => (
+                <>
+                  <View
+                    style={[
+                      styles.categoryIconTile,
+                      (isSelected || pressed) && styles.categoryIconTileSelected,
+                    ]}
+                  >
+                    <AppIcon name={category.icon} size={24} color={palette.primary} />
+                  </View>
+                  <Text style={[typography.labelSm, styles.categoryLabel]} numberOfLines={1}>
+                    {category.label}
+                  </Text>
+                </>
+              )}
             </Pressable>
           );
         })}

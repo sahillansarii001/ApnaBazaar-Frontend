@@ -87,7 +87,7 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
   cartItems: appEnv.useMockData ? initialCartItemsSeed : [],
   orders: appEnv.useMockData ? customerOrdersSeed : [],
   notifications: [],
-  selectedCategoryId: 'rice',
+  selectedCategoryId: 'all',
   searchQuery: '',
   isLoading: false,
   syncError: null,

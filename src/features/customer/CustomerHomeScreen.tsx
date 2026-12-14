@@ -32,7 +32,6 @@ export function CustomerHomeScreen() {
   const groupDeals = useCustomerStore((state) => state.groupDeals);
   const cartItems = useCustomerStore((state) => state.cartItems);
   const orders = useCustomerStore((state) => state.orders);
-  const selectedCategoryId = useCustomerStore((state) => state.selectedCategoryId);
   const searchQuery = useCustomerStore((state) => state.searchQuery);
   const setSelectedCategory = useCustomerStore((state) => state.setSelectedCategory);
   const setSearchQuery = useCustomerStore((state) => state.setSearchQuery);
@@ -90,7 +89,10 @@ export function CustomerHomeScreen() {
             router.push('/(customer)/categories');
           }
         }}
-        onOpenFilter={() => router.push('/(customer)/categories')}
+        onOpenFilter={() => {
+          setSelectedCategory('all');
+          router.push('/(customer)/categories');
+        }}
         onOpenAddressSheet={() => setIsAddressSheetOpen(true)}
         onOpenCart={() => router.push('/(customer)/cart')}
         onOpenNotifications={() => setIsNotificationsOpen(true)}
@@ -108,12 +110,14 @@ export function CustomerHomeScreen() {
 
         <CategoryShortcutGrid
           categories={categories}
-          selectedCategoryId={selectedCategoryId}
           onSelectCategory={(categoryId) => {
             setSelectedCategory(categoryId);
             router.push('/(customer)/categories');
           }}
-          onSeeAllCategories={() => router.push('/(customer)/categories')}
+          onSeeAllCategories={() => {
+            setSelectedCategory('all');
+            router.push('/(customer)/categories');
+          }}
         />
 
         {primaryGroupDeal ? (
@@ -126,14 +130,20 @@ export function CustomerHomeScreen() {
 
         <NearbyShopsCarousel
           shops={shops}
-          onPressShop={() => router.push('/(customer)/categories')}
+          onPressShop={() => {
+            setSelectedCategory('all');
+            router.push('/(customer)/categories');
+          }}
         />
 
         <View style={styles.sectionBlock}>
           <SectionHeader
             title={searchQuery.trim() ? 'Matching Products' : 'Popular & Best Discounts'}
             actionLabel="See all"
-            onActionPress={() => router.push('/(customer)/categories')}
+            onActionPress={() => {
+              setSelectedCategory('all');
+              router.push('/(customer)/categories');
+            }}
           />
           <View style={styles.productsGrid}>
             {showcasedProducts.map((product) => (
