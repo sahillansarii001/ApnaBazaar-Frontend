@@ -7,6 +7,10 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { FilterChipRow } from '@/components/forms/FilterChipRow';
 import { SearchField } from '@/components/forms/SearchField';
 import { ProductCatalogCard } from '@/features/customer/components/ProductCatalogCard';
+import {
+  findRegularCartItem,
+  toRegularCartItemInput,
+} from '@/features/customer/utils/cartPricing';
 import { useCustomerStore } from '@/store/customerStore';
 import { palette, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
@@ -22,6 +26,8 @@ export function CategoriesScreen() {
   const setSelectedCategory = useCustomerStore((state) => state.setSelectedCategory);
   const setSearchQuery = useCustomerStore((state) => state.setSearchQuery);
   const addToCart = useCustomerStore((state) => state.addToCart);
+  const incrementCartItem = useCustomerStore((state) => state.incrementCartItem);
+  const decrementCartItem = useCustomerStore((state) => state.decrementCartItem);
 
   const categoryFilterOptions = [
     { id: 'all', label: 'All Categories' },
@@ -91,26 +97,26 @@ export function CategoriesScreen() {
           />
         ) : (
           <View style={styles.productsGrid}>
-            {matchingProducts.map((product) => (
-              <ProductCatalogCard
-                key={product.id}
-                product={product}
-                onOpenProduct={(productId) => router.push(`/(customer)/product/${productId}`)}
-                onAddProductToCart={(chosenProduct) =>
-                  addToCart({
-                    productId: chosenProduct.id,
-                    shopId: chosenProduct.shopId,
-                    name: chosenProduct.name,
-                    unitDetail: chosenProduct.packSummary,
-                    unitPrice: chosenProduct.price,
-                    regularUnitPrice: chosenProduct.mrp,
-                    quantity: 1,
-                    isGroupDeal: false,
-                    imageKey: chosenProduct.imageKey,
-                  })
-                }
-              />
-            ))}
+            {matchingProducts.map((product) => {
+              const cartEntry = findRegularCartItem(cartItems, product.id, product.shopId);
+              return (
+                <ProductCatalogCard
+                  key={product.id}
+                  product={product}
+                  cartQuantity={cartEntry?.quantity ?? 0}
+                  onOpenProduct={(productId) => router.push(`/(customer)/product/${productId}`)}
+                  onAddProductToCart={(chosenProduct) =>
+                    addToCart(toRegularCartItemInput(chosenProduct))
+                  }
+                  onIncrementQuantity={
+                    cartEntry ? () => incrementCartItem(cartEntry.id) : undefined
+                  }
+                  onDecrementQuantity={
+                    cartEntry ? () => decrementCartItem(cartEntry.id) : undefined
+                  }
+                />
+              );
+            })}
           </View>
         )}
       </ScrollView>

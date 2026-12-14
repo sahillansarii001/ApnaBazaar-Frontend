@@ -1,4 +1,31 @@
-import type { CartItem, CartShopGroup, ShopSummary } from '@/types/domain';
+import type { CartItem, CartShopGroup, ProductItem, ShopSummary } from '@/types/domain';
+
+export function findRegularCartItem(
+  cartItems: CartItem[],
+  productId: string,
+  shopId: string
+): CartItem | undefined {
+  return cartItems.find(
+    (item) =>
+      item.productId === productId &&
+      item.shopId === shopId &&
+      !item.isGroupDeal
+  );
+}
+
+export function toRegularCartItemInput(product: ProductItem): Omit<CartItem, 'id'> {
+  return {
+    productId: product.id,
+    shopId: product.shopId,
+    name: product.name,
+    unitDetail: product.packSummary,
+    unitPrice: product.price,
+    regularUnitPrice: product.mrp,
+    quantity: 1,
+    isGroupDeal: false,
+    imageKey: product.imageKey,
+  };
+}
 
 export interface CartBillSummary {
   regularSubtotal: number;

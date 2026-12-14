@@ -68,7 +68,12 @@ export function GroupDealFeedCard({ deal, onJoinPress }: GroupDealFeedCardProps)
             {deal.nextTierThresholdText}
           </Text>
         </View>
-        <ActionButton label="Join Group" onPress={() => onJoinPress(deal.id)} />
+        <ActionButton
+          label="Join Group"
+          compact
+          onPress={() => onJoinPress(deal.id)}
+          style={styles.joinAction}
+        />
       </View>
     </View>
   );
@@ -104,6 +109,7 @@ const styles = StyleSheet.create({
   },
   dealMetadata: {
     flex: 1,
+    minWidth: 0,
     gap: spacing.gutterXs,
   },
   dealMetaTopRow: {
@@ -117,6 +123,7 @@ const styles = StyleSheet.create({
   },
   progressLabelsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.gutterXs,
@@ -125,17 +132,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.gutterSm,
     paddingTop: spacing.gutterSm,
     borderTopWidth: 1,
     borderTopColor: palette.outlineVariant,
   },
   priceColumn: {
+    flex: 1,
+    minWidth: 0,
     gap: 2,
   },
   priceRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'baseline',
     gap: spacing.gutterXs,
+  },
+  joinAction: {
+    flexShrink: 0,
   },
   strikePrice: {
     color: palette.onSurfaceVariant,

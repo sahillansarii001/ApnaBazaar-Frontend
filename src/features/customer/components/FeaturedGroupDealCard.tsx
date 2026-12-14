@@ -55,10 +55,10 @@ export function FeaturedGroupDealCard({
 
         <View style={styles.progressSection}>
           <View style={styles.progressLabelsRow}>
-            <Text style={[typography.labelMd, typography.tabular, styles.primaryText]}>
+            <Text style={[typography.labelMd, typography.tabular, styles.primaryText, styles.flexShrinkText]}>
               {deal.currentQuantity} {deal.unitLabel} / {deal.targetQuantity} {deal.unitLabel} combined
             </Text>
-            <Text style={[typography.labelSm, typography.tabular, styles.mutedText]}>
+            <Text style={[typography.labelSm, typography.tabular, styles.mutedText, styles.rightLabel]}>
               {remainingQuantity} {deal.unitLabel} to{' '}
               {formatUnitRate(deal.nextTierPrice, deal.unitLabel)}
             </Text>
@@ -79,7 +79,9 @@ export function FeaturedGroupDealCard({
             </Text>
           </View>
           <View style={styles.joinPill}>
-            <Text style={[typography.labelMd, styles.joinPillText]}>Join Group</Text>
+            <Text style={[typography.labelMd, styles.joinPillText]} numberOfLines={1}>
+              Join Group
+            </Text>
           </View>
         </View>
       </Pressable>
@@ -134,32 +136,48 @@ const styles = StyleSheet.create({
   },
   progressLabelsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.gutterXs,
+  },
+  flexShrinkText: {
+    flexShrink: 1,
+  },
+  rightLabel: {
+    flexShrink: 1,
+    textAlign: 'right',
   },
   dealFooterRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: spacing.gutterXs,
+    gap: spacing.gutterSm,
+    paddingTop: spacing.gutterSm,
     borderTopWidth: 1,
     borderTopColor: palette.outlineVariant,
   },
   priceCluster: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'baseline',
-    gap: spacing.gutterSm,
+    columnGap: spacing.gutterSm,
+    rowGap: 2,
   },
   strikePrice: {
     color: palette.onSurfaceVariant,
     textDecorationLine: 'line-through',
   },
   joinPill: {
+    flexShrink: 0,
     paddingHorizontal: spacing.gutterMd,
-    paddingVertical: 6,
+    paddingVertical: 8,
     borderRadius: radii.md,
     backgroundColor: palette.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   joinPillText: {
     color: palette.onPrimary,

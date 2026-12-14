@@ -206,6 +206,34 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
           token
         )
         .then((serverCart) => {
+          const stillInLocalCart = get().cartItems.some(
+            (item) =>
+              item.productId === incomingItem.productId &&
+              item.shopId === incomingItem.shopId &&
+              item.isGroupDeal === incomingItem.isGroupDeal
+          );
+          if (!stillInLocalCart) {
+            const addedItem = serverCart.items.find(
+              (item) =>
+                item.productId === incomingItem.productId &&
+                item.shopId === incomingItem.shopId &&
+                item.isGroupDeal === incomingItem.isGroupDeal
+            );
+            if (addedItem) {
+              void customerService
+                .updateCartItemQuantity(addedItem.id, 0, token)
+                .then((updated) => {
+                  set({
+                    cartItems: updated.items,
+                    couponCode: updated.couponCode,
+                    couponDiscount: updated.summary.couponDiscount,
+                  });
+                })
+                .catch(() => {});
+              return;
+            }
+          }
+
           set({
             cartItems: serverCart.items,
             couponCode: serverCart.couponCode,
@@ -231,6 +259,28 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
     }));
 
     if (!appEnv.useMockData && token) {
+      if (cartItemId.startsWith('cart-')) {
+        customerService
+          .addCartItem(
+            {
+              productId: targetItem.productId,
+              shopId: targetItem.shopId,
+              quantity: 1,
+              isGroupDeal: targetItem.isGroupDeal,
+            },
+            token
+          )
+          .then((serverCart) => {
+            set({
+              cartItems: serverCart.items,
+              couponCode: serverCart.couponCode,
+              couponDiscount: serverCart.summary.couponDiscount,
+            });
+          })
+          .catch(() => {});
+        return;
+      }
+
       customerService
         .updateCartItemQuantity(cartItemId, nextQuantity, token)
         .then((serverCart) => {
@@ -257,7 +307,7 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
         .filter((cartItem) => cartItem.quantity > 0),
     }));
 
-    if (!appEnv.useMockData && token) {
+    if (!appEnv.useMockData && token && !cartItemId.startsWith('cart-')) {
       customerService
         .updateCartItemQuantity(cartItemId, Math.max(0, nextQuantity), token)
         .then((serverCart) => {

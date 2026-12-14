@@ -13,6 +13,10 @@ import { FeaturedGroupDealCard } from '@/features/customer/components/FeaturedGr
 import { GroupBuyingPromoBanner } from '@/features/customer/components/GroupBuyingPromoBanner';
 import { NearbyShopsCarousel } from '@/features/customer/components/NearbyShopsCarousel';
 import { ProductCatalogCard } from '@/features/customer/components/ProductCatalogCard';
+import {
+  findRegularCartItem,
+  toRegularCartItemInput,
+} from '@/features/customer/utils/cartPricing';
 import { useCustomerStore } from '@/store/customerStore';
 import { useSessionStore } from '@/store/sessionStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
@@ -36,6 +40,8 @@ export function CustomerHomeScreen() {
   const setSelectedCategory = useCustomerStore((state) => state.setSelectedCategory);
   const setSearchQuery = useCustomerStore((state) => state.setSearchQuery);
   const addToCart = useCustomerStore((state) => state.addToCart);
+  const incrementCartItem = useCustomerStore((state) => state.incrementCartItem);
+  const decrementCartItem = useCustomerStore((state) => state.decrementCartItem);
   const reorderLastOrder = useCustomerStore((state) => state.reorderLastOrder);
 
   const [isAddressSheetOpen, setIsAddressSheetOpen] = useState(false);
@@ -62,17 +68,7 @@ export function CustomerHomeScreen() {
   }, [products, searchQuery]);
 
   const handleQuickAddProduct = (product: ProductItem) => {
-    addToCart({
-      productId: product.id,
-      shopId: product.shopId,
-      name: product.name,
-      unitDetail: product.packSummary,
-      unitPrice: product.price,
-      regularUnitPrice: product.mrp,
-      quantity: 1,
-      isGroupDeal: false,
-      imageKey: product.imageKey,
-    });
+    addToCart(toRegularCartItemInput(product));
   };
 
   return (
@@ -146,14 +142,24 @@ export function CustomerHomeScreen() {
             }}
           />
           <View style={styles.productsGrid}>
-            {showcasedProducts.map((product) => (
-              <ProductCatalogCard
-                key={product.id}
-                product={product}
-                onOpenProduct={(productId) => router.push(`/(customer)/product/${productId}`)}
-                onAddProductToCart={handleQuickAddProduct}
-              />
-            ))}
+            {showcasedProducts.map((product) => {
+              const cartEntry = findRegularCartItem(cartItems, product.id, product.shopId);
+              return (
+                <ProductCatalogCard
+                  key={product.id}
+                  product={product}
+                  cartQuantity={cartEntry?.quantity ?? 0}
+                  onOpenProduct={(productId) => router.push(`/(customer)/product/${productId}`)}
+                  onAddProductToCart={handleQuickAddProduct}
+                  onIncrementQuantity={
+                    cartEntry ? () => incrementCartItem(cartEntry.id) : undefined
+                  }
+                  onDecrementQuantity={
+                    cartEntry ? () => decrementCartItem(cartEntry.id) : undefined
+                  }
+                />
+              );
+            })}
           </View>
         </View>
 

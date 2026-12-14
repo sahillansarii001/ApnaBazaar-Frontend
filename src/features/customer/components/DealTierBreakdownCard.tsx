@@ -22,7 +22,7 @@ export function DealTierBreakdownCard({
   return (
     <View style={styles.breakdownCard}>
       <View style={styles.priceSplitRow}>
-        <View>
+        <View style={styles.livePriceCol}>
           <Text style={[typography.labelSm, styles.mutedText]}>CURRENT LIVE PRICE</Text>
           <View style={styles.livePriceRow}>
             <Text style={[typography.headlineLg, typography.tabular, styles.primaryText]}>
@@ -34,8 +34,17 @@ export function DealTierBreakdownCard({
           </View>
         </View>
         <View style={styles.savingsBlock}>
-          <Text style={[typography.labelSm, styles.mutedText]}>YOUR POTENTIAL SAVINGS</Text>
-          <Text style={[typography.titleMd, typography.tabular, styles.primaryText]}>
+          <Text style={[typography.labelSm, styles.mutedText, styles.rightAlignedText]}>
+            YOUR POTENTIAL SAVINGS
+          </Text>
+          <Text
+            style={[
+              typography.titleMd,
+              typography.tabular,
+              styles.primaryText,
+              styles.rightAlignedText,
+            ]}
+          >
             Save {formatRupees(estimatedSavings)} on {selectedQuantity} {deal.unitLabel}
           </Text>
         </View>
@@ -43,10 +52,17 @@ export function DealTierBreakdownCard({
 
       <View style={styles.progressBlock}>
         <View style={styles.progressLabelsRow}>
-          <Text style={[typography.labelMd, typography.tabular, styles.onSurfaceText]}>
+          <Text style={[typography.labelMd, typography.tabular, styles.onSurfaceText, styles.flexShrinkText]}>
             {deal.currentQuantity} {deal.unitLabel} combined
           </Text>
-          <Text style={[typography.labelMd, typography.tabular, styles.primaryText]}>
+          <Text
+            style={[
+              typography.labelMd,
+              typography.tabular,
+              styles.primaryText,
+              styles.rightProgressText,
+            ]}
+          >
             Target: {deal.targetQuantity} {deal.unitLabel} ({remainingQuantity} {deal.unitLabel} left)
           </Text>
         </View>
@@ -67,9 +83,13 @@ export function DealTierBreakdownCard({
               ]}
             >
               <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
                 style={[
                   typography.labelSm,
                   typography.tabular,
+                  styles.tierCenterText,
                   {
                     color: isCurrentTier
                       ? palette.onPrimaryContainer
@@ -82,9 +102,13 @@ export function DealTierBreakdownCard({
                 {tier.rangeLabel}
               </Text>
               <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
                 style={[
                   typography.labelMd,
                   typography.tabular,
+                  styles.tierCenterText,
                   {
                     color: isCurrentTier
                       ? palette.onPrimaryContainer
@@ -119,10 +143,16 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.gutterSm,
   },
+  livePriceCol: {
+    flex: 1,
+    minWidth: 0,
+  },
   livePriceRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'baseline',
-    gap: spacing.gutterSm,
+    columnGap: spacing.gutterSm,
+    rowGap: 2,
     marginTop: 2,
   },
   strikePrice: {
@@ -130,16 +160,29 @@ const styles = StyleSheet.create({
     textDecorationLine: 'line-through',
   },
   savingsBlock: {
+    flex: 1,
+    minWidth: 0,
     alignItems: 'flex-end',
+  },
+  rightAlignedText: {
+    textAlign: 'right',
   },
   progressBlock: {
     gap: spacing.gutterXs,
   },
   progressLabelsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.gutterXs,
+  },
+  flexShrinkText: {
+    flexShrink: 1,
+  },
+  rightProgressText: {
+    flexShrink: 1,
+    textAlign: 'right',
   },
   tierGrid: {
     flexDirection: 'row',
@@ -148,6 +191,7 @@ const styles = StyleSheet.create({
   },
   tierTile: {
     flex: 1,
+    minWidth: 0,
     padding: 6,
     borderRadius: radii.default,
     backgroundColor: palette.surfaceContainerLow,
@@ -155,6 +199,10 @@ const styles = StyleSheet.create({
     borderColor: palette.outlineVariant,
     alignItems: 'center',
     gap: 2,
+  },
+  tierCenterText: {
+    textAlign: 'center',
+    width: '100%',
   },
   tierTileCurrent: {
     backgroundColor: palette.primaryContainer,

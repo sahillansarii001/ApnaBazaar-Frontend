@@ -19,13 +19,16 @@ export function QuantityStepper({
   minDisabled = false,
 }: QuantityStepperProps) {
   const isCompact = size === 'compact';
-  const controlSize = isCompact ? 24 : 32;
-  const iconSize = isCompact ? 14 : 16;
+  const controlSize = isCompact ? 22 : 32;
+  const iconSize = isCompact ? 13 : 16;
 
   return (
     <View style={[styles.stepperRow, isCompact && styles.stepperRowCompact]}>
       <Pressable
-        onPress={onDecrement}
+        onPress={(event) => {
+          event.stopPropagation?.();
+          onDecrement();
+        }}
         disabled={minDisabled}
         accessibilityRole="button"
         accessibilityLabel="Decrease quantity"
@@ -48,7 +51,10 @@ export function QuantityStepper({
         {valueText}
       </Text>
       <Pressable
-        onPress={onIncrement}
+        onPress={(event) => {
+          event.stopPropagation?.();
+          onIncrement();
+        }}
         accessibilityRole="button"
         accessibilityLabel="Increase quantity"
         style={[styles.stepButton, styles.incrementButton, { width: controlSize, height: controlSize }]}
@@ -71,7 +77,7 @@ const styles = StyleSheet.create({
     padding: 4,
   },
   stepperRowCompact: {
-    gap: 4,
+    gap: 2,
     padding: 2,
   },
   stepButton: {
@@ -92,7 +98,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   valueTextCompact: {
-    minWidth: 18,
-    paddingHorizontal: 3,
+    minWidth: 16,
+    paddingHorizontal: 2,
   },
 });

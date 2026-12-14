@@ -1,5 +1,6 @@
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { QuantityStepper } from '@/components/buttons/QuantityStepper';
 import { stitchImages } from '@/constants/stitchImages';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
@@ -8,14 +9,20 @@ import { formatRupees } from '@/utils/formatters';
 
 interface ProductCatalogCardProps {
   product: ProductItem;
+  cartQuantity?: number;
   onOpenProduct: (productId: string) => void;
   onAddProductToCart: (product: ProductItem) => void;
+  onIncrementQuantity?: () => void;
+  onDecrementQuantity?: () => void;
 }
 
 export function ProductCatalogCard({
   product,
+  cartQuantity = 0,
   onOpenProduct,
   onAddProductToCart,
+  onIncrementQuantity,
+  onDecrementQuantity,
 }: ProductCatalogCardProps) {
   return (
     <Pressable onPress={() => onOpenProduct(product.id)} style={styles.productCard}>
@@ -51,9 +58,24 @@ export function ProductCatalogCard({
             {formatRupees(product.mrp)}
           </Text>
         </View>
-        <Pressable onPress={() => onAddProductToCart(product)} style={styles.addMiniButton}>
-          <Text style={[typography.labelMd, styles.addMiniButtonText]}>Add</Text>
-        </Pressable>
+        {cartQuantity > 0 && onIncrementQuantity && onDecrementQuantity ? (
+          <QuantityStepper
+            size="compact"
+            valueText={String(cartQuantity)}
+            onDecrement={onDecrementQuantity}
+            onIncrement={onIncrementQuantity}
+          />
+        ) : (
+          <Pressable
+            onPress={(event) => {
+              event.stopPropagation?.();
+              onAddProductToCart(product);
+            }}
+            style={styles.addMiniButton}
+          >
+            <Text style={[typography.labelMd, styles.addMiniButtonText]}>Add</Text>
+          </Pressable>
+        )}
       </View>
     </Pressable>
   );
@@ -106,12 +128,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.gutterXs,
     paddingTop: spacing.gutterXs,
   },
   pricePair: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'baseline',
-    gap: 4,
+    columnGap: 4,
   },
   mrpStrikeText: {
     color: palette.onSurfaceVariant,

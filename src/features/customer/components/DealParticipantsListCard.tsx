@@ -44,11 +44,11 @@ export function DealParticipantsListCard({ deal }: DealParticipantsListCardProps
                   {participant.initials}
                 </Text>
               </View>
-              <View>
-                <Text style={[typography.labelMd, styles.onSurfaceText]}>
+              <View style={styles.participantTextCol}>
+                <Text style={[typography.labelMd, styles.onSurfaceText]} numberOfLines={1}>
                   {participant.name}
                 </Text>
-                <Text style={[typography.bodySm, styles.mutedText]}>
+                <Text style={[typography.bodySm, styles.mutedText]} numberOfLines={1}>
                   {participant.flatLabel}
                 </Text>
               </View>
@@ -57,6 +57,7 @@ export function DealParticipantsListCard({ deal }: DealParticipantsListCardProps
               style={[
                 typography.labelLg,
                 typography.tabular,
+                styles.participantQty,
                 {
                   color:
                     participant.isCreator || participant.isCurrentUser
@@ -92,6 +93,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.gutterSm,
     paddingVertical: spacing.gutterSm,
   },
   participantDivider: {
@@ -99,9 +101,18 @@ const styles = StyleSheet.create({
     borderTopColor: palette.outlineVariant,
   },
   participantIdentityRow: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.gutterSm,
+  },
+  participantTextCol: {
+    flex: 1,
+    minWidth: 0,
+  },
+  participantQty: {
+    flexShrink: 0,
   },
   participantAvatar: {
     width: 32,

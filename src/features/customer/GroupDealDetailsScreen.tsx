@@ -158,16 +158,18 @@ export function GroupDealDetailsScreen() {
                   {selectedDeal.creatorInitials}
                 </Text>
               </View>
-              <View>
-                <Text style={[typography.labelMd, styles.onSurfaceText]}>
+              <View style={styles.creatorTextCol}>
+                <Text style={[typography.labelMd, styles.onSurfaceText]} numberOfLines={1}>
                   Started by {selectedDeal.creatorName}
                 </Text>
-                <Text style={[typography.bodySm, styles.mutedText]}>
+                <Text style={[typography.bodySm, styles.mutedText]} numberOfLines={1}>
                   {selectedDeal.creatorBuilding}
                 </Text>
               </View>
             </View>
-            <Text style={[typography.labelSm, styles.primaryText]}>Verified</Text>
+            <Text style={[typography.labelSm, styles.primaryText, styles.verifiedBadgeText]}>
+              Verified
+            </Text>
           </View>
         </View>
 
@@ -247,6 +249,7 @@ const styles = StyleSheet.create({
   },
   heroMetadata: {
     flex: 1,
+    minWidth: 0,
     gap: spacing.gutterXs,
   },
   onSurfaceText: {
@@ -269,6 +272,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.gutterSm,
     backgroundColor: palette.surfaceContainerLow,
     borderWidth: 1,
     borderColor: palette.outlineVariant,
@@ -276,9 +280,18 @@ const styles = StyleSheet.create({
     padding: spacing.gutterSm,
   },
   creatorIdentity: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.gutterSm,
+  },
+  creatorTextCol: {
+    flex: 1,
+    minWidth: 0,
+  },
+  verifiedBadgeText: {
+    flexShrink: 0,
   },
   creatorAvatar: {
     width: 32,
