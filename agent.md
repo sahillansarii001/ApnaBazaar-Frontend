@@ -211,7 +211,7 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 - `src/components/common/ProgressBar.tsx`: Animated linear progress indicator built with `react-native-reanimated`.
 - `src/components/common/SectionHeader.tsx`: Shared section heading with optional status badge, right link action, or muted subtitle.
 - `src/components/common/StatusBadge.tsx`: Status pill badges (`StatusBadge`), counter pills (`NumericBadge`), and notification indicators (`NotificationDot`).
-- `src/components/forms/DeliveryAddressFields.tsx`: Shared address form component featuring **Use Current Location** GPS reverse-geocoding auto-fill, **Save Address As** (`Home`, `Work`, `Hotel`, `Other` with custom label input), full street/area/city/PIN fields, and validation helpers (`validateAddressDraft`, `buildAddressPayload`).
+- `src/components/forms/DeliveryAddressFields.tsx`: Shared address form component featuring **Use Current Location** GPS reverse-geocoding auto-fill, automatic Indian 6-digit PIN code auto-fill (Area suggestions, City, and State), **Save Address As** (`Home`, `Work`, `Hotel`, `Other` with custom label input), full street/area/city/state/PIN fields, and validation helpers (`validateAddressDraft`, `buildAddressPayload`).
 - `src/components/forms/FilterChipRow.tsx`: Horizontal chip bar rendering `FilterChipOption` tabs for filtering queues and catalogs.
 - `src/components/forms/SearchField.tsx`: Search bar input component with icon prefix and quick-clear trigger.
 - `src/components/modals/BottomSheetModal.tsx`: Edge-to-edge modal sheet container (and shared `SheetDetailCard` helper) with Android soft-keyboard offset, numeric max-height, and safe bottom insets.
@@ -335,7 +335,7 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 - `src/services/apiClient.ts`: Shared JSON HTTP helper (`requestJson`) injecting auth headers and translating both server errors and unreachable-host network errors into typed `ApiRequestError` responses.
 - `src/services/authService.ts`: Authentication service handling `/auth/login`, `/auth/register/otp/request`, `/auth/register/otp/verify`, `/auth/register`, and role session mapping for mock or live API mode.
 - `src/services/buildingAdminService.ts`: Building-admin data adapter delegating to `/buildings/me/*`, `/residents/*`, `/announcements/*`, or `buildingAdminSeed`.
-- `src/services/customerService.ts`: Customer data adapter connecting catalog, cart, coupons, group deals, shares, reverse-geocoding, saved customer addresses, multi-shop checkout, sandbox payment authorization, orders, and notifications.
+- `src/services/customerService.ts`: Customer data adapter connecting catalog, cart, coupons, group deals, shares, reverse-geocoding, PIN code lookup, saved customer addresses, multi-shop checkout, sandbox payment authorization, orders, and notifications.
 - `src/services/deliveryService.ts`: Delivery adapter connecting rider workspace, duty status, atomic assignment accept/reject, signed `ABQR1` QR token verification, delivery completion, and withdrawals.
 - `src/services/socketClient.ts`: Socket.IO client manager (`connectRealtimeSocket`, `subscribeToGroupDealRoom`, `subscribeToOrderRoom`, `disconnectRealtimeSocket`).
 - `src/services/superAdminService.ts`: Super-admin data adapter connecting platform overview analytics, vendor KYC approvals, customer moderation, and refund decisions.

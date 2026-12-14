@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type Dispatch, type SetStateAction, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -32,7 +32,14 @@ export interface AddressFormDraft {
 
 export type AddressDraftErrors = Partial<
   Record<
-    'customLabel' | 'flatNumber' | 'buildingName' | 'street' | 'area' | 'city' | 'pinCode',
+    | 'customLabel'
+    | 'flatNumber'
+    | 'buildingName'
+    | 'street'
+    | 'area'
+    | 'city'
+    | 'state'
+    | 'pinCode',
     string
   >
 >;
@@ -45,7 +52,7 @@ export const EMPTY_ADDRESS_DRAFT: AddressFormDraft = {
   street: '',
   area: '',
   city: '',
-  state: 'Karnataka',
+  state: '',
   pinCode: '',
   deliveryInstructions: '',
 };
@@ -81,7 +88,10 @@ export function validateAddressDraft(draft: AddressFormDraft): AddressDraftError
   if (draft.city.trim().length < 2) {
     nextErrors.city = 'Enter city';
   }
-  if (!/^\d{5,6}$/.test(draft.pinCode.trim())) {
+  if (draft.state.trim().length < 2) {
+    nextErrors.state = 'Enter state';
+  }
+  if (!/^\d{6}$/.test(draft.pinCode.trim())) {
     nextErrors.pinCode = 'Enter 6-digit PIN';
   }
   return nextErrors;
@@ -113,7 +123,7 @@ export function buildAddressPayload(draft: AddressFormDraft): SignupAddressInput
 interface DeliveryAddressFieldsProps {
   value: AddressFormDraft;
   errors?: AddressDraftErrors;
-  onChange: (nextValue: AddressFormDraft) => void;
+  onChange: Dispatch<SetStateAction<AddressFormDraft>>;
 }
 
 export function DeliveryAddressFields({
@@ -122,12 +132,16 @@ export function DeliveryAddressFields({
   onChange,
 }: DeliveryAddressFieldsProps) {
   const [isLocating, setIsLocating] = useState(false);
+  const [isLookingUpPin, setIsLookingUpPin] = useState(false);
   const [locationHint, setLocationHint] = useState<string | null>(null);
   const [locationError, setLocationError] = useState<string | null>(null);
+  const [areaSuggestions, setAreaSuggestions] = useState<string[]>([]);
   const [focusedField, setFocusedField] = useState<string | null>(null);
 
+  const activePinRequestRef = useRef<string>('');
+
   const patchDraft = (partial: Partial<AddressFormDraft>) => {
-    onChange({ ...value, ...partial });
+    onChange((prev) => ({ ...prev, ...partial }));
   };
 
   const handleUseCurrentLocation = async () => {
@@ -135,6 +149,7 @@ export function DeliveryAddressFields({
     setIsLocating(true);
     setLocationError(null);
     setLocationHint(null);
+    setAreaSuggestions([]);
 
     try {
       const coords = await getCurrentDeviceCoordinates();
@@ -142,18 +157,20 @@ export function DeliveryAddressFields({
         coords.latitude,
         coords.longitude
       );
-      patchDraft({
+      activePinRequestRef.current = resolved.pinCode;
+      onChange((prev) => ({
+        ...prev,
         street: resolved.street,
         area: resolved.area,
         city: resolved.city,
         state: resolved.state || 'Karnataka',
         pinCode: resolved.pinCode,
-        buildingName: value.buildingName.trim()
-          ? value.buildingName
+        buildingName: prev.buildingName.trim()
+          ? prev.buildingName
           : (resolved.buildingHint ?? ''),
         latitude: resolved.latitude,
         longitude: resolved.longitude,
-      });
+      }));
       setLocationHint(`Filled ${resolved.area}, ${resolved.city}. Add your flat/room number.`);
     } catch (error) {
       setLocationError(
@@ -164,6 +181,68 @@ export function DeliveryAddressFields({
     } finally {
       setIsLocating(false);
     }
+  };
+
+  const handlePinCodeChange = (rawText: string) => {
+    const digits = rawText.replace(/\D/g, '').slice(0, 6);
+    patchDraft({ pinCode: digits });
+
+    if (digits.length < 6) {
+      activePinRequestRef.current = '';
+      setIsLookingUpPin(false);
+      setAreaSuggestions([]);
+      return;
+    }
+
+    if (digits === activePinRequestRef.current) {
+      return;
+    }
+
+    activePinRequestRef.current = digits;
+    setIsLookingUpPin(true);
+    setLocationError(null);
+    setLocationHint(null);
+
+    void customerService
+      .lookupPinCode(digits)
+      .then((lookup) => {
+        if (activePinRequestRef.current !== digits) return;
+        setAreaSuggestions(lookup.areaSuggestions);
+
+        if (!lookup.found) {
+          setLocationHint(`PIN ${digits} entered — type your area, city, and state below.`);
+          return;
+        }
+
+        onChange((prev) => {
+          if (prev.pinCode !== digits) return prev;
+          return {
+            ...prev,
+            area: lookup.area || prev.area,
+            city: lookup.city || prev.city,
+            state: lookup.state || prev.state,
+            ...(lookup.latitude !== undefined ? { latitude: lookup.latitude } : {}),
+            ...(lookup.longitude !== undefined ? { longitude: lookup.longitude } : {}),
+          };
+        });
+
+        const filledSummary = [lookup.area, lookup.city, lookup.state]
+          .filter(Boolean)
+          .join(', ');
+        if (filledSummary) {
+          setLocationHint(`Auto-filled ${filledSummary} from PIN ${digits}.`);
+        }
+      })
+      .catch(() => {
+        if (activePinRequestRef.current === digits) {
+          setAreaSuggestions([]);
+        }
+      })
+      .finally(() => {
+        if (activePinRequestRef.current === digits) {
+          setIsLookingUpPin(false);
+        }
+      });
   };
 
   const renderFieldStyle = (fieldKey: string, hasError: boolean) => [
@@ -310,23 +389,30 @@ export function DeliveryAddressFields({
         ) : null}
       </View>
 
-      <View style={styles.fieldGroup}>
-        <Text style={[typography.labelMd, styles.fieldLabel]}>Area / Neighbourhood *</Text>
-        <TextInput
-          value={value.area}
-          onFocus={() => setFocusedField('area')}
-          onBlur={() => setFocusedField((prev) => (prev === 'area' ? null : prev))}
-          onChangeText={(text) => patchDraft({ area: text })}
-          placeholder="Indiranagar"
-          placeholderTextColor={palette.onSurfaceVariant}
-          style={renderFieldStyle('area', Boolean(errors.area))}
-        />
-        {errors.area ? (
-          <Text style={[typography.bodySm, styles.errorText]}>{errors.area}</Text>
-        ) : null}
-      </View>
-
       <View style={styles.twoColRow}>
+        <View style={[styles.fieldGroup, styles.pinColumn]}>
+          <View style={styles.pinLabelRow}>
+            <Text style={[typography.labelMd, styles.fieldLabel]}>PIN Code *</Text>
+            {isLookingUpPin ? (
+              <ActivityIndicator size="small" color={palette.primary} />
+            ) : null}
+          </View>
+          <TextInput
+            value={value.pinCode}
+            onFocus={() => setFocusedField('pinCode')}
+            onBlur={() => setFocusedField((prev) => (prev === 'pinCode' ? null : prev))}
+            onChangeText={handlePinCodeChange}
+            keyboardType="number-pad"
+            maxLength={6}
+            placeholder="560038"
+            placeholderTextColor={palette.onSurfaceVariant}
+            style={renderFieldStyle('pinCode', Boolean(errors.pinCode))}
+          />
+          {errors.pinCode ? (
+            <Text style={[typography.bodySm, styles.errorText]}>{errors.pinCode}</Text>
+          ) : null}
+        </View>
+
         <View style={[styles.fieldGroup, styles.cityColumn]}>
           <Text style={[typography.labelMd, styles.fieldLabel]}>City *</Text>
           <TextInput
@@ -342,24 +428,64 @@ export function DeliveryAddressFields({
             <Text style={[typography.bodySm, styles.errorText]}>{errors.city}</Text>
           ) : null}
         </View>
+      </View>
 
-        <View style={[styles.fieldGroup, styles.pinColumn]}>
-          <Text style={[typography.labelMd, styles.fieldLabel]}>PIN Code *</Text>
-          <TextInput
-            value={value.pinCode}
-            onFocus={() => setFocusedField('pinCode')}
-            onBlur={() => setFocusedField((prev) => (prev === 'pinCode' ? null : prev))}
-            onChangeText={(text) => patchDraft({ pinCode: text.replace(/\D/g, '').slice(0, 6) })}
-            keyboardType="number-pad"
-            maxLength={6}
-            placeholder="560038"
-            placeholderTextColor={palette.onSurfaceVariant}
-            style={renderFieldStyle('pinCode', Boolean(errors.pinCode))}
-          />
-          {errors.pinCode ? (
-            <Text style={[typography.bodySm, styles.errorText]}>{errors.pinCode}</Text>
-          ) : null}
-        </View>
+      <View style={styles.fieldGroup}>
+        <Text style={[typography.labelMd, styles.fieldLabel]}>Area / Neighbourhood *</Text>
+        <TextInput
+          value={value.area}
+          onFocus={() => setFocusedField('area')}
+          onBlur={() => setFocusedField((prev) => (prev === 'area' ? null : prev))}
+          onChangeText={(text) => patchDraft({ area: text })}
+          placeholder="Indiranagar"
+          placeholderTextColor={palette.onSurfaceVariant}
+          style={renderFieldStyle('area', Boolean(errors.area))}
+        />
+        {areaSuggestions.length > 1 ? (
+          <View style={styles.suggestionRow}>
+            {areaSuggestions.map((locality) => {
+              const isPicked = value.area.trim().toLowerCase() === locality.toLowerCase();
+              return (
+                <Pressable
+                  key={locality}
+                  onPress={() => patchDraft({ area: locality })}
+                  style={[
+                    styles.suggestionChip,
+                    isPicked && styles.suggestionChipActive,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      typography.labelSm,
+                      { color: isPicked ? palette.onPrimary : palette.primary },
+                    ]}
+                  >
+                    {locality}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
+        {errors.area ? (
+          <Text style={[typography.bodySm, styles.errorText]}>{errors.area}</Text>
+        ) : null}
+      </View>
+
+      <View style={styles.fieldGroup}>
+        <Text style={[typography.labelMd, styles.fieldLabel]}>State *</Text>
+        <TextInput
+          value={value.state}
+          onFocus={() => setFocusedField('state')}
+          onBlur={() => setFocusedField((prev) => (prev === 'state' ? null : prev))}
+          onChangeText={(text) => patchDraft({ state: text })}
+          placeholder="Karnataka"
+          placeholderTextColor={palette.onSurfaceVariant}
+          style={renderFieldStyle('state', Boolean(errors.state))}
+        />
+        {errors.state ? (
+          <Text style={[typography.bodySm, styles.errorText]}>{errors.state}</Text>
+        ) : null}
       </View>
 
       <View style={styles.fieldGroup}>
@@ -440,6 +566,12 @@ const styles = StyleSheet.create({
   fieldGroup: {
     gap: spacing.gutterXs,
   },
+  pinLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 4,
+  },
   fieldLabel: {
     color: palette.onSurface,
   },
@@ -470,7 +602,25 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   pinColumn: {
-    width: 118,
+    width: 120,
+  },
+  suggestionRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 4,
+  },
+  suggestionChip: {
+    paddingHorizontal: spacing.gutterSm,
+    paddingVertical: 4,
+    borderRadius: radii.full,
+    backgroundColor: palette.primarySoft,
+    borderWidth: 1,
+    borderColor: palette.outlineVariant,
+  },
+  suggestionChipActive: {
+    backgroundColor: palette.primary,
+    borderColor: palette.primary,
   },
   errorText: {
     color: palette.error,

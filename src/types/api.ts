@@ -90,6 +90,18 @@ export interface ReverseGeocodedAddress {
   source: 'google-maps' | 'osm-nominatim' | 'coordinate-fallback';
 }
 
+export interface PinCodeLookupResponse {
+  pinCode: string;
+  found: boolean;
+  area: string;
+  areaSuggestions: string[];
+  city: string;
+  state: string;
+  latitude?: number;
+  longitude?: number;
+  source: 'india-post' | 'google-maps' | 'pincode-directory' | 'not-found';
+}
+
 export interface CreateCustomerAddressRequest {
   label: string;
   name: string;

@@ -12,6 +12,7 @@ import type {
   CreateCustomerAddressRequest,
   CreateGroupDealRequest,
   JoinGroupDealRequest,
+  PinCodeLookupResponse,
   PlaceOrderRequest,
   ReverseGeocodedAddress,
 } from '@/types/api';
@@ -333,6 +334,37 @@ export const customerService = {
     const query = `lat=${encodeURIComponent(String(latitude))}&lng=${encodeURIComponent(String(longitude))}`;
     const apiResponse = await requestJson<ApiResponse<ReverseGeocodedAddress>>(
       `/customers/maps/reverse-geocode?${query}`
+    );
+    return apiResponse.data;
+  },
+
+  async lookupPinCode(pinCode: string): Promise<PinCodeLookupResponse> {
+    const cleanPin = pinCode.replace(/\D/g, '').slice(0, 6);
+    if (appEnv.useMockData) {
+      if (cleanPin === '560038') {
+        return {
+          pinCode: cleanPin,
+          found: true,
+          area: 'Indiranagar',
+          areaSuggestions: ['Indiranagar', 'HAL 2nd Stage'],
+          city: 'Bengaluru',
+          state: 'Karnataka',
+          source: 'pincode-directory',
+        };
+      }
+      return {
+        pinCode: cleanPin,
+        found: false,
+        area: '',
+        areaSuggestions: [],
+        city: '',
+        state: '',
+        source: 'not-found',
+      };
+    }
+
+    const apiResponse = await requestJson<ApiResponse<PinCodeLookupResponse>>(
+      `/customers/maps/pincode?pinCode=${encodeURIComponent(cleanPin)}`
     );
     return apiResponse.data;
   },
