@@ -10,11 +10,11 @@ import { ProgressBar } from '@/components/common/ProgressBar';
 import { SectionHeader } from '@/components/common/SectionHeader';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
-import { appEnv } from '@/constants/env';
 import { stitchImages } from '@/constants/stitchImages';
 import { VendorDashboardHeader } from '@/features/vendor/components/VendorDashboardHeader';
 import { VendorLowStockAlertCard } from '@/features/vendor/components/VendorLowStockAlertCard';
 import { VendorPendingOrderCard } from '@/features/vendor/components/VendorPendingOrderCard';
+import { useSessionStore } from '@/store/sessionStore';
 import { useVendorStore } from '@/store/vendorStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
@@ -22,6 +22,7 @@ import { clampPercentage, formatRupees, formatUnitRate } from '@/utils/formatter
 
 export function VendorHomeScreen() {
   const router = useRouter();
+  const session = useSessionStore((state) => state.session);
   const isShopOpen = useVendorStore((state) => state.isShopOpen);
   const todaySales = useVendorStore((state) => state.todaySales);
   const orders = useVendorStore((state) => state.orders);
@@ -61,7 +62,7 @@ export function VendorHomeScreen() {
             <MetricCard
               label="TODAY'S SALES"
               value={formatRupees(todaySales)}
-              subtitle="+14.2% today"
+              subtitle="Today"
               subtitleColor={palette.primary}
               onPress={() => router.push('/(vendor)/earnings')}
             />
@@ -81,7 +82,7 @@ export function VendorHomeScreen() {
             />
             <MetricCard
               label="GROUP DEALS"
-              value={`${appEnv.useMockData ? deals.length + 1 : deals.length} Live`}
+              value={`${deals.length} Live`}
               valueColor={palette.primary}
               subtitle={`${deals.reduce((sum, deal) => sum + deal.participantsCount, 0)} buyers`}
               onPress={() => router.push('/(vendor)/group-deals')}
@@ -89,20 +90,22 @@ export function VendorHomeScreen() {
           </View>
         </View>
 
-        <BarChartCard
-          title="Today's Sales Trend"
-          subtitle="Individual vs. Group Orders"
-          bars={hourlySales.map((barPoint) => ({
-            label: barPoint.label,
-            heightPercent: barPoint.value,
-            color: barPoint.color,
-          }))}
-          rightSlot={
-            <Pressable onPress={() => router.push('/(vendor)/earnings')}>
-              <Text style={[typography.labelMd, styles.primaryText]}>Earnings →</Text>
-            </Pressable>
-          }
-        />
+        {hourlySales.length > 0 ? (
+          <BarChartCard
+            title="Today's Sales Trend"
+            subtitle="Individual vs. Group Orders"
+            bars={hourlySales.map((barPoint) => ({
+              label: barPoint.label,
+              heightPercent: barPoint.value,
+              color: barPoint.color,
+            }))}
+            rightSlot={
+              <Pressable onPress={() => router.push('/(vendor)/earnings')}>
+                <Text style={[typography.labelMd, styles.primaryText]}>Earnings →</Text>
+              </Pressable>
+            }
+          />
+        ) : null}
 
         {featuredDeal ? (
           <View style={styles.sectionBlock}>
@@ -123,7 +126,7 @@ export function VendorHomeScreen() {
                     <Text style={[typography.labelLg, styles.titleText]} numberOfLines={1}>
                       {featuredDeal.productTitle}
                     </Text>
-                    <StatusBadge label="03h 42m" tone="accent" />
+                    <StatusBadge label={featuredDeal.timeRemainingText ?? 'Active'} tone="accent" />
                   </View>
                   <Text style={[typography.bodySm, typography.tabular, styles.subtitleText]}>
                     {featuredDeal.currentQuantity} {featuredDeal.unitLabel} /{' '}
@@ -162,7 +165,7 @@ export function VendorHomeScreen() {
       <BottomSheetModal
         visible={isAlertsSheetOpen}
         title="Shop Notifications"
-        subtitle="Sharma Grocery • Live order alerts"
+        subtitle={`${session?.fullName ?? 'Vendor'} • Live order alerts`}
         onClose={() => setIsAlertsSheetOpen(false)}
       >
         <View style={styles.noticeBox}>

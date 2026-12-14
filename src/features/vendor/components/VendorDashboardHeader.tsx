@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconCircleButton } from '@/components/buttons/IconCircleButton';
 import { stitchImages } from '@/constants/stitchImages';
+import { useSessionStore } from '@/store/sessionStore';
 import { palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 
@@ -18,6 +19,8 @@ export function VendorDashboardHeader({
   onOpenNotifications,
 }: VendorDashboardHeaderProps) {
   const insets = useSafeAreaInsets();
+  const session = useSessionStore((state) => state.session);
+  const shopName = session?.fullName ?? 'My Shop';
 
   return (
     <View style={[styles.headerContainer, { paddingTop: Math.max(insets.top, 10) }]}>
@@ -30,7 +33,7 @@ export function VendorDashboardHeader({
         <View style={styles.shopTitleBlock}>
           <Text style={[typography.bodySm, styles.subtitleText]}>Good Morning!</Text>
           <Text style={[typography.titleMd, styles.titleText]} numberOfLines={1}>
-            Sharma Grocery
+            {shopName}
           </Text>
         </View>
       </View>

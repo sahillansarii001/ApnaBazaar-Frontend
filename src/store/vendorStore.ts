@@ -1,12 +1,5 @@
 import { create } from 'zustand';
 import { appEnv } from '@/constants/env';
-import {
-  vendorDealsSeed,
-  vendorHourlySalesSeed,
-  vendorOrdersSeed,
-  vendorProductsSeed,
-  vendorTransactionsSeed,
-} from '@/mocks/vendorSeed';
 import { customerService } from '@/services/customerService';
 import { vendorService } from '@/services/vendorService';
 import { useSessionStore } from '@/store/sessionStore';
@@ -43,7 +36,7 @@ interface VendorState {
   orders: VendorOrder[];
   products: VendorInventoryItem[];
   deals: GroupDeal[];
-  hourlySales: typeof vendorHourlySalesSeed;
+  hourlySales: { label: string; value: number; color: string }[];
   transactions: VendorTransaction[];
   isLoading: boolean;
   syncError: string | null;
@@ -64,15 +57,15 @@ function getToken(): string | undefined {
 
 export const useVendorStore = create<VendorState>((set, get) => ({
   isShopOpen: true,
-  todaySales: 18420,
-  availableBalance: 42680,
-  pendingSettlement: 14210,
-  totalRevenue: 148900,
-  orders: appEnv.useMockData ? vendorOrdersSeed : [],
-  products: appEnv.useMockData ? vendorProductsSeed : [],
-  deals: appEnv.useMockData ? vendorDealsSeed : [],
-  hourlySales: vendorHourlySalesSeed,
-  transactions: appEnv.useMockData ? vendorTransactionsSeed : [],
+  todaySales: 0,
+  availableBalance: 0,
+  pendingSettlement: 0,
+  totalRevenue: 0,
+  orders: [],
+  products: [],
+  deals: [],
+  hourlySales: [],
+  transactions: [],
   isLoading: false,
   syncError: null,
 
@@ -83,15 +76,15 @@ export const useVendorStore = create<VendorState>((set, get) => ({
       const snapshot = await vendorService.fetchDashboard(token);
       set({
         isShopOpen: snapshot.isShopOpen ?? true,
-        todaySales: snapshot.todaySales ?? 18420,
-        availableBalance: snapshot.availableBalance ?? 42680,
-        pendingSettlement: snapshot.pendingSettlement ?? 14210,
-        totalRevenue: snapshot.totalRevenue ?? 148900,
-        orders: snapshot.orders,
-        products: snapshot.products,
-        deals: snapshot.deals,
-        hourlySales: snapshot.hourlySales,
-        transactions: snapshot.transactions,
+        todaySales: snapshot.todaySales ?? 0,
+        availableBalance: snapshot.availableBalance ?? 0,
+        pendingSettlement: snapshot.pendingSettlement ?? 0,
+        totalRevenue: snapshot.totalRevenue ?? 0,
+        orders: snapshot.orders ?? [],
+        products: snapshot.products ?? [],
+        deals: snapshot.deals ?? [],
+        hourlySales: snapshot.hourlySales ?? [],
+        transactions: snapshot.transactions ?? [],
         isLoading: false,
       });
     } catch (error) {
@@ -212,14 +205,18 @@ export const useVendorStore = create<VendorState>((set, get) => ({
     }
 
     set((state) => {
-      const template = state.deals[0];
-      if (!template) return state;
       const nextDeal: GroupDeal = {
-        ...template,
         id: `vdeal-${Date.now()}`,
         campaignCode: `#GRP-${Math.floor(4150 + Math.random() * 500)}`,
         title: input.productName,
+        productId: firstProductId ?? 'p-1',
         productTitle: input.productName,
+        shopId: 's-1',
+        shopName: 'Vendor Shop',
+        distanceKm: 0.5,
+        shopRating: 4.8,
+        imageKey: 'basmatiRice',
+        unitLabel: 'kg',
         currentQuantity: 1,
         targetQuantity: input.targetQuantity,
         participantsCount: 1,
@@ -228,6 +225,18 @@ export const useVendorStore = create<VendorState>((set, get) => ({
         regularPrice: input.regularPrice,
         nextTierPrice: Math.max(10, input.tierPrice - 4),
         nextTierThresholdText: `Next: ₹${Math.max(10, input.tierPrice - 4)}`,
+        creatorName: 'Shop Owner',
+        creatorInitials: 'SO',
+        creatorBuilding: 'Indiranagar Zone',
+        tiers: [
+          { id: 't1', minQuantity: 5, pricePerUnit: input.regularPrice, rangeLabel: 'Base' },
+          { id: 't2', minQuantity: input.targetQuantity, pricePerUnit: input.tierPrice, rangeLabel: 'Target' },
+        ],
+        participants: [],
+        isNearby: true,
+        joinedByCurrentUser: false,
+        userCommittedQuantity: 0,
+        createdByCurrentUser: true,
       };
       return { deals: [nextDeal, ...state.deals] };
     });

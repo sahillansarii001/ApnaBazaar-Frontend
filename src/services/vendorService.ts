@@ -1,11 +1,4 @@
 import { appEnv } from '@/constants/env';
-import {
-  vendorDealsSeed,
-  vendorHourlySalesSeed,
-  vendorOrdersSeed,
-  vendorProductsSeed,
-  vendorTransactionsSeed,
-} from '@/mocks/vendorSeed';
 import { requestJson } from '@/services/apiClient';
 import type { ApiResponse, UpsertVendorProductRequest } from '@/types/api';
 import type {
@@ -25,7 +18,7 @@ export interface VendorDashboardSnapshot {
   orders: VendorOrder[];
   products: VendorInventoryItem[];
   deals: GroupDeal[];
-  hourlySales: typeof vendorHourlySalesSeed;
+  hourlySales: { label: string; value: number; color: string }[];
   transactions: VendorTransaction[];
 }
 
@@ -34,15 +27,15 @@ export const vendorService = {
     if (appEnv.useMockData) {
       return {
         isShopOpen: true,
-        todaySales: 18420,
-        availableBalance: 42680,
-        pendingSettlement: 14210,
-        totalRevenue: 148900,
-        orders: vendorOrdersSeed,
-        products: vendorProductsSeed,
-        deals: vendorDealsSeed,
-        hourlySales: vendorHourlySalesSeed,
-        transactions: vendorTransactionsSeed,
+        todaySales: 0,
+        availableBalance: 0,
+        pendingSettlement: 0,
+        totalRevenue: 0,
+        orders: [],
+        products: [],
+        deals: [],
+        hourlySales: [],
+        transactions: [],
       };
     }
     const apiResponse = await requestJson<ApiResponse<VendorDashboardSnapshot>>(

@@ -12,16 +12,20 @@ export function VendorLowStockAlertCard({
   lowStockCount,
   onPress,
 }: VendorLowStockAlertCardProps) {
+  if (lowStockCount <= 0) {
+    return null;
+  }
+
   return (
     <Pressable onPress={onPress} style={styles.lowStockBanner}>
       <View style={styles.lowStockLeft}>
         <AppIcon name="warning" size={22} color={palette.onAccentContainer} />
         <View style={styles.lowStockTextBlock}>
           <Text style={[typography.labelLg, styles.accentAlertText]}>
-            {lowStockCount + 3} Low-Stock Items
+            {lowStockCount} Low-Stock {lowStockCount === 1 ? 'Item' : 'Items'}
           </Text>
           <Text style={[typography.bodySm, styles.accentAlertText]}>
-            Fortune Oil (6 left), Tata Salt (12 left)
+            Review inventory levels to restock products.
           </Text>
         </View>
       </View>
