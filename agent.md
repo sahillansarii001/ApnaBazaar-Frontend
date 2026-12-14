@@ -16,7 +16,7 @@
 - **Navigation**: Expo Router `~58.1.0` (`src/app/` file-based routing)
 - **State & Data**: Zustand `^5.1.0`, TanStack Query `^5.108.7`
 - **Forms & Validation**: React Hook Form `^7.93.0`, Zod `^4.6.7`, `@hookform/resolvers`
-- **Media, Graphics & Hardware**: `expo-image`, `expo-camera`, `expo-location`, `react-native-svg`, `react-native-reanimated`, `react-native-gesture-handler`, `@expo/vector-icons`
+- **Media, Graphics & Hardware**: `expo-image`, `expo-camera`, `react-native-svg`, `react-native-reanimated`, `react-native-gesture-handler`, `@expo/vector-icons`
 - **Fonts**: `@expo-google-fonts/inter`, `@expo-google-fonts/noto-sans-devanagari`, `@expo-google-fonts/jetbrains-mono`
 - **Realtime Readiness**: `socket.io-client`
 
@@ -99,8 +99,8 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 
 ### Root Configuration & Documentation
 
-- `.env.example`: Environment template defining `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_SOCKET_URL`, `EXPO_PUBLIC_USE_MOCK_DATA` (`false` default for live backend), `EXPO_PUBLIC_SUPABASE_*`, `EXPO_PUBLIC_RAZORPAY_KEY_ID`, and `EXPO_PUBLIC_GOOGLE_MAPS_KEY`.
-- `.env.local`: Local Expo public runtime overrides pointing API/Socket traffic to `http://localhost:4000` with live backend mode enabled (gitignored via `.env*.local`).
+- `.env.example`: Environment template explaining `.env.local` API/Socket overrides and shared `.env` feature flags and public keys (`EXPO_PUBLIC_USE_MOCK_DATA`, `EXPO_PUBLIC_SUPABASE_*`, `EXPO_PUBLIC_RAZORPAY_KEY_ID`, `EXPO_PUBLIC_GOOGLE_MAPS_KEY`).
+- `.env.local`: Local Expo runtime overrides containing only `EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_SOCKET_URL` (gitignored via `.env*.local`), while remaining `EXPO_PUBLIC_*` settings live in `.env`.
 - `.gitignore`: Excludes `node_modules/`, `.expo/`, `dist/`, `web-build/`, keystores, local `.env*` secrets, and generated native directories.
 - `README.md`: Repository setup instructions, environment configuration guide, and workspace npm commands.
 - `agent.md`: Project handbook covering overview, stack, architectural choices, Stitch scope, implemented features and uses, and per-file documentation.
@@ -220,7 +220,7 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 
 ### Constants, Hooks, Theme, Types & Utilities
 
-- `src/constants/env.ts`: Typed environment wrapper (`appEnv`) exposing API URL, socket URL, mock toggle, and Supabase credentials.
+- `src/constants/env.ts`: Typed environment wrapper (`appEnv`) exposing API URL, socket URL, mock toggle, Supabase, Razorpay public key, and Google Maps client key.
 - `src/constants/stitchImages.ts`: Static `require(...)` map (`stitchImages`) tying `StitchImageKey` names to bundled JPEG and official logo PNG assets.
 - `src/hooks/useMarketplaceQueries.ts`: TanStack Query hooks (`useCustomerCatalogQuery`, `useVendorDashboardQuery`, `useDeliveryWorkspaceQuery`, `useSuperAdminOverviewQuery`, `useBuildingAdminQuery`).
 - `src/hooks/useRoleWorkspaceGuard.ts`: Shared layout guard enforcing session/role matching, triggering store hydration from backend APIs, and opening authenticated Socket.IO connections for all five role layouts.
