@@ -55,8 +55,8 @@ export interface SignupOtpRequestResponse {
   phone: string;
   email: string;
   expiresInSeconds: number;
+  whatsappDispatched: boolean;
   emailDispatched: boolean;
-  smsDispatched: boolean;
   devOtpHints?: {
     phoneOtp?: string;
     emailOtp?: string;

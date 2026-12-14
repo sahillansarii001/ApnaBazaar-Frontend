@@ -50,6 +50,7 @@ const ICON_REGISTRY: Record<string, IconDefinition> = {
   currency_rupee: { family: 'mi', outlinedGlyph: 'currency-rupee', filledGlyph: 'currency-rupee' },
   support_agent: { family: 'mi', outlinedGlyph: 'support-agent', filledGlyph: 'support-agent' },
   power_settings_new: { family: 'mi', outlinedGlyph: 'power-settings-new', filledGlyph: 'power-settings-new' },
+  whatsapp: { family: 'mci', outlinedGlyph: 'whatsapp', filledGlyph: 'whatsapp' },
 };
 
 interface AppIconProps {

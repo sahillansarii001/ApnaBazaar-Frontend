@@ -9,6 +9,7 @@ import { typography } from '@/theme/typography';
 interface DualOtpVerificationStepProps {
   phone: string;
   email: string;
+  whatsappDispatched: boolean;
   emailDispatched: boolean;
   devOtpHints?: {
     phoneOtp?: string;
@@ -25,6 +26,7 @@ interface DualOtpVerificationStepProps {
 export function DualOtpVerificationStep({
   phone,
   email,
+  whatsappDispatched,
   emailDispatched,
   devOtpHints,
   isSubmitting,
@@ -55,7 +57,7 @@ export function DualOtpVerificationStep({
     const cleanEmailOtp = emailOtp.replace(/\D/g, '').trim();
 
     if (cleanPhoneOtp.length !== 6) {
-      setLocalError('Enter the 6-digit OTP sent to your mobile number.');
+      setLocalError('Enter the 6-digit OTP sent to your WhatsApp number.');
       return;
     }
     if (cleanEmailOtp.length !== 6) {
@@ -89,23 +91,28 @@ export function DualOtpVerificationStep({
 
       <View style={styles.headingBlock}>
         <Text style={[typography.headlineMd, styles.headingTitle]}>
-          Verify Phone &amp; Email
+          Verify WhatsApp &amp; Email
         </Text>
         <Text style={[typography.bodySm, styles.mutedText]}>
-          Enter both 6-digit verification codes before setting your password.
+          Enter the 6-digit OTP sent via WhatsApp and the 6-digit Email OTP before setting your
+          password.
         </Text>
       </View>
 
-      {/* Phone OTP Verification Section */}
+      {/* WhatsApp OTP Verification Section */}
       <View style={styles.channelCard}>
         <View style={styles.channelHeaderRow}>
           <View style={styles.channelIconBadge}>
-            <AppIcon name="smartphone" size={18} color={palette.primary} />
+            <AppIcon name="whatsapp" size={19} color={palette.primary} />
           </View>
           <View style={styles.channelMeta}>
-            <Text style={[typography.labelLg, styles.headingTitle]}>Mobile Number OTP</Text>
+            <Text style={[typography.labelLg, styles.headingTitle]}>
+              WhatsApp Number OTP
+            </Text>
             <Text style={[typography.bodySm, styles.mutedText]} numberOfLines={1}>
-              Code for +91 {phone.replace(/\D/g, '').slice(-10)}
+              {whatsappDispatched
+                ? `Sent via WhatsApp to +91 ${phone.replace(/\D/g, '').slice(-10)}`
+                : `WhatsApp code for +91 ${phone.replace(/\D/g, '').slice(-10)}`}
             </Text>
           </View>
           {phoneOtp.length === 6 ? (
@@ -141,7 +148,7 @@ export function DualOtpVerificationStep({
 
         {devOtpHints?.phoneOtp ? (
           <Text style={[typography.bodySm, styles.devHintText]}>
-            SMS gateway offline — Dev Mobile OTP: {devOtpHints.phoneOtp}
+            WhatsApp API inactive — Dev WhatsApp OTP: {devOtpHints.phoneOtp}
           </Text>
         ) : null}
       </View>
@@ -228,7 +235,7 @@ export function DualOtpVerificationStep({
             ? 'Sending new codes...'
             : cooldownSeconds > 0
               ? `Resend both OTPs in ${cooldownSeconds}s`
-              : 'Resend Mobile & Email OTPs'}
+              : 'Resend WhatsApp & Email OTPs'}
         </Text>
       </Pressable>
     </View>

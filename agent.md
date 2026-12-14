@@ -38,7 +38,7 @@
 
 ### Auth & Sign In (`(auth)`)
 - `role-portal` (`RolePortalScreen`): Focused credential login screen asking only for email or mobile number (`identifier`) and password against `/api/v1/auth/login`, routing users automatically to their assigned dashboard (`ROLE_ENTRY_ROUTES`).
-- `register` (`RegisterScreen`): Multi-step Customer onboarding flow collecting First Name, Last Name, Phone Number, Email, and optional Save Address As (`Home`, `Work`, `Hotel`, `Other` custom label + GPS auto-fill), followed by a 2-channel Phone & Email OTP verification page (`DualOtpVerificationStep`) and Password + Confirm Password step (`SetPasswordStep`), alongside partner/admin registration.
+- `register` (`RegisterScreen`): Multi-step Customer onboarding flow collecting First Name, Last Name, Phone Number, Email, and optional Save Address As (`Home`, `Work`, `Hotel`, `Other` custom label + GPS auto-fill), followed by a 2-channel WhatsApp & Email OTP verification page (`DualOtpVerificationStep`) and Password + Confirm Password step (`SetPasswordStep`), alongside partner/admin registration.
 
 ### Customer App (`(customer)` — 5 Stitch screens + tab completion)
 - `index` (`CustomerHomeScreen`): Location selector, cart badge, greeting + `Apna बाजार` header, search bar, Group Buying promo banner, 5×2 category grid, active Group Deal card, horizontal nearby shops, 2-column popular discounts, quick reorder.
@@ -236,8 +236,8 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 ### Feature Screens, Components & Helpers (`src/features/`)
 
 #### Auth (`src/features/auth/`)
-- `src/features/auth/RegisterScreen.tsx`: Multi-step registration screen coordinating Customer contact/address entry (`Step 1`), dual Phone + Email OTP verification (`Step 2`), and Password + Confirm Password creation (`Step 3`), plus Vendor/Delivery/Building Admin registration.
-- `src/features/auth/components/DualOtpVerificationStep.tsx`: Step-2 UI displaying separate 6-digit Mobile Number OTP and Email Address OTP verification sections with countdown resend and error handling.
+- `src/features/auth/RegisterScreen.tsx`: Multi-step registration screen coordinating Customer contact/address entry (`Step 1`), dual WhatsApp + Email OTP verification (`Step 2`), and Password + Confirm Password creation (`Step 3`), plus Vendor/Delivery/Building Admin registration.
+- `src/features/auth/components/DualOtpVerificationStep.tsx`: Step-2 UI displaying separate 6-digit WhatsApp Number OTP and Email Address OTP verification sections with countdown resend and error handling.
 - `src/features/auth/components/SetPasswordStep.tsx`: Step-3 password creation card validating minimum length and password confirmation match before calling `/auth/register`.
 - `src/features/auth/RolePortalScreen.tsx`: Credential-only Sign In screen (`identifier` email/phone + password with visibility toggle) displaying pending checkout prompts, continue-browsing back navigation, and automatic post-login routing.
 

@@ -139,8 +139,8 @@ export function RegisterScreen() {
           phone: `+91${values.phone.replace(/\D/g, '').slice(-10)}`,
           email: values.email.trim().toLowerCase(),
           expiresInSeconds: 600,
+          whatsappDispatched: false,
           emailDispatched: false,
-          smsDispatched: false,
           devOtpHints: { phoneOtp: '123456', emailOtp: '654321' },
         });
         setCustomerStep('otp');
@@ -305,7 +305,7 @@ export function RegisterScreen() {
 
   const headerTitle =
     selectedRole === 'customer' && customerStep === 'otp'
-      ? 'Verify Phone & Email'
+      ? 'Verify WhatsApp & Email'
       : selectedRole === 'customer' && customerStep === 'password'
         ? 'Create Password'
         : 'Create Account';
@@ -339,6 +339,7 @@ export function RegisterScreen() {
           <DualOtpVerificationStep
             phone={watchedPhone}
             email={watchedEmail}
+            whatsappDispatched={Boolean(otpDispatchInfo?.whatsappDispatched)}
             emailDispatched={Boolean(otpDispatchInfo?.emailDispatched)}
             devOtpHints={otpDispatchInfo?.devOtpHints}
             isSubmitting={isVerifyingOtp}

@@ -62,7 +62,12 @@ export const authService = {
 
   async requestOtp(phone: string, purpose: 'LOGIN' | 'RECOVERY' = 'LOGIN') {
     const apiResponse = await requestJson<
-      ApiResponse<{ phone: string; expiresInSeconds: number; smsDispatched: boolean }>
+      ApiResponse<{
+        phone: string;
+        expiresInSeconds: number;
+        whatsappDispatched: boolean;
+        emailDispatched: boolean;
+      }>
     >('/auth/otp/request', {
       method: 'POST',
       body: { phone, purpose },
