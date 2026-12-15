@@ -1,14 +1,24 @@
 import { useRouter } from 'expo-router';
+import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { EmptyState } from '@/components/common/EmptyState';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { FilterChipRow } from '@/components/forms/FilterChipRow';
+import { SearchField } from '@/components/forms/SearchField';
 import { useCustomerStore } from '@/store/customerStore';
 import { useSessionStore } from '@/store/sessionStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 import { formatRupees } from '@/utils/formatters';
+
+const ORDER_DATE_FILTERS = [
+  { id: 'latest', label: 'Latest First' },
+  { id: 'oldest', label: 'Oldest First' },
+  { id: 'group', label: 'Group Deals' },
+  { id: 'delivered', label: 'Delivered' },
+];
 
 export function CustomerOrdersScreen() {
   const insets = useSafeAreaInsets();
@@ -17,6 +27,34 @@ export function CustomerOrdersScreen() {
   const orders = useCustomerStore((state) => state.orders);
   const reorderLastOrder = useCustomerStore((state) => state.reorderLastOrder);
 
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedDateSort, setSelectedDateSort] = useState('latest');
+
+  const filteredOrders = useMemo(() => {
+    let result = [...orders];
+
+    const query = searchQuery.trim().toLowerCase();
+    if (query) {
+      result = result.filter(
+        (order) =>
+          order.orderNumber.toLowerCase().includes(query) ||
+          order.shopSummary.toLowerCase().includes(query) ||
+          order.itemsSummary.toLowerCase().includes(query) ||
+          order.placedAtText.toLowerCase().includes(query)
+      );
+    }
+
+    if (selectedDateSort === 'group') {
+      result = result.filter((order) => order.isGroupOrder);
+    } else if (selectedDateSort === 'delivered') {
+      result = result.filter((order) => order.status === 'Delivered');
+    } else if (selectedDateSort === 'oldest') {
+      result = result.reverse();
+    }
+
+    return result;
+  }, [orders, searchQuery, selectedDateSort]);
+
   return (
     <View style={styles.screen}>
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) }]}>
@@ -24,6 +62,22 @@ export function CustomerOrdersScreen() {
         <Text style={[typography.bodySm, styles.subtitle]}>
           Track individual and group grocery deliveries
         </Text>
+
+        {session && orders.length > 0 ? (
+          <View style={styles.headerControls}>
+            <SearchField
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              placeholder="Search order #, shop, or item..."
+            />
+            <FilterChipRow
+              options={ORDER_DATE_FILTERS}
+              selectedId={selectedDateSort}
+              onSelect={setSelectedDateSort}
+              equalWidthGrid
+            />
+          </View>
+        ) : null}
       </View>
 
       <ScrollView
@@ -47,8 +101,14 @@ export function CustomerOrdersScreen() {
             actionLabel="Start Shopping"
             onActionPress={() => router.replace('/(customer)')}
           />
+        ) : filteredOrders.length === 0 ? (
+          <EmptyState
+            icon="search_off"
+            title="No matching orders"
+            description="Try adjusting your search keywords or date filter options."
+          />
         ) : (
-          orders.map((order) => (
+          filteredOrders.map((order) => (
             <View key={order.id} style={styles.card}>
               <View style={styles.topRow}>
                 <View style={styles.codeGroup}>
@@ -105,6 +165,7 @@ const styles = StyleSheet.create({
     borderBottomColor: palette.outlineVariant,
     paddingHorizontal: spacing.pageMargin,
     paddingBottom: spacing.gutterMd,
+    gap: spacing.gutterSm,
   },
   title: {
     color: palette.onSurface,
@@ -114,6 +175,10 @@ const styles = StyleSheet.create({
   },
   primaryText: {
     color: palette.primary,
+  },
+  headerControls: {
+    gap: spacing.gutterSm,
+    paddingTop: spacing.gutterXs,
   },
   scroll: {
     flex: 1,

@@ -18,9 +18,9 @@ import { typography } from '@/theme/typography';
 
 const DEAL_FILTER_TABS = [
   { id: 'all', label: 'All Deals' },
-  { id: 'nearby', label: 'Nearby Deals' },
+  { id: 'nearby', label: 'Nearby' },
   { id: 'my', label: 'My Groups' },
-  { id: 'created', label: 'Created by Me' },
+  { id: 'created', label: 'Created' },
 ];
 
 export function GroupDealsScreen() {
@@ -92,7 +92,7 @@ export function GroupDealsScreen() {
         <View style={styles.headerTopRow}>
           <View style={styles.headerTitleBlock}>
             <Text style={[typography.headlineMd, styles.titleText]}>Group Deals</Text>
-            <Text style={[typography.bodySm, styles.subtitleText]}>
+            <Text style={[typography.bodySm, styles.subtitleText]} numberOfLines={1}>
               Team up at {selectedAddress.buildingName}
             </Text>
           </View>
@@ -108,6 +108,7 @@ export function GroupDealsScreen() {
           options={DEAL_FILTER_TABS}
           selectedId={selectedFilterTab}
           onSelect={setSelectedFilterTab}
+          equalWidthGrid
         />
       </View>
 
@@ -193,6 +194,7 @@ const styles = StyleSheet.create({
   },
   headerTitleBlock: {
     flex: 1,
+    minWidth: 0,
   },
   titleText: {
     color: palette.onSurface,
