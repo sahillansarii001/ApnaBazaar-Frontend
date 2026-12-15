@@ -5,14 +5,6 @@ import { useRoleWorkspaceGuard } from '@/hooks/useRoleWorkspaceGuard';
 import { useCustomerStore } from '@/store/customerStore';
 import { useSessionStore } from '@/store/sessionStore';
 
-const CUSTOMER_TABS: RoleTabItem[] = [
-  { routeName: 'index', label: 'Home', icon: 'home' },
-  { routeName: 'categories', label: 'Categories', icon: 'category' },
-  { routeName: 'group-deals/index', label: 'Group Deals', icon: 'groups' },
-  { routeName: 'orders', label: 'Orders', icon: 'receipt_long' },
-  { routeName: 'profile', label: 'Profile', icon: 'person' },
-];
-
 const CUSTOMER_SOCKET_EVENTS = [
   'group:quantity_updated',
   'group:tier_unlocked',
@@ -35,6 +27,18 @@ export default function CustomerLayout() {
     true
   );
 
+  const customerTabs: RoleTabItem[] = [
+    { routeName: 'index', label: 'Home', icon: 'home' },
+    { routeName: 'categories', label: 'Categories', icon: 'category' },
+    { routeName: 'group-deals/index', label: 'Group Deals', icon: 'groups' },
+    { routeName: 'orders', label: 'Orders', icon: 'receipt_long' },
+    {
+      routeName: 'profile',
+      label: session ? 'Profile' : 'Sign In',
+      icon: session ? 'person' : 'account_circle',
+    },
+  ];
+
   if (!authorized) {
     return <Redirect href={session ? resolvePostAuthRoute(session) : '/(customer)'} />;
   }
@@ -42,7 +46,7 @@ export default function CustomerLayout() {
   return (
     <Tabs
       screenOptions={{ headerShown: false }}
-      tabBar={(props) => <RoleBottomBar {...props} items={CUSTOMER_TABS} />}
+      tabBar={(props) => <RoleBottomBar {...props} items={customerTabs} />}
     >
       <Tabs.Screen name="index" />
       <Tabs.Screen name="categories" />
