@@ -17,6 +17,7 @@ interface RequestOptions {
   body?: unknown;
   token?: string;
   headers?: Record<string, string>;
+  timeoutMs?: number;
 }
 
 export async function requestJson<T>(
@@ -33,20 +34,35 @@ export async function requestJson<T>(
     headers.Authorization = `Bearer ${options.token}`;
   }
 
+  const timeoutMs = options.timeoutMs ?? 15000;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
   let response: Response;
   try {
     response = await fetch(url, {
       method: options.method ?? 'GET',
       headers,
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      signal: controller.signal,
     });
   } catch (networkError) {
+    clearTimeout(timer);
+    if (networkError instanceof Error && networkError.name === 'AbortError') {
+      throw new ApiRequestError(
+        'Request timed out. Please check your network connection and retry.',
+        0,
+        'REQUEST_TIMEOUT'
+      );
+    }
     const reason = networkError instanceof Error ? networkError.message : 'Network error';
     throw new ApiRequestError(
-      `Unable to connect to ${appEnv.apiBaseUrl} (${reason}). Start the backend server and keep this device on the same network.`,
+      `Unable to connect to ${appEnv.apiBaseUrl} (${reason}). Start the backend server and ensure your device is connected to the network.`,
       0,
       'NETWORK_UNREACHABLE'
     );
+  } finally {
+    clearTimeout(timer);
   }
 
   if (!response.ok) {
