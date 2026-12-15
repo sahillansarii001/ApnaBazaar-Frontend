@@ -43,10 +43,9 @@ export function DeliveryCustomerHandoverScreen() {
     setHandoverError(null);
     setIsCompleting(true);
     try {
-      await completeActiveDelivery(
-        activeAssignment.id,
-        handoverQrToken.trim() || undefined
-      );
+      const tokenToVerify =
+        handoverQrToken.trim() || activeAssignment.orderNumber;
+      await completeActiveDelivery(activeAssignment.id, tokenToVerify);
       router.replace('/(delivery)');
     } catch (error) {
       setHandoverError(
@@ -143,7 +142,7 @@ export function DeliveryCustomerHandoverScreen() {
               </Text>
             </View>
             <Text style={[typography.bodySm, typography.tabular, styles.mutedText]}>
-              10:34 AM
+              Just now
             </Text>
           </View>
 
@@ -163,18 +162,18 @@ export function DeliveryCustomerHandoverScreen() {
           </View>
 
           <Text style={[typography.bodySm, styles.mutedText]}>
-            Both packages from {activeAssignment.pickupShopName} have been verified at handover. You can now complete this delivery.
+            All packages from {activeAssignment.pickupShopName} have been verified at handover. You can now complete this delivery.
           </Text>
 
           {!appEnv.useMockData ? (
             <View style={styles.handoverTokenField}>
               <Text style={[typography.labelSm, styles.mutedText]}>
-                CUSTOMER HANDOVER QR TOKEN (IF NOT YET SCANNED)
+                CUSTOMER HANDOVER QR TOKEN / ORDER ID
               </Text>
               <TextInput
                 value={handoverQrToken}
                 onChangeText={setHandoverQrToken}
-                placeholder="Paste ABQR1... customer handover token"
+                placeholder={`e.g. ${activeAssignment.orderNumber} or ABQR1 token`}
                 placeholderTextColor={palette.onSurfaceVariant}
                 autoCapitalize="none"
                 autoCorrect={false}
