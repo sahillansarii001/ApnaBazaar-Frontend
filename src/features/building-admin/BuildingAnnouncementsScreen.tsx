@@ -14,6 +14,8 @@ import type { BuildingAnnouncement } from '@/types/domain';
 
 export function BuildingAnnouncementsScreen() {
   const insets = useSafeAreaInsets();
+  const societyFullName = useBuildingAdminStore((state) => state.societyFullName);
+  const buildingName = useBuildingAdminStore((state) => state.buildingName);
   const announcements = useBuildingAdminStore((state) => state.announcements);
   const createAnnouncement = useBuildingAdminStore((state) => state.createAnnouncement);
   const updateAnnouncement = useBuildingAdminStore((state) => state.updateAnnouncement);
