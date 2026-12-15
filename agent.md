@@ -65,7 +65,7 @@
 
 ### Super Admin App (`(super-admin)` — 6 Stitch screens)
 - `index` (`SuperAdminHomeScreen`): 6 KPI cards, Daily Platform GMV bar chart, Pending Vendor Approvals queue, Platform Activity feed.
-- `customers` (`SuperAdminCustomersScreen`): Search, status pills, customer cards with `View Profile` and `Suspend Account` / `Reactivate`.
+- `customers` (`SuperAdminCustomersScreen`): Multi-role Platform Users directory displaying role badges (`Customer`, `Vendor`, `Delivery Partner`, `Building Admin`, hiding platform Admins), role filter chips, search, 3-tab user management sheet (`View`, `Edit Details`, `Password` change), and account Suspend/Reactivate controls.
 - `vendor-verification` (`SuperAdminVendorVerificationScreen`): Registration details, 3 submitted KYC documents with preview modal, `Request Additional Documents`, `Reject Application` / `Approve Vendor`.
 - `orders` (`SuperAdminOrdersScreen`): Status filter pills, platform order cards, details sheet.
 - `analytics` (`SuperAdminAnalyticsScreen`): Monthly GMV hero (`₹1.42 Cr`), 2×2 growth KPIs, top-performing shops.
@@ -311,7 +311,7 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 
 #### Super Admin (`src/features/super-admin/`)
 - `src/features/super-admin/SuperAdminHomeScreen.tsx`: Operations overview featuring GMV charts, order KPIs, pending vendor review prompts, and activity feed.
-- `src/features/super-admin/SuperAdminCustomersScreen.tsx`: Searchable customer directory with structured profile sheets (`SheetDetailCard`) and account suspension or reactivation.
+- `src/features/super-admin/SuperAdminCustomersScreen.tsx`: Multi-role Platform Users directory differentiating Customers, Vendors, Delivery Partners, and Building Admins (excluding platform Admins) via color-coded role badges, role filter chips, and a 3-mode sheet (`View`, `Edit Details`, `Password` reset) plus account suspension/reactivation.
 - `src/features/super-admin/SuperAdminOrdersScreen.tsx`: Marketplace order tracker across shops, partners, delivery stages, and structured order detail sheets.
 - `src/features/super-admin/SuperAdminAnalyticsScreen.tsx`: Platform performance analytics comparing GMV bars and top-performing merchants.
 - `src/features/super-admin/SuperAdminVendorVerificationScreen.tsx`: Vendor KYC verification console reviewing submitted documents via preview sheets for approval, doc requests, or rejection.
@@ -345,13 +345,13 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 - `src/services/customerService.ts`: Customer data adapter connecting catalog, cart, coupons, group deals, shares, reverse-geocoding, PIN code lookup, saved customer addresses, multi-shop checkout, sandbox payment authorization, orders, and notifications.
 - `src/services/deliveryService.ts`: Delivery adapter connecting rider workspace, duty status, atomic assignment accept/reject, signed `ABQR1` QR token verification, delivery completion, and withdrawals.
 - `src/services/socketClient.ts`: Socket.IO client manager (`connectRealtimeSocket`, `subscribeToGroupDealRoom`, `subscribeToOrderRoom`, `disconnectRealtimeSocket`).
-- `src/services/superAdminService.ts`: Super-admin data adapter connecting platform overview analytics, vendor KYC approvals, delivery partner verification approvals (`/admin/delivery-partners/:id/verification`), customer moderation, and refund decisions.
+- `src/services/superAdminService.ts`: Super-admin data adapter connecting platform overview analytics, vendor KYC approvals, delivery partner verification approvals (`/admin/delivery-partners/:id/verification`), user profile editing & password resets (`/admin/users/:userId`, `/admin/users/:userId/password`, `/admin/users/:userId/status`), and refund decisions.
 - `src/services/vendorService.ts`: Vendor data adapter connecting shop dashboard, open/closed toggle, order status transitions, inventory restock, SKU creation, group deals, and payouts.
 - `src/store/sessionStore.ts`: Auth state store handling `loginWithCredentials`, `registerAccount`, `refreshSession` (`/auth/me`), `loadSavedAddresses`, `saveCustomerAddress`, `selectSavedAddress`, `pendingAuthAction` redirect state, `setDeliveryAddress`, and `signOut`.
 - `src/store/customerStore.ts`: Customer store coordinating search/category filters, local guest cart merging on sign-in, authenticated group deal joins/launches, checkout, and pure pricing helpers.
 - `src/store/vendorStore.ts`: Vendor store managing shop status, order transitions/rejection, product additions/restocking/pricing, deal creation, and withdrawals.
 - `src/store/deliveryStore.ts`: Delivery store managing duty toggle, assignment acceptance/rejection, QR verification (`verifyPackageByCode`), completion, and payouts.
-- `src/store/superAdminStore.ts`: Super-admin store managing customer suspension toggles, vendor KYC decisions, and delivery partner approval decisions.
+- `src/store/superAdminStore.ts`: Super-admin store managing multi-role user directory moderation (`toggleUserAccount`, `updatePlatformUser`, `changePlatformUserPassword`), vendor KYC decisions, and delivery partner approval decisions.
 - `src/store/buildingAdminStore.ts`: Building-admin store managing building approval status, uploaded photo, declared floor/flat counts, floor/flat creation, resident moderation, delivery windows, announcements, and building profile updates.
 
 ## 9. Reusable Components

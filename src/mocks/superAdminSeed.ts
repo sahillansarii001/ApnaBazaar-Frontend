@@ -2,9 +2,11 @@ import type {
   PendingVendorApplication,
   PlatformCustomer,
   PlatformOrderRecord,
+  PlatformUser,
 } from '@/types/domain';
 
 export const platformCustomersSeed: PlatformCustomer[] = [];
+export const platformUsersSeed: PlatformUser[] = [];
 
 export const pendingVendorApplicationsSeed: PendingVendorApplication[] = [];
 
@@ -56,6 +58,7 @@ export const groupCampaignsSeed: {
 export const platformStatsSeed = {
   totalRevenue: 0,
   totalOrders: 0,
+  totalUsersCount: 0,
   customersCount: 0,
   vendorsCount: 0,
   pendingVendorsCount: 0,

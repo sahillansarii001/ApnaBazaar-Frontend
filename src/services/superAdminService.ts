@@ -6,6 +6,7 @@ import {
   groupCampaignsSeed,
   pendingVendorApplicationsSeed,
   platformCustomersSeed,
+  platformUsersSeed,
   platformGmvBarsSeed,
   platformOrdersSeed,
   platformStatsSeed,
@@ -19,10 +20,25 @@ import type {
   PendingVendorApplication,
   PlatformCustomer,
   PlatformOrderRecord,
+  PlatformUser,
 } from '@/types/domain';
+
+export interface UpdatePlatformUserPayload {
+  firstName?: string;
+  lastName?: string;
+  fullName?: string;
+  phone?: string;
+  email?: string;
+  zone?: string;
+  shopName?: string;
+  designation?: string;
+  vehicleType?: string;
+  vehicleNumber?: string;
+}
 
 export interface SuperAdminSnapshot {
   customers: PlatformCustomer[];
+  users?: PlatformUser[];
   vendorApplications: PendingVendorApplication[];
   orders: PlatformOrderRecord[];
   gmvBars: typeof platformGmvBarsSeed;
@@ -30,6 +46,7 @@ export interface SuperAdminSnapshot {
   platformStats?: {
     totalRevenue: number;
     totalOrders: number;
+    totalUsersCount?: number;
     customersCount: number;
     vendorsCount: number;
     pendingVendorsCount: number;
@@ -80,6 +97,7 @@ export const superAdminService = {
     if (appEnv.useMockData) {
       return {
         customers: platformCustomersSeed,
+        users: platformUsersSeed,
         vendorApplications: pendingVendorApplicationsSeed,
         orders: platformOrdersSeed,
         gmvBars: platformGmvBarsSeed,
@@ -135,6 +153,45 @@ export const superAdminService = {
     await requestJson(`/admin/customers/${customerId}/status`, {
       method: 'PATCH',
       body: { status },
+      token,
+    });
+  },
+
+  async updateUserStatus(
+    userId: string,
+    status: 'active' | 'blocked',
+    token?: string
+  ): Promise<void> {
+    if (appEnv.useMockData) return;
+    await requestJson(`/admin/users/${userId}/status`, {
+      method: 'PATCH',
+      body: { status },
+      token,
+    });
+  },
+
+  async updateUserDetails(
+    userId: string,
+    payload: UpdatePlatformUserPayload,
+    token?: string
+  ): Promise<void> {
+    if (appEnv.useMockData) return;
+    await requestJson(`/admin/users/${userId}`, {
+      method: 'PATCH',
+      body: payload,
+      token,
+    });
+  },
+
+  async resetUserPassword(
+    userId: string,
+    newPassword: string,
+    token?: string
+  ): Promise<void> {
+    if (appEnv.useMockData) return;
+    await requestJson(`/admin/users/${userId}/password`, {
+      method: 'PATCH',
+      body: { newPassword },
       token,
     });
   },

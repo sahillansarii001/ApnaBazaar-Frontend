@@ -7,6 +7,7 @@ import {
   groupCampaignsSeed,
   pendingVendorApplicationsSeed,
   platformCustomersSeed,
+  platformUsersSeed,
   platformGmvBarsSeed,
   platformOrdersSeed,
   platformStatsSeed,
@@ -14,16 +15,22 @@ import {
   supportTicketsSeed,
   topPerformingShopsSeed,
 } from '@/mocks/superAdminSeed';
-import { superAdminService, type SuperAdminSnapshot } from '@/services/superAdminService';
+import {
+  superAdminService,
+  type SuperAdminSnapshot,
+  type UpdatePlatformUserPayload,
+} from '@/services/superAdminService';
 import { useSessionStore } from '@/store/sessionStore';
 import type {
   PendingVendorApplication,
   PlatformCustomer,
   PlatformOrderRecord,
+  PlatformUser,
 } from '@/types/domain';
 
 interface SuperAdminState {
   customers: PlatformCustomer[];
+  users: PlatformUser[];
   vendorApplications: PendingVendorApplication[];
   orders: PlatformOrderRecord[];
   gmvBars: typeof platformGmvBarsSeed;
@@ -39,6 +46,9 @@ interface SuperAdminState {
   syncError: string | null;
   hydrateAdminOverview: (token?: string) => Promise<void>;
   toggleCustomerAccount: (customerId: string) => void;
+  toggleUserAccount: (userId: string) => void;
+  updatePlatformUser: (userId: string, payload: UpdatePlatformUserPayload) => Promise<void>;
+  changePlatformUserPassword: (userId: string, newPassword: string) => Promise<void>;
   setVendorDecision: (
     applicationId: string,
     decision: PendingVendorApplication['status']
@@ -55,6 +65,7 @@ function getToken(): string | undefined {
 
 export const useSuperAdminStore = create<SuperAdminState>((set, get) => ({
   customers: platformCustomersSeed,
+  users: platformUsersSeed,
   vendorApplications: pendingVendorApplicationsSeed,
   orders: platformOrdersSeed,
   gmvBars: platformGmvBarsSeed,
@@ -74,8 +85,24 @@ export const useSuperAdminStore = create<SuperAdminState>((set, get) => ({
     set({ isLoading: true, syncError: null });
     try {
       const overview = await superAdminService.fetchOverview(token);
+      const fallbackUsers: PlatformUser[] = overview.customers.map((customer) => ({
+        id: customer.userId ?? customer.id,
+        userId: customer.userId ?? customer.id,
+        role: customer.role ?? 'customer',
+        roleLabel: customer.roleLabel ?? 'Customer',
+        initials: customer.initials,
+        fullName: customer.fullName,
+        maskedPhone: customer.maskedPhone,
+        joinedMonth: customer.joinedMonth,
+        totalSpentText: customer.totalSpentText,
+        summaryText: customer.totalSpentText,
+        zone: customer.zone,
+        status: customer.status,
+        isNewToday: customer.isNewToday,
+      }));
       set({
         customers: overview.customers,
+        users: overview.users ?? fallbackUsers,
         vendorApplications: overview.vendorApplications,
         orders: overview.orders,
         gmvBars: overview.gmvBars,
@@ -110,6 +137,72 @@ export const useSuperAdminStore = create<SuperAdminState>((set, get) => ({
     const token = getToken();
     if (!appEnv.useMockData && token) {
       superAdminService.updateCustomerStatus(customerId, nextStatus, token).catch(() => {});
+    }
+  },
+
+  toggleUserAccount: (userId) => {
+    const targetUser = get().users.find((u) => u.id === userId || u.userId === userId);
+    if (!targetUser || targetUser.role === 'super-admin') return;
+    const nextStatus = targetUser.status === 'active' ? 'blocked' : 'active';
+
+    set((state) => ({
+      users: state.users.map((user) =>
+        user.id === userId || user.userId === userId ? { ...user, status: nextStatus } : user
+      ),
+      customers: state.customers.map((customer) =>
+        customer.userId === userId || customer.id === userId
+          ? { ...customer, status: nextStatus }
+          : customer
+      ),
+    }));
+
+    const token = getToken();
+    if (!appEnv.useMockData && token) {
+      superAdminService
+        .updateUserStatus(targetUser.userId, nextStatus, token)
+        .then(() => get().hydrateAdminOverview(token))
+        .catch(() => {});
+    }
+  },
+
+  updatePlatformUser: async (userId, payload) => {
+    const token = getToken();
+    if (!appEnv.useMockData && token) {
+      await superAdminService.updateUserDetails(userId, payload, token);
+      await get().hydrateAdminOverview(token);
+      return;
+    }
+
+    const updatedFullName =
+      payload.fullName?.trim() ||
+      [payload.firstName?.trim(), payload.lastName?.trim()].filter(Boolean).join(' ');
+    set((state) => ({
+      users: state.users.map((user) =>
+        user.id === userId || user.userId === userId
+          ? {
+              ...user,
+              ...(payload.firstName !== undefined ? { firstName: payload.firstName } : {}),
+              ...(payload.lastName !== undefined ? { lastName: payload.lastName } : {}),
+              ...(updatedFullName ? { fullName: updatedFullName } : {}),
+              ...(payload.phone ? { phone: payload.phone } : {}),
+              ...(payload.email !== undefined ? { email: payload.email } : {}),
+              ...(payload.zone ? { zone: payload.zone, shopArea: payload.zone } : {}),
+              ...(payload.shopName ? { shopName: payload.shopName } : {}),
+              ...(payload.designation ? { designation: payload.designation } : {}),
+              ...(payload.vehicleType ? { vehicleType: payload.vehicleType } : {}),
+              ...(payload.vehicleNumber !== undefined
+                ? { vehicleNumber: payload.vehicleNumber }
+                : {}),
+            }
+          : user
+      ),
+    }));
+  },
+
+  changePlatformUserPassword: async (userId, newPassword) => {
+    const token = getToken();
+    if (!appEnv.useMockData && token) {
+      await superAdminService.resetUserPassword(userId, newPassword, token);
     }
   },
 

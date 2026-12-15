@@ -270,6 +270,9 @@ export type CustomerAccountStatus = 'active' | 'blocked';
 
 export interface PlatformCustomer {
   id: string;
+  userId?: string;
+  role?: UserRole;
+  roleLabel?: string;
   initials: string;
   fullName: string;
   maskedPhone: string;
@@ -277,6 +280,33 @@ export interface PlatformCustomer {
   ordersCount: number;
   totalSpentText: string;
   zone: string;
+  status: CustomerAccountStatus;
+  isNewToday?: boolean;
+}
+
+export interface PlatformUser {
+  id: string;
+  userId: string;
+  role: UserRole;
+  roleLabel: string;
+  initials: string;
+  firstName?: string;
+  lastName?: string;
+  fullName: string;
+  phone?: string;
+  maskedPhone: string;
+  email?: string | null;
+  joinedMonth: string;
+  totalSpentText: string;
+  summaryText: string;
+  zone: string;
+  shopName?: string;
+  shopArea?: string;
+  partnerCode?: string;
+  vehicleType?: string;
+  vehicleNumber?: string;
+  designation?: string;
+  buildingName?: string;
   status: CustomerAccountStatus;
   isNewToday?: boolean;
 }
