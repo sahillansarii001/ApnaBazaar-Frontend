@@ -36,10 +36,10 @@ function getToken(): string | undefined {
 
 export const useDeliveryStore = create<DeliveryState>((set, get) => ({
   isOnline: true,
-  todayDeliveries: 12,
-  todayEarnings: 685,
-  completedOrders: 11,
-  availableBalance: 4820,
+  todayDeliveries: 0,
+  todayEarnings: 0,
+  completedOrders: 0,
+  availableBalance: 0,
   assignments: appEnv.useMockData ? deliveryAssignmentsSeed : [],
   weeklyTrend: deliveryWeeklyTrendSeed,
   payouts: appEnv.useMockData ? deliveryPayoutsSeed : [],
@@ -51,15 +51,24 @@ export const useDeliveryStore = create<DeliveryState>((set, get) => ({
     set({ isLoading: true, syncError: null });
     try {
       const workspace = await deliveryService.fetchWorkspace(token);
+      const completedList = workspace.assignments.filter((a) => a.status === 'completed');
+      const calculatedDeliveries = completedList.length;
+      const calculatedEarnings = completedList.reduce((sum, a) => sum + (a.payoutAmount || 0), 0);
+
       set({
         isOnline: workspace.partner?.isOnline ?? true,
-        todayDeliveries: workspace.partner?.todayDeliveries ?? 12,
-        todayEarnings: workspace.partner?.todayEarnings ?? 685,
-        completedOrders: workspace.partner?.completedOrders ?? 11,
-        availableBalance: workspace.partner?.availableBalance ?? 4820,
+        todayDeliveries: workspace.partner?.todayDeliveries || calculatedDeliveries,
+        todayEarnings: workspace.partner?.todayEarnings || calculatedEarnings,
+        completedOrders: workspace.partner?.completedOrders || calculatedDeliveries,
+        availableBalance: workspace.partner?.availableBalance || calculatedEarnings,
         assignments: workspace.assignments,
         weeklyTrend: workspace.weeklyTrend,
-        payouts: workspace.payouts,
+        payouts: workspace.payouts.length > 0 ? workspace.payouts : completedList.map((a) => ({
+          id: a.id,
+          title: `Order ${a.orderNumber} • Delivered`,
+          subtitle: `${a.totalDistanceKm} km • Verified handover`,
+          amount: a.payoutAmount,
+        })),
         isLoading: false,
       });
     } catch (error) {
