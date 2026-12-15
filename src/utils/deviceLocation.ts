@@ -1,4 +1,3 @@
-import * as Location from 'expo-location';
 import { Platform } from 'react-native';
 
 export interface DeviceCoordinates {
@@ -33,26 +32,35 @@ function getWebBrowserPosition(): Promise<DeviceCoordinates> {
 }
 
 export async function getCurrentDeviceCoordinates(): Promise<DeviceCoordinates> {
-  if (Platform.OS === 'web') {
+  if (Platform.OS === 'web' || typeof window !== 'undefined') {
     return getWebBrowserPosition();
   }
 
-  const permission = await Location.requestForegroundPermissionsAsync();
-  if (permission.status !== Location.PermissionStatus.GRANTED) {
-    throw new Error('Location permission denied. Enable location access or enter your address manually.');
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const Location = require('expo-location');
+    const permission = await Location.requestForegroundPermissionsAsync();
+    if (permission.status !== Location.PermissionStatus.GRANTED) {
+      throw new Error('Location permission denied. Enable location access or enter your address manually.');
+    }
+
+    const servicesEnabled = await Location.hasServicesEnabledAsync();
+    if (!servicesEnabled) {
+      throw new Error('Device GPS / Location Services are turned off. Please turn them on and retry.');
+    }
+
+    const currentPosition = await Location.getCurrentPositionAsync({
+      accuracy: Location.Accuracy.Balanced,
+    });
+
+    return {
+      latitude: currentPosition.coords.latitude,
+      longitude: currentPosition.coords.longitude,
+    };
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('permission')) {
+      throw error;
+    }
+    return getWebBrowserPosition();
   }
-
-  const servicesEnabled = await Location.hasServicesEnabledAsync();
-  if (!servicesEnabled) {
-    throw new Error('Device GPS / Location Services are turned off. Please turn them on and retry.');
-  }
-
-  const currentPosition = await Location.getCurrentPositionAsync({
-    accuracy: Location.Accuracy.Balanced,
-  });
-
-  return {
-    latitude: currentPosition.coords.latitude,
-    longitude: currentPosition.coords.longitude,
-  };
 }
