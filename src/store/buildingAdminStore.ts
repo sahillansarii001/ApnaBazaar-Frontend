@@ -39,7 +39,13 @@ interface BuildingAdminState {
   syncError: string | null;
   hydrateBuildingWorkspace: (token?: string) => Promise<void>;
   addFloor: (floorName: string) => void;
-  addFlat: (floorId: string, flatNumber: string) => void;
+  addFlat: (
+    floorId: string,
+    flatNumber: string,
+    residentName?: string,
+    occupancyType?: 'Owner' | 'Renter' | 'Vacant',
+    phone?: string
+  ) => void;
   approveResident: (residentId: string) => void;
   rejectResident: (residentId: string) => void;
   toggleWindowActive: (windowId: string) => void;
@@ -124,8 +130,16 @@ export const useBuildingAdminStore = create<BuildingAdminState>((set) => ({
     }
   },
 
-  addFlat: (floorId, flatNumber) => {
+  addFlat: (floorId, flatNumber, residentName, occupancyType = 'Vacant', phone) => {
     const token = getToken();
+    const isOccupied = occupancyType === 'Owner' || occupancyType === 'Renter';
+    const finalResidentName = isOccupied && residentName ? `${residentName.trim()} (${occupancyType})` : 'Unassigned';
+    const formattedPhone = phone?.trim() ? `+91 ${phone.trim().replace(/\D/g, '').slice(-10)}` : '';
+    const occupancyText = isOccupied && residentName
+      ? `${residentName.trim()} • ${occupancyType === 'Owner' ? 'Owner' : 'Renter'}${formattedPhone ? ` • ${formattedPhone}` : ''}`
+      : 'No resident assigned';
+    const status = isOccupied ? 'Verified' : 'Vacant';
+
     set((state) => ({
       floors: state.floors.map((floor) =>
         floor.id !== floorId
@@ -137,17 +151,19 @@ export const useBuildingAdminStore = create<BuildingAdminState>((set) => ({
                 {
                   id: `flat-${Date.now()}`,
                   flatNumber: flatNumber.trim(),
-                  residentName: 'Unassigned',
-                  occupancyText: 'No resident assigned',
-                  status: 'Vacant',
+                  residentName: finalResidentName,
+                  occupancyText,
+                  status,
                 },
               ],
             }
       ),
+      totalFlatsCount: state.totalFlatsCount + 1,
+      verifiedResidentsCount: isOccupied ? state.verifiedResidentsCount + 1 : state.verifiedResidentsCount,
     }));
     if (!appEnv.useMockData && token) {
       buildingAdminService
-        .addFlat(floorId, flatNumber, token)
+        .addFlat(floorId, { flatNumber, residentName, occupancyType, phone }, token)
         .then(() => useBuildingAdminStore.getState().hydrateBuildingWorkspace(token))
         .catch(() => {});
     }

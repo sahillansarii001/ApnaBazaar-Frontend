@@ -3,11 +3,19 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { FilterChipRow } from '@/components/forms/FilterChipRow';
 import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
 import { ContextualHeader } from '@/components/navigation/ContextualHeader';
 import { useBuildingAdminStore } from '@/store/buildingAdminStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
+import type { BuildingFloor } from '@/types/domain';
+
+const OCCUPANCY_TYPE_OPTIONS = [
+  { id: 'Owner', label: 'Owner' },
+  { id: 'Renter', label: 'Renter / Tenant' },
+  { id: 'Vacant', label: 'Vacant' },
+];
 
 export function BuildingFlatsScreen() {
   const router = useRouter();
@@ -20,7 +28,19 @@ export function BuildingFlatsScreen() {
   const [floorModalOpen, setFloorModalOpen] = useState(false);
   const [floorInput, setFloorInput] = useState('Third Floor');
   const [targetFloorIdForFlat, setTargetFloorIdForFlat] = useState<string | null>(null);
-  const [flatInput, setFlatInput] = useState('Flat 301');
+
+  const [flatNumberInput, setFlatNumberInput] = useState('Flat 301');
+  const [occupancyTypeInput, setOccupancyTypeInput] = useState<'Owner' | 'Renter' | 'Vacant'>('Owner');
+  const [residentNameInput, setResidentNameInput] = useState('');
+  const [phoneInput, setPhoneInput] = useState('');
+
+  const handleOpenAddFlat = (floor: BuildingFloor, index: number) => {
+    setFlatNumberInput(`Flat ${index}0${floor.flats.length + 1}`);
+    setOccupancyTypeInput('Owner');
+    setResidentNameInput('');
+    setPhoneInput('');
+    setTargetFloorIdForFlat(floor.id);
+  };
 
   const handleSaveFloor = () => {
     if (floorInput.trim()) {
@@ -30,8 +50,14 @@ export function BuildingFlatsScreen() {
   };
 
   const handleSaveFlat = () => {
-    if (targetFloorIdForFlat && flatInput.trim()) {
-      addFlat(targetFloorIdForFlat, flatInput);
+    if (targetFloorIdForFlat && flatNumberInput.trim()) {
+      addFlat(
+        targetFloorIdForFlat,
+        flatNumberInput.trim(),
+        residentNameInput.trim(),
+        occupancyTypeInput,
+        phoneInput.trim()
+      );
       setTargetFloorIdForFlat(null);
     }
   };
@@ -56,16 +82,11 @@ export function BuildingFlatsScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {floors.map((floor) => (
+        {floors.map((floor, floorIndex) => (
           <View key={floor.id} style={styles.floorSection}>
             <View style={styles.floorHeader}>
               <Text style={[typography.titleMd, styles.title]}>{floor.name}</Text>
-              <Pressable
-                onPress={() => {
-                  setFlatInput(`Flat ${floors.indexOf(floor)}03`);
-                  setTargetFloorIdForFlat(floor.id);
-                }}
-              >
+              <Pressable onPress={() => handleOpenAddFlat(floor, floorIndex)}>
                 <Text style={[typography.labelMd, styles.primaryText]}>+ Add Flat</Text>
               </Pressable>
             </View>
@@ -80,7 +101,7 @@ export function BuildingFlatsScreen() {
                       : 'neutral';
                 return (
                   <View key={flat.id} style={styles.flatCard}>
-                    <View>
+                    <View style={styles.flatInfoCol}>
                       <Text style={[typography.titleMd, styles.title]}>{flat.flatNumber}</Text>
                       <Text style={[typography.bodySm, styles.subtitle]}>
                         {flat.occupancyText}
@@ -117,20 +138,62 @@ export function BuildingFlatsScreen() {
       <BottomSheetModal
         visible={Boolean(targetFloorIdForFlat)}
         title="Add Flat"
-        subtitle="Assign a unit number for resident onboarding"
+        subtitle="Assign unit number and occupant details"
         onClose={() => setTargetFloorIdForFlat(null)}
       >
-        <View style={styles.fieldGroup}>
-          <Text style={[typography.labelMd, styles.title]}>Flat Number</Text>
-          <TextInput
-            value={flatInput}
-            onChangeText={setFlatInput}
-            placeholder="Flat 301"
-            placeholderTextColor={palette.onSurfaceVariant}
-            style={[typography.bodyMd, styles.input]}
-          />
+        <View style={styles.modalFormContent}>
+          <View style={styles.fieldGroup}>
+            <Text style={[typography.labelMd, styles.title]}>Flat Number</Text>
+            <TextInput
+              value={flatNumberInput}
+              onChangeText={setFlatNumberInput}
+              placeholder="Flat 301"
+              placeholderTextColor={palette.onSurfaceVariant}
+              style={[typography.bodyMd, styles.input]}
+            />
+          </View>
+
+          <View style={styles.fieldGroup}>
+            <Text style={[typography.labelMd, styles.title]}>Resident Type</Text>
+            <FilterChipRow
+              options={OCCUPANCY_TYPE_OPTIONS}
+              selectedId={occupancyTypeInput}
+              onSelect={(id) => setOccupancyTypeInput(id as 'Owner' | 'Renter' | 'Vacant')}
+              equalWidthGrid
+            />
+          </View>
+
+          {occupancyTypeInput !== 'Vacant' ? (
+            <>
+              <View style={styles.fieldGroup}>
+                <Text style={[typography.labelMd, styles.title]}>
+                  {occupancyTypeInput === 'Owner' ? 'Owner Full Name' : 'Renter / Tenant Name'}
+                </Text>
+                <TextInput
+                  value={residentNameInput}
+                  onChangeText={setResidentNameInput}
+                  placeholder={occupancyTypeInput === 'Owner' ? 'e.g. Sahil Verma' : 'e.g. Suresh Menon'}
+                  placeholderTextColor={palette.onSurfaceVariant}
+                  style={[typography.bodyMd, styles.input]}
+                />
+              </View>
+
+              <View style={styles.fieldGroup}>
+                <Text style={[typography.labelMd, styles.title]}>Contact Phone Number</Text>
+                <TextInput
+                  value={phoneInput}
+                  onChangeText={setPhoneInput}
+                  keyboardType="phone-pad"
+                  placeholder="e.g. 9845012345"
+                  placeholderTextColor={palette.onSurfaceVariant}
+                  style={[typography.bodyMd, styles.input]}
+                />
+              </View>
+            </>
+          ) : null}
+
+          <ActionButton label="Add Flat" onPress={handleSaveFlat} />
         </View>
-        <ActionButton label="Add Flat" onPress={handleSaveFlat} />
       </BottomSheetModal>
     </View>
   );
@@ -178,6 +241,14 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.gutterSm,
     ...cardElevation,
+  },
+  flatInfoCol: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  modalFormContent: {
+    gap: spacing.gutterMd,
   },
   fieldGroup: {
     gap: spacing.gutterXs,

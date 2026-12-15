@@ -69,11 +69,16 @@ export const buildingAdminService = {
     return apiResponse.data;
   },
 
-  async addFlat(floorId: string, flatNumber: string, token?: string) {
+  async addFlat(
+    floorId: string,
+    payload: { flatNumber: string; residentName?: string; occupancyType?: 'Owner' | 'Renter' | 'Vacant'; phone?: string } | string,
+    token?: string
+  ) {
     if (appEnv.useMockData) return null;
+    const body = typeof payload === 'string' ? { flatNumber: payload } : payload;
     const apiResponse = await requestJson<ApiResponse<{ _id: string; flatNumber: string }>>(
       `/buildings/me/floors/${floorId}/flats`,
-      { method: 'POST', body: { flatNumber }, token }
+      { method: 'POST', body, token }
     );
     return apiResponse.data;
   },
