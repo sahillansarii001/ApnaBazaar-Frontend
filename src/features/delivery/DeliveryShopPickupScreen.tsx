@@ -66,7 +66,7 @@ export function DeliveryShopPickupScreen() {
   const handleVerifyScannedQrToken = async (rawToken: string) => {
     const tokenValue = rawToken.trim();
     if (!tokenValue) {
-      setQrError('Scan or paste a valid signed package QR token.');
+      setQrError('Scan or enter a valid package QR token or package code.');
       return;
     }
     setQrError(null);
@@ -83,7 +83,7 @@ export function DeliveryShopPickupScreen() {
         'PICKUP'
       );
       if (!verifiedCode) {
-        setQrError('QR token could not be verified for this package.');
+        setQrError('QR token or package code could not be verified for this package.');
       } else {
         setManualQrInput('');
         setIsManualEntryVisible(false);
@@ -176,13 +176,13 @@ export function DeliveryShopPickupScreen() {
         {isManualEntryVisible || !appEnv.useMockData ? (
           <View style={styles.qrTokenBox}>
             <Text style={[typography.labelMd, styles.onSurfaceText]}>
-              Verify Signed Pickup QR Token
+              Verify Signed Pickup QR Token or Package Code
             </Text>
             <View style={styles.qrTokenInputRow}>
               <TextInput
                 value={manualQrInput}
                 onChangeText={setManualQrInput}
-                placeholder="Paste ABQR1... package token"
+                placeholder="Enter PKG-... code or ABQR1 token"
                 placeholderTextColor={palette.onSurfaceVariant}
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -208,8 +208,8 @@ export function DeliveryShopPickupScreen() {
               verifyPackageByCode(activeAssignment.id, packageCode);
               return;
             }
-            setIsManualEntryVisible(true);
-            setQrError(`Scan or paste the signed ABQR1 token for ${packageCode}.`);
+            setManualQrInput(packageCode);
+            void handleVerifyScannedQrToken(packageCode);
           }}
         />
 
