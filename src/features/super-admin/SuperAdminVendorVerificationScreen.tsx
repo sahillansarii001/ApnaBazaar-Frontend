@@ -20,7 +20,8 @@ export function SuperAdminVendorVerificationScreen() {
   const vendorApplications = useSuperAdminStore((state) => state.vendorApplications);
   const setVendorDecision = useSuperAdminStore((state) => state.setVendorDecision);
 
-  const pendingApplication = vendorApplications[0];
+  const pendingApplications = vendorApplications.filter((v) => v.status === 'pending');
+  const pendingApplication = pendingApplications[0];
   const [previewDocument, setPreviewDocument] = useState<VendorVerificationDoc | null>(null);
 
   if (!pendingApplication) {
@@ -93,7 +94,6 @@ export function SuperAdminVendorVerificationScreen() {
           variant="destructive"
           onPress={() => {
             setVendorDecision(pendingApplication.id, 'rejected');
-            router.back();
           }}
           style={styles.flexActionButton}
         />
@@ -101,7 +101,6 @@ export function SuperAdminVendorVerificationScreen() {
           label="Approve Vendor"
           onPress={() => {
             setVendorDecision(pendingApplication.id, 'approved');
-            router.back();
           }}
           style={styles.flexActionButton}
         />

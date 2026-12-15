@@ -25,17 +25,17 @@ export function SuperAdminHomeScreen() {
   const deliveryPartners = useSuperAdminStore((state) => state.deliveryPartners);
   const groupCampaigns = useSuperAdminStore((state) => state.groupCampaigns);
 
-  const nextPendingVendor = vendorApplications.find((v) => v.status === 'pending') ?? vendorApplications[0];
+  const pendingApplications = vendorApplications.filter((v) => v.status === 'pending');
+  const nextPendingVendor = pendingApplications[0];
   const latestOrder = orders[0];
   const latestTicket = supportTickets[0];
 
   const totalRevenue = platformStats?.totalRevenue ?? orders.reduce((sum, o) => sum + o.amount, 0);
   const totalOrders = platformStats?.totalOrders ?? orders.length;
   const customersCount = platformStats?.customersCount ?? customers.length;
-  const vendorsCount = platformStats?.vendorsCount ?? 312;
+  const vendorsCount = platformStats?.vendorsCount ?? vendorApplications.length;
   const pendingVendorsCount =
-    platformStats?.pendingVendorsCount ??
-    vendorApplications.filter((v) => v.status === 'pending').length;
+    platformStats?.pendingVendorsCount ?? pendingApplications.length;
   const deliveryPartnersCount = platformStats?.deliveryPartnersCount ?? deliveryPartners.length;
   const onlinePartnersCount =
     platformStats?.onlinePartnersCount ??
