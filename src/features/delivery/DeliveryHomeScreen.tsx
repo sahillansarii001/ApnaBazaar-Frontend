@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { MetricCard } from '@/components/cards/MetricCard';
+import { AppIcon } from '@/components/common/AppIcon';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { ActiveDeliverySummaryCard } from '@/features/delivery/components/ActiveDeliverySummaryCard';
 import { DeliveryPartnerHeader } from '@/features/delivery/components/DeliveryPartnerHeader';
@@ -19,6 +20,7 @@ export function DeliveryHomeScreen() {
   const todayEarnings = useDeliveryStore((state) => state.todayEarnings);
   const completedOrders = useDeliveryStore((state) => state.completedOrders);
   const assignments = useDeliveryStore((state) => state.assignments);
+  const syncError = useDeliveryStore((state) => state.syncError);
   const toggleOnline = useDeliveryStore((state) => state.toggleOnline);
   const acceptAssignment = useDeliveryStore((state) => state.acceptAssignment);
 
@@ -41,6 +43,13 @@ export function DeliveryHomeScreen() {
         showsVerticalScrollIndicator={false}
       >
         <DeliveryShiftStatusCard isOnline={isOnline} onToggleOnline={toggleOnline} />
+
+        {syncError ? (
+          <View style={styles.errorBanner}>
+            <AppIcon name="error_outline" size={20} color={palette.error} />
+            <Text style={[typography.bodySm, styles.errorBannerText]}>{syncError}</Text>
+          </View>
+        ) : null}
 
         <View style={styles.kpiGrid}>
           <View style={styles.kpiRow}>
@@ -133,6 +142,18 @@ const styles = StyleSheet.create({
     padding: spacing.pageMargin,
     gap: spacing.gutterLg,
     paddingBottom: spacing.gutterXl,
+  },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.gutterSm,
+    backgroundColor: palette.errorContainer,
+    borderRadius: radii.lg,
+    padding: spacing.gutterMd,
+  },
+  errorBannerText: {
+    flex: 1,
+    color: palette.onErrorContainer,
   },
   kpiGrid: {
     gap: spacing.gutterMd,

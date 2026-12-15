@@ -71,8 +71,17 @@ export const useDeliveryStore = create<DeliveryState>((set, get) => ({
   },
 
   toggleOnline: () => {
+    const activeAssignment = get().assignments.find((a) => a.status === 'active');
+    if (get().isOnline && activeAssignment) {
+      set({
+        syncError:
+          'You cannot go offline while you have an active delivery. Please complete your current order first.',
+      });
+      return;
+    }
+
     const nextOnline = !get().isOnline;
-    set({ isOnline: nextOnline });
+    set({ isOnline: nextOnline, syncError: null });
     const token = getToken();
     if (!appEnv.useMockData && token) {
       deliveryService.updateDutyState(nextOnline, token).catch((error) => {
@@ -85,7 +94,25 @@ export const useDeliveryStore = create<DeliveryState>((set, get) => ({
   },
 
   acceptAssignment: (assignmentId) => {
+    if (!get().isOnline) {
+      set({
+        syncError:
+          'You are currently offline. Switch duty status to Online to accept delivery assignments.',
+      });
+      return;
+    }
+
+    const activeAssignment = get().assignments.find((a) => a.status === 'active');
+    if (activeAssignment) {
+      set({
+        syncError:
+          'You already have an active delivery. Please complete your current delivery first before accepting another order.',
+      });
+      return;
+    }
+
     set((state) => ({
+      syncError: null,
       assignments: state.assignments.map((assignment) =>
         assignment.id === assignmentId
           ? { ...assignment, status: 'active', tagLabel: 'Heading to Shop' }
@@ -95,6 +122,7 @@ export const useDeliveryStore = create<DeliveryState>((set, get) => ({
     const token = getToken();
     if (!appEnv.useMockData && token) {
       deliveryService.acceptAssignment(assignmentId, token).catch((error) => {
+        get().hydrateDeliveryWorkspace(token);
         set({ syncError: error instanceof Error ? error.message : 'Accept failed' });
       });
     }
@@ -125,7 +153,6 @@ export const useDeliveryStore = create<DeliveryState>((set, get) => ({
     if (!targetPackage) return null;
 
     if (!appEnv.useMockData) {
-      // Live mode requires cryptographic QR token verification rather than plain code matching
       if (packageCode && packageCode.startsWith('ABQR1.')) {
         void get().verifyPackageQrToken(assignmentId, packageCode, 'PICKUP');
         return packageCode;
