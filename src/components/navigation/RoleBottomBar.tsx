@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon } from '@/components/common/AppIcon';
-import { palette, spacing } from '@/theme/tokens';
+import { palette } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 
 export interface RoleTabItem {
@@ -96,10 +96,12 @@ export function RoleBottomBar({
 const styles = StyleSheet.create({
   bottomBar: {
     flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
+    width: '100%',
     backgroundColor: palette.surface,
     borderTopWidth: 1,
     borderTopColor: palette.outlineVariant,
-    paddingHorizontal: spacing.gutterSm,
     paddingTop: 6,
   },
   tabButton: {
