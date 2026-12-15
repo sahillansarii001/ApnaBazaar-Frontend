@@ -18,7 +18,6 @@ export function DeliveryRequestsScreen() {
   const router = useRouter();
   const isOnline = useDeliveryStore((state) => state.isOnline);
   const assignments = useDeliveryStore((state) => state.assignments);
-  const completedOrders = useDeliveryStore((state) => state.completedOrders);
   const acceptAssignment = useDeliveryStore((state) => state.acceptAssignment);
   const rejectAssignment = useDeliveryStore((state) => state.rejectAssignment);
 
@@ -31,11 +30,14 @@ export function DeliveryRequestsScreen() {
   const activeAssignmentsCount = isOnline
     ? assignments.filter((assignment) => assignment.status === 'active').length
     : 0;
+  const completedAssignmentsCount = assignments.filter(
+    (assignment) => assignment.status === 'completed'
+  ).length;
 
   const filterChips = [
     { id: 'new', label: `New (${newRequestsCount})` },
     { id: 'active', label: `Active (${activeAssignmentsCount})` },
-    { id: 'completed', label: `Completed (${completedOrders})` },
+    { id: 'completed', label: `Completed (${completedAssignmentsCount})` },
   ];
 
   const matchingAssignments = useMemo(() => {
@@ -122,13 +124,15 @@ export function DeliveryRequestsScreen() {
                       {assignment.orderNumber}
                     </Text>
                     <StatusBadge
-                      label={assignment.tagLabel}
+                      label={assignment.status === 'completed' ? 'Delivered' : assignment.tagLabel}
                       tone={
-                        assignment.tagLabel.includes('Multi-Shop')
-                          ? 'accent'
-                          : assignment.tagLabel === 'Group Deal'
-                            ? 'primary'
-                            : 'neutral'
+                        assignment.status === 'completed'
+                          ? 'primary'
+                          : assignment.tagLabel.includes('Multi-Shop')
+                            ? 'accent'
+                            : assignment.tagLabel === 'Group Deal'
+                              ? 'primary'
+                              : 'neutral'
                       }
                       pill
                     />
@@ -198,7 +202,7 @@ export function DeliveryRequestsScreen() {
                     style={styles.flexBtn}
                   />
                 </View>
-              ) : (
+              ) : assignment.status === 'active' ? (
                 <ActionButton
                   label={isOnline ? 'Open Active Route' : 'Offline'}
                   disabled={!isOnline}
@@ -212,6 +216,15 @@ export function DeliveryRequestsScreen() {
                       setOfflineNotice('You are currently Offline. Switch duty status to Online to navigate active routes.');
                     }
                   }}
+                />
+              ) : (
+                <ActionButton
+                  label="Delivered"
+                  variant="soft"
+                  icon="check_circle"
+                  compact
+                  disabled
+                  onPress={() => {}}
                 />
               )}
             </View>
