@@ -22,8 +22,9 @@ export function DeliveryHomeScreen() {
   const toggleOnline = useDeliveryStore((state) => state.toggleOnline);
   const acceptAssignment = useDeliveryStore((state) => state.acceptAssignment);
 
-  const activeAssignment =
-    assignments.find((assignment) => assignment.status === 'active') ?? assignments[0];
+  const activeAssignment = isOnline
+    ? assignments.find((assignment) => assignment.status === 'active')
+    : undefined;
   const pendingAssignments = assignments.filter((assignment) => assignment.status === 'new');
   const nextPendingAssignment = isOnline ? pendingAssignments[0] : undefined;
 
@@ -77,7 +78,7 @@ export function DeliveryHomeScreen() {
           </View>
         </View>
 
-        {activeAssignment && activeAssignment.status === 'active' ? (
+        {activeAssignment ? (
           <ActiveDeliverySummaryCard
             assignment={activeAssignment}
             onOpenMap={() => router.push('/(delivery)/active-map')}

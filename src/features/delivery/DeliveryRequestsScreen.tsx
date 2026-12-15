@@ -28,9 +28,9 @@ export function DeliveryRequestsScreen() {
   const newRequestsCount = isOnline
     ? assignments.filter((assignment) => assignment.status === 'new').length
     : 0;
-  const activeAssignmentsCount = assignments.filter(
-    (assignment) => assignment.status === 'active'
-  ).length;
+  const activeAssignmentsCount = isOnline
+    ? assignments.filter((assignment) => assignment.status === 'active').length
+    : 0;
 
   const filterChips = [
     { id: 'new', label: `New (${newRequestsCount})` },
@@ -39,7 +39,7 @@ export function DeliveryRequestsScreen() {
   ];
 
   const matchingAssignments = useMemo(() => {
-    if (!isOnline && filterTab === 'new') {
+    if (!isOnline && filterTab !== 'completed') {
       return [];
     }
     return assignments.filter((assignment) => assignment.status === filterTab);
@@ -90,7 +90,7 @@ export function DeliveryRequestsScreen() {
           <View style={styles.offlineWarningBox}>
             <AppIcon name="portable_wifi_off" size={20} color={palette.error} />
             <Text style={[typography.bodySm, styles.offlineWarningText]}>
-              You are currently Offline. Go Online on the Home tab to receive and accept delivery assignments.
+              You are currently Offline. Go Online on the Home tab to view active delivery routes and accept assignments.
             </Text>
           </View>
         ) : null}
@@ -105,10 +105,10 @@ export function DeliveryRequestsScreen() {
         {matchingAssignments.length === 0 ? (
           <EmptyState
             icon="local_shipping"
-            title={!isOnline && filterTab === 'new' ? 'You are Offline' : 'No deliveries in this filter'}
+            title={!isOnline && filterTab !== 'completed' ? 'You are Offline' : 'No deliveries in this filter'}
             description={
-              !isOnline && filterTab === 'new'
-                ? 'Switch your status to Online on the Home tab to see incoming delivery requests.'
+              !isOnline && filterTab !== 'completed'
+                ? 'Switch your status to Online on the Home tab to view active delivery routes and accept requests.'
                 : 'Switch tabs or stay online to receive incoming grocery orders.'
             }
           />
@@ -200,10 +200,18 @@ export function DeliveryRequestsScreen() {
                 </View>
               ) : (
                 <ActionButton
-                  label="Open Active Route"
+                  label={isOnline ? 'Open Active Route' : 'Offline'}
+                  disabled={!isOnline}
+                  variant={isOnline ? 'primary' : 'neutral'}
                   icon="navigation"
                   compact
-                  onPress={() => router.push('/(delivery)/active-map')}
+                  onPress={() => {
+                    if (isOnline) {
+                      router.push('/(delivery)/active-map');
+                    } else {
+                      setOfflineNotice('You are currently Offline. Switch duty status to Online to navigate active routes.');
+                    }
+                  }}
                 />
               )}
             </View>
