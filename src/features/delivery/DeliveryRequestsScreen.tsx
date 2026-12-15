@@ -16,16 +16,18 @@ import { formatRupees } from '@/utils/formatters';
 export function DeliveryRequestsScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const isOnline = useDeliveryStore((state) => state.isOnline);
   const assignments = useDeliveryStore((state) => state.assignments);
   const completedOrders = useDeliveryStore((state) => state.completedOrders);
   const acceptAssignment = useDeliveryStore((state) => state.acceptAssignment);
   const rejectAssignment = useDeliveryStore((state) => state.rejectAssignment);
 
   const [filterTab, setFilterTab] = useState<DeliveryRequestStatus>('new');
+  const [offlineNotice, setOfflineNotice] = useState<string | null>(null);
 
-  const newRequestsCount = assignments.filter(
-    (assignment) => assignment.status === 'new'
-  ).length;
+  const newRequestsCount = isOnline
+    ? assignments.filter((assignment) => assignment.status === 'new').length
+    : 0;
   const activeAssignmentsCount = assignments.filter(
     (assignment) => assignment.status === 'active'
   ).length;
@@ -36,10 +38,21 @@ export function DeliveryRequestsScreen() {
     { id: 'completed', label: `Completed (${completedOrders})` },
   ];
 
-  const matchingAssignments = useMemo(
-    () => assignments.filter((assignment) => assignment.status === filterTab),
-    [assignments, filterTab]
-  );
+  const matchingAssignments = useMemo(() => {
+    if (!isOnline && filterTab === 'new') {
+      return [];
+    }
+    return assignments.filter((assignment) => assignment.status === filterTab);
+  }, [assignments, filterTab, isOnline]);
+
+  const handleAccept = (assignmentId: string) => {
+    if (!isOnline) {
+      setOfflineNotice('You are currently Offline. Switch duty status to Online to accept deliveries.');
+      return;
+    }
+    acceptAssignment(assignmentId);
+    router.push('/(delivery)/active-map');
+  };
 
   return (
     <View style={styles.screen}>
@@ -48,16 +61,23 @@ export function DeliveryRequestsScreen() {
           <View>
             <Text style={[typography.titleLg, styles.title]}>Delivery Requests</Text>
             <Text style={[typography.bodySm, styles.subtitle]}>
-              Indiranagar Zone • {newRequestsCount} assignments nearby
+              Indiranagar Zone • {isOnline ? `${newRequestsCount} assignments nearby` : 'Offline'}
             </Text>
           </View>
-          <StatusBadge label={`${newRequestsCount} New`} tone="accent" pill />
+          <StatusBadge
+            label={isOnline ? `${newRequestsCount} New` : 'Offline'}
+            tone={isOnline ? 'accent' : 'error'}
+            pill
+          />
         </View>
 
         <FilterChipRow
           options={filterChips}
           selectedId={filterTab}
-          onSelect={(statusId) => setFilterTab(statusId as DeliveryRequestStatus)}
+          onSelect={(statusId) => {
+            setOfflineNotice(null);
+            setFilterTab(statusId as DeliveryRequestStatus);
+          }}
         />
       </View>
 
@@ -66,11 +86,31 @@ export function DeliveryRequestsScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+        {!isOnline ? (
+          <View style={styles.offlineWarningBox}>
+            <AppIcon name="portable_wifi_off" size={20} color={palette.error} />
+            <Text style={[typography.bodySm, styles.offlineWarningText]}>
+              You are currently Offline. Go Online on the Home tab to receive and accept delivery assignments.
+            </Text>
+          </View>
+        ) : null}
+
+        {offlineNotice ? (
+          <View style={styles.offlineWarningBox}>
+            <AppIcon name="info" size={20} color={palette.error} />
+            <Text style={[typography.bodySm, styles.offlineWarningText]}>{offlineNotice}</Text>
+          </View>
+        ) : null}
+
         {matchingAssignments.length === 0 ? (
           <EmptyState
             icon="local_shipping"
-            title="No deliveries in this filter"
-            description="Switch tabs or stay online to receive incoming grocery orders."
+            title={!isOnline && filterTab === 'new' ? 'You are Offline' : 'No deliveries in this filter'}
+            description={
+              !isOnline && filterTab === 'new'
+                ? 'Switch your status to Online on the Home tab to see incoming delivery requests.'
+                : 'Switch tabs or stay online to receive incoming grocery orders.'
+            }
           />
         ) : (
           matchingAssignments.map((assignment) => (
@@ -150,12 +190,11 @@ export function DeliveryRequestsScreen() {
                     style={styles.flexBtn}
                   />
                   <ActionButton
-                    label="Accept"
+                    label={isOnline ? 'Accept' : 'Offline'}
+                    disabled={!isOnline}
+                    variant={isOnline ? 'primary' : 'neutral'}
                     compact
-                    onPress={() => {
-                      acceptAssignment(assignment.id);
-                      router.push('/(delivery)/active-map');
-                    }}
+                    onPress={() => handleAccept(assignment.id)}
                     style={styles.flexBtn}
                   />
                 </View>
@@ -213,6 +252,18 @@ const styles = StyleSheet.create({
     padding: spacing.pageMargin,
     gap: spacing.gutterMd,
     paddingBottom: spacing.gutterXl,
+  },
+  offlineWarningBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.gutterSm,
+    backgroundColor: palette.errorContainer,
+    borderRadius: radii.lg,
+    padding: spacing.gutterMd,
+  },
+  offlineWarningText: {
+    flex: 1,
+    color: palette.onErrorContainer,
   },
   card: {
     backgroundColor: palette.surface,

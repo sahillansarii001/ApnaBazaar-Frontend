@@ -10,6 +10,7 @@ import { formatRupees } from '@/utils/formatters';
 interface NextDeliveryRequestCardProps {
   assignment: DeliveryAssignment;
   pendingCount: number;
+  isOnline?: boolean;
   onViewAll: () => void;
   onAcceptAssignment: () => void;
 }
@@ -17,6 +18,7 @@ interface NextDeliveryRequestCardProps {
 export function NextDeliveryRequestCard({
   assignment,
   pendingCount,
+  isOnline = true,
   onViewAll,
   onAcceptAssignment,
 }: NextDeliveryRequestCardProps) {
@@ -34,13 +36,13 @@ export function NextDeliveryRequestCard({
               <Text style={[typography.monoMd, styles.subtitleText]}>
                 {assignment.orderNumber}
               </Text>
-              <StatusBadge label="2 Shops" tone="accent" pill />
+              <StatusBadge label={assignment.tagLabel} tone="accent" pill />
             </View>
             <Text style={[typography.titleMd, styles.titleText]}>
               {assignment.pickupShopName}
             </Text>
             <Text style={[typography.bodySm, styles.subtitleText]}>
-              Pickup 0.9 km • Drop: Domlur • 3.4 km
+              Pickup {assignment.pickupDistanceText} • Drop: {assignment.dropTitle}
             </Text>
           </View>
           <View style={styles.assignmentRightColumn}>
@@ -62,7 +64,9 @@ export function NextDeliveryRequestCard({
             style={styles.flexActionButton}
           />
           <ActionButton
-            label="Accept Delivery"
+            label={isOnline ? 'Accept Delivery' : 'Go Online to Accept'}
+            variant={isOnline ? 'primary' : 'neutral'}
+            disabled={!isOnline}
             compact
             onPress={onAcceptAssignment}
             style={styles.flexActionButton}

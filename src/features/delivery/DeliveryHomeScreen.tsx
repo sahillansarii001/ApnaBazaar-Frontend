@@ -25,7 +25,7 @@ export function DeliveryHomeScreen() {
   const activeAssignment =
     assignments.find((assignment) => assignment.status === 'active') ?? assignments[0];
   const pendingAssignments = assignments.filter((assignment) => assignment.status === 'new');
-  const nextPendingAssignment = pendingAssignments[0];
+  const nextPendingAssignment = isOnline ? pendingAssignments[0] : undefined;
 
   return (
     <View style={styles.screenContainer}>
@@ -66,8 +66,12 @@ export function DeliveryHomeScreen() {
             />
             <MetricCard
               label="PENDING ASSIGNMENTS"
-              value={String(pendingAssignments.length)}
-              trailingSlot={<StatusBadge label="Nearby" tone="accent" pill />}
+              value={String(isOnline ? pendingAssignments.length : 0)}
+              trailingSlot={
+                isOnline && pendingAssignments.length > 0 ? (
+                  <StatusBadge label="Nearby" tone="accent" pill />
+                ) : undefined
+              }
               onPress={() => router.push('/(delivery)/requests')}
             />
           </View>
@@ -85,10 +89,13 @@ export function DeliveryHomeScreen() {
           <NextDeliveryRequestCard
             assignment={nextPendingAssignment}
             pendingCount={pendingAssignments.length}
+            isOnline={isOnline}
             onViewAll={() => router.push('/(delivery)/requests')}
             onAcceptAssignment={() => {
-              acceptAssignment(nextPendingAssignment.id);
-              router.push('/(delivery)/active-map');
+              if (isOnline) {
+                acceptAssignment(nextPendingAssignment.id);
+                router.push('/(delivery)/active-map');
+              }
             }}
           />
         ) : null}
@@ -98,7 +105,7 @@ export function DeliveryHomeScreen() {
             <Text style={[typography.labelSm, styles.performanceLabel]}>DAILY PERFORMANCE</Text>
             <Text style={[typography.titleMd, styles.titleText]}>4.9 ★ Partner Rating</Text>
             <Text style={[typography.bodySm, styles.subtitleText]}>
-              5.2 hrs online • ₹280 away from bonus
+              {isOnline ? 'Active on shift' : 'Offline'} • ₹280 away from bonus
             </Text>
           </View>
           <ActionButton
