@@ -1,8 +1,7 @@
-import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconCircleButton } from '@/components/buttons/IconCircleButton';
-import { stitchImages } from '@/constants/stitchImages';
+import { BrandLockup } from '@/components/common/BrandLockup';
 import { useSessionStore } from '@/store/sessionStore';
 import { palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
@@ -25,11 +24,6 @@ export function VendorDashboardHeader({
   return (
     <View style={[styles.headerContainer, { paddingTop: Math.max(insets.top, 10) }]}>
       <View style={styles.headerLeft}>
-        <Image
-          source={stitchImages.sharmaGrocery}
-          style={styles.shopAvatar}
-          contentFit="cover"
-        />
         <View style={styles.shopTitleBlock}>
           <Text style={[typography.bodySm, styles.subtitleText]}>Good Morning!</Text>
           <Text style={[typography.titleMd, styles.titleText]} numberOfLines={1}>
@@ -41,10 +35,7 @@ export function VendorDashboardHeader({
       <View style={styles.headerRight}>
         <Pressable onPress={onToggleShopOpen} style={styles.shopStatusButton}>
           <View
-            style={[
-              styles.statusDot,
-              { backgroundColor: isShopOpen ? palette.secondary : palette.error },
-            ]}
+            style={[styles.statusDot, { backgroundColor: isShopOpen ? palette.secondary : palette.error }]}
           />
           <Text
             style={[
@@ -61,6 +52,7 @@ export function VendorDashboardHeader({
           accessibilityLabel="Notifications"
           showDot
         />
+        <BrandLockup />
       </View>
     </View>
   );
@@ -84,13 +76,6 @@ const styles = StyleSheet.create({
     gap: spacing.gutterSm,
     flex: 1,
     minWidth: 0,
-  },
-  shopAvatar: {
-    width: 40,
-    height: 40,
-    borderRadius: radii.full,
-    borderWidth: 1,
-    borderColor: palette.outlineVariant,
   },
   shopTitleBlock: {
     flex: 1,

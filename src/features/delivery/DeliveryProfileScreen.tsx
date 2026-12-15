@@ -1,10 +1,10 @@
-import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { AppIcon } from '@/components/common/AppIcon';
+import { ProfileAvatarBadge } from '@/components/common/ProfileAvatarBadge';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { EditProfileSheet } from '@/components/modals/EditProfileSheet';
 import { stitchImages } from '@/constants/stitchImages';
@@ -35,10 +35,11 @@ export function DeliveryProfileScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.profileCard}>
-          <Image
-            source={stitchImages.deliveryPartnerVikram}
-            style={styles.avatar}
-            contentFit="cover"
+          <ProfileAvatarBadge
+            uri={session?.avatarUrl}
+            fallbackSource={stitchImages.deliveryPartnerVikram}
+            name={partnerName}
+            size={48}
           />
           <View style={styles.profileInfo}>
             <Text style={[typography.titleLg, styles.title]} numberOfLines={1}>
@@ -136,11 +137,6 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
     padding: spacing.gutterMd,
     ...cardElevation,
-  },
-  avatar: {
-    width: 48,
-    height: 48,
-    borderRadius: radii.full,
   },
   profileInfo: {
     flex: 1,

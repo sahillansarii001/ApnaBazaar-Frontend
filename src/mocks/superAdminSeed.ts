@@ -1,8 +1,10 @@
 import type {
+  CouponRecord,
   PendingVendorApplication,
   PlatformCustomer,
   PlatformOrderRecord,
   PlatformUser,
+  SupportTicketRecord,
 } from '@/types/domain';
 
 export const platformCustomersSeed: PlatformCustomer[] = [];
@@ -34,17 +36,11 @@ export const refundsSeed: {
   status: string;
 }[] = [];
 
-export const supportTicketsSeed: {
-  _id: string;
-  ticketCode: string;
-  subject: string;
-  status: string;
-  priority: string;
-}[] = [];
+export const supportTicketsSeed: SupportTicketRecord[] = [];
 
 export const buildingsSeed: { _id: string; name: string; area: string; approvalStatus: string }[] = [];
 
-export const couponsSeed: { _id: string; code: string; title: string; isActive: boolean }[] = [];
+export const couponsSeed: CouponRecord[] = [];
 
 export const groupCampaignsSeed: {
   _id: string;

@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { AppIcon } from '@/components/common/AppIcon';
+import { ProfileAvatarBadge } from '@/components/common/ProfileAvatarBadge';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { EditProfileSheet } from '@/components/modals/EditProfileSheet';
 import { RolePortalScreen } from '@/features/auth/RolePortalScreen';
@@ -11,7 +12,6 @@ import { DeliveryAddressSheet } from '@/features/customer/components/DeliveryAdd
 import { useSessionStore } from '@/store/sessionStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
-import { formatInitials } from '@/utils/formatters';
 
 export function CustomerProfileScreen() {
   const insets = useSafeAreaInsets();
@@ -49,11 +49,11 @@ export function CustomerProfileScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.profileCard}>
-          <View style={styles.avatar}>
-            <Text style={[typography.titleMd, styles.onPrimaryText]}>
-              {formatInitials(fullName)}
-            </Text>
-          </View>
+          <ProfileAvatarBadge
+            uri={session.avatarUrl}
+            name={fullName}
+            size={48}
+          />
           <View style={styles.profileInfo}>
             <Text style={[typography.titleLg, styles.title]} numberOfLines={1}>
               {fullName}
@@ -167,9 +167,6 @@ const styles = StyleSheet.create({
   subtitle: {
     color: palette.onSurfaceVariant,
   },
-  onPrimaryText: {
-    color: palette.onPrimary,
-  },
   primaryText: {
     color: palette.primary,
   },
@@ -189,14 +186,6 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
     padding: spacing.gutterMd,
     ...cardElevation,
-  },
-  avatar: {
-    width: 48,
-    height: 48,
-    borderRadius: radii.full,
-    backgroundColor: palette.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   profileInfo: {
     flex: 1,

@@ -48,12 +48,8 @@ export function SuperAdminHomeScreen() {
     <View style={styles.screen}>
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) }]}>
         <View style={styles.headerLeft}>
-          <View style={styles.avatar}>
-            <Text style={[typography.labelMd, styles.onPrimaryText]}>SA</Text>
-          </View>
           <View>
             <Text style={[typography.bodySm, styles.subtitle]}>Good Morning, Admin</Text>
-            <BrandLockup />
           </View>
         </View>
         <View style={styles.headerRight}>
@@ -65,6 +61,7 @@ export function SuperAdminHomeScreen() {
             filledSurface
             showDot
           />
+          <BrandLockup />
         </View>
       </View>
 
@@ -247,17 +244,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.gutterSm,
-  },
-  avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: radii.full,
-    backgroundColor: palette.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  onPrimaryText: {
-    color: palette.onPrimary,
   },
   headerRight: {
     flexDirection: 'row',

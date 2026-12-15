@@ -74,6 +74,7 @@ export function CustomerHomeHeader({
             accessibilityLabel="Notifications"
             showDot
           />
+          <BrandLockup />
         </View>
       </View>
 
@@ -86,7 +87,6 @@ export function CustomerHomeHeader({
             Har Zaroorat Ka Ek Bazaar
           </Text>
         </View>
-        <BrandLockup />
       </View>
 
       <SearchField

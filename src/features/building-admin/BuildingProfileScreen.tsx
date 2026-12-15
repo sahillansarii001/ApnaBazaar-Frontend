@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { AppIcon } from '@/components/common/AppIcon';
+import { ProfileAvatarBadge } from '@/components/common/ProfileAvatarBadge';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
 import { EditProfileSheet } from '@/components/modals/EditProfileSheet';
@@ -119,6 +120,11 @@ export function BuildingProfileScreen() {
 
         <View style={styles.settingsCard}>
           <View style={styles.adminRow}>
+            <ProfileAvatarBadge
+              uri={session?.avatarUrl}
+              name={session?.fullName || adminName || 'Admin'}
+              size={44}
+            />
             <View style={styles.adminMeta}>
               <Text style={[typography.labelLg, styles.title]} numberOfLines={1}>
                 {session?.fullName || adminName || 'Admin'}

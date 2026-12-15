@@ -244,8 +244,11 @@ export const useSessionStore = create<SessionState>()(
               lastName: payload.lastName,
               email: payload.email ?? template.email,
               phone: `+91 ${payload.phone.trim()}`,
-              buildingName: resolvedBuilding,
+              buildingName: payload.zone?.trim() || resolvedBuilding,
               flatLabel: resolvedFlatLabel,
+              ...(payload.zone?.trim() ? { zone: payload.zone.trim() } : {}),
+              ...(payload.vehicleType ? { vehicleType: payload.vehicleType } : {}),
+              ...(payload.vehicleNumber ? { vehicleNumber: payload.vehicleNumber } : {}),
               hasSavedAddress: hasAddress,
               token: `mock-${payload.role}-token`,
             };
@@ -332,6 +335,10 @@ export const useSessionStore = create<SessionState>()(
             fullName: nextFullName,
             phone: payload.phone?.trim() || currentSession.phone,
             email: payload.email !== undefined ? payload.email.trim() || null : currentSession.email,
+            avatarUrl:
+              payload.avatarUrl === null || payload.avatarUrl === ''
+                ? null
+                : payload.avatarUrl ?? currentSession.avatarUrl,
             zone: payload.zone?.trim() || currentSession.zone,
             shopName: payload.shopName?.trim() || currentSession.shopName,
             vehicleType: payload.vehicleType?.trim() || currentSession.vehicleType,

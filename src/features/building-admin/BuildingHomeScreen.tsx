@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { IconCircleButton } from '@/components/buttons/IconCircleButton';
+import { BrandLockup } from '@/components/common/BrandLockup';
 import { MetricCard } from '@/components/cards/MetricCard';
 import { AppIcon } from '@/components/common/AppIcon';
 import { StatusBadge } from '@/components/common/StatusBadge';
@@ -29,14 +30,6 @@ export function BuildingHomeScreen() {
   const firstPendingResident = pendingResidents[0];
   const morningDeliveryWindow = windows[0];
   const adminFirstName = adminName ? adminName.split(' ')[0] : 'Admin';
-  const adminInitials = adminName
-    ? adminName
-        .split(' ')
-        .map((part) => part[0])
-        .join('')
-        .slice(0, 2)
-        .toUpperCase()
-    : 'BA';
   const scheduledDeliveriesTotal = windows.reduce(
     (sum, item) => sum + item.bookedCount,
     0
@@ -49,9 +42,6 @@ export function BuildingHomeScreen() {
     <View style={styles.screen}>
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) }]}>
         <View style={styles.headerLeft}>
-          <View style={styles.avatar}>
-            <Text style={[typography.labelMd, styles.onPrimaryText]}>{adminInitials}</Text>
-          </View>
           <View style={styles.headerMeta}>
             <Text style={[typography.bodySm, styles.subtitle]}>
               Good Morning, {adminFirstName}
@@ -71,6 +61,7 @@ export function BuildingHomeScreen() {
             filledSurface
             showDot
           />
+          <BrandLockup />
         </View>
       </View>
 
@@ -233,17 +224,6 @@ const styles = StyleSheet.create({
     gap: spacing.gutterSm,
     flex: 1,
     minWidth: 0,
-  },
-  avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: radii.full,
-    backgroundColor: palette.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  onPrimaryText: {
-    color: palette.onPrimary,
   },
   headerMeta: {
     flex: 1,

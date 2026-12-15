@@ -1,12 +1,15 @@
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ActionButton } from '@/components/buttons/ActionButton';
+import { AppIcon } from '@/components/common/AppIcon';
+import { ProfileAvatarBadge } from '@/components/common/ProfileAvatarBadge';
 import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
 import { useSessionStore } from '@/store/sessionStore';
 import { palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 import type { UpdateMyProfileRequest } from '@/types/api';
 import type { UserRole, UserSession } from '@/types/domain';
+import { pickOptionalPhoto, type SelectedShopImage } from '@/utils/shopImagePicker';
 
 interface EditProfileSheetProps {
   visible: boolean;
@@ -55,8 +58,40 @@ function EditProfileForm({ session, onClose, onSaved }: EditProfileFormProps) {
   const [vehicleType, setVehicleType] = useState(session.vehicleType ?? '');
   const [vehicleNumber, setVehicleNumber] = useState(session.vehicleNumber ?? '');
   const [designation, setDesignation] = useState(session.designation ?? '');
+  const [selectedAvatar, setSelectedAvatar] = useState<SelectedShopImage | null>(null);
+  const [removeExistingAvatar, setRemoveExistingAvatar] = useState(false);
+  const [isPickingAvatar, setIsPickingAvatar] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const displayedAvatarUri = selectedAvatar
+    ? selectedAvatar.previewUri
+    : removeExistingAvatar
+      ? null
+      : session.avatarUrl;
+
+  const handleChooseProfilePhoto = async () => {
+    if (isPickingAvatar) return;
+    setErrorMessage(null);
+    setIsPickingAvatar(true);
+    try {
+      const picked = await pickOptionalPhoto({
+        aspect: [1, 1],
+        defaultFileName: 'profile-photo.jpg',
+        permissionMessage: 'Photo library permission is required to upload your profile picture.',
+      });
+      if (picked) {
+        setSelectedAvatar(picked);
+        setRemoveExistingAvatar(false);
+      }
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error ? error.message : 'Unable to select profile picture.'
+      );
+    } finally {
+      setIsPickingAvatar(false);
+    }
+  };
 
   const handleSave = async () => {
     const trimmedFirst = firstName.trim();
@@ -88,6 +123,11 @@ function EditProfileForm({ session, onClose, onSaved }: EditProfileFormProps) {
       fullName,
       phone: trimmedPhone,
       email: trimmedEmail,
+      ...(selectedAvatar
+        ? { avatarUrl: selectedAvatar.dataUrl }
+        : removeExistingAvatar
+          ? { avatarUrl: '' }
+          : {}),
     };
 
     if (session.role === 'customer' && zone.trim()) {
@@ -128,6 +168,50 @@ function EditProfileForm({ session, onClose, onSaved }: EditProfileFormProps) {
           <Text style={[typography.bodySm, styles.errorText]}>{errorMessage}</Text>
         </View>
       ) : null}
+
+      <View style={styles.avatarSection}>
+        <ProfileAvatarBadge
+          uri={displayedAvatarUri}
+          name={[firstName, lastName].filter(Boolean).join(' ') || session.fullName}
+          size={68}
+        />
+        <View style={styles.avatarMetaCol}>
+          <Text style={[typography.labelMd, styles.label]}>Profile Picture</Text>
+          <Text style={[typography.bodySm, styles.avatarSubtitle]}>
+            Shown across your account and orders
+          </Text>
+          <View style={styles.avatarActionsRow}>
+            <Pressable
+              onPress={() => {
+                void handleChooseProfilePhoto();
+              }}
+              accessibilityRole="button"
+              style={styles.avatarPillBtn}
+            >
+              <AppIcon name="edit" size={14} color={palette.primary} />
+              <Text style={[typography.labelSm, styles.primaryText]}>
+                {isPickingAvatar
+                  ? 'Opening...'
+                  : displayedAvatarUri
+                    ? 'Change Photo'
+                    : 'Upload Photo'}
+              </Text>
+            </Pressable>
+            {displayedAvatarUri ? (
+              <Pressable
+                onPress={() => {
+                  setSelectedAvatar(null);
+                  setRemoveExistingAvatar(Boolean(session.avatarUrl));
+                }}
+                accessibilityRole="button"
+                style={[styles.avatarPillBtn, styles.removeAvatarBtn]}
+              >
+                <Text style={[typography.labelSm, styles.errorText]}>Remove</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+      </View>
 
       <View style={styles.rowFields}>
         <View style={[styles.fieldGroup, styles.halfField]}>
@@ -317,6 +401,45 @@ const styles = StyleSheet.create({
   },
   errorText: {
     color: palette.error,
+  },
+  avatarSection: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.gutterMd,
+    backgroundColor: palette.surfaceContainerLow,
+    borderWidth: 1,
+    borderColor: palette.outlineVariant,
+    borderRadius: radii.lg,
+    padding: spacing.gutterMd,
+  },
+  avatarMetaCol: {
+    flex: 1,
+    minWidth: 0,
+    gap: 4,
+  },
+  avatarSubtitle: {
+    color: palette.onSurfaceVariant,
+  },
+  avatarActionsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.gutterXs,
+    marginTop: 2,
+  },
+  avatarPillBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: spacing.gutterSm,
+    paddingVertical: 6,
+    borderRadius: radii.full,
+    backgroundColor: palette.primarySoft,
+  },
+  removeAvatarBtn: {
+    backgroundColor: palette.errorContainer,
+  },
+  primaryText: {
+    color: palette.primary,
   },
   rowFields: {
     flexDirection: 'row',

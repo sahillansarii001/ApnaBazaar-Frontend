@@ -38,6 +38,8 @@ export default function SuperAdminLayout() {
       <Tabs.Screen name="analytics" />
       <Tabs.Screen name="more" />
       <Tabs.Screen name="vendor-verification" options={{ href: null }} />
+      <Tabs.Screen name="support" options={{ href: null }} />
+      <Tabs.Screen name="coupons" options={{ href: null }} />
     </Tabs>
   );
 }

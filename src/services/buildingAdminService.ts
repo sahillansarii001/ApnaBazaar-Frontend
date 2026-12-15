@@ -11,6 +11,7 @@ import type { ApiResponse, CreateAnnouncementRequest } from '@/types/api';
 import type {
   BuildingAnnouncement,
   BuildingFloor,
+  BuildingIncomingDelivery,
   CoordinationWindow,
   ResidentRequest,
 } from '@/types/domain';
@@ -30,6 +31,7 @@ export interface BuildingAdminSnapshot {
   floors: BuildingFloor[];
   residents: ResidentRequest[];
   windows: CoordinationWindow[];
+  incomingDeliveries?: BuildingIncomingDelivery[];
   floorDeliveries: typeof floorDeliveryOverviewSeed;
   announcements: BuildingAnnouncement[];
 }

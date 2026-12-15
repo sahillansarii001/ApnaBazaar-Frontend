@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { AppIcon } from '@/components/common/AppIcon';
+import { ProfileAvatarBadge } from '@/components/common/ProfileAvatarBadge';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
 import { EditProfileSheet } from '@/components/modals/EditProfileSheet';
@@ -12,16 +13,14 @@ import { useSessionStore } from '@/store/sessionStore';
 import { useSuperAdminStore } from '@/store/superAdminStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
-import { formatInitials, formatRupees } from '@/utils/formatters';
+import { formatRupees } from '@/utils/formatters';
 
 type AdminModuleSheetKind =
   | 'delivery'
   | 'groups'
   | 'buildings'
   | 'settlements'
-  | 'refunds'
-  | 'coupons'
-  | 'support';
+  | 'refunds';
 
 export function SuperAdminMoreScreen() {
   const insets = useSafeAreaInsets();
@@ -68,7 +67,12 @@ export function SuperAdminMoreScreen() {
     refunds.filter((r) => r.status === 'REQUESTED' || r.status === 'PENDING').length;
   const openTicketsCount =
     platformStats?.openTicketsCount ??
-    supportTickets.filter((t) => t.status === 'OPEN' || t.status === 'Open').length;
+    supportTickets.filter(
+      (t) =>
+        t.status === 'OPEN' ||
+        t.status === 'IN_PROGRESS' ||
+        t.status === 'ESCALATED'
+    ).length;
 
   const handleDecideRefund = async (refundId: string, decision: 'APPROVED' | 'REJECTED') => {
     setActionError(null);
@@ -118,11 +122,11 @@ export function SuperAdminMoreScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.profileCard}>
-          <View style={styles.avatar}>
-            <Text style={[typography.titleMd, styles.onPrimaryText]}>
-              {formatInitials(session?.fullName ?? 'Super Admin')}
-            </Text>
-          </View>
+          <ProfileAvatarBadge
+            uri={session?.avatarUrl}
+            name={session?.fullName ?? 'Super Admin'}
+            size={44}
+          />
           <View style={styles.profileInfo}>
             <Text style={[typography.titleMd, styles.title]} numberOfLines={1}>
               {session?.fullName ?? 'Super Admin'}
@@ -257,13 +261,7 @@ export function SuperAdminMoreScreen() {
             </Pressable>
 
             <Pressable
-              onPress={() =>
-                setModuleSheet({
-                  kind: 'coupons',
-                  title: 'Coupons & Promotions',
-                  detail: `${coupons.filter((c) => c.isActive).length} active promotional campaign rules running live.`,
-                })
-              }
+              onPress={() => router.push('/(super-admin)/coupons' as any)}
               style={[styles.listRow, styles.rowDivider]}
             >
               <View style={styles.listLeft}>
@@ -278,13 +276,7 @@ export function SuperAdminMoreScreen() {
             </Pressable>
 
             <Pressable
-              onPress={() =>
-                setModuleSheet({
-                  kind: 'support',
-                  title: 'Support & Complaints',
-                  detail: `${openTicketsCount} open customer and vendor support tickets in queue.`,
-                })
-              }
+              onPress={() => router.push('/(super-admin)/support' as any)}
               style={[styles.listRow, styles.rowDivider]}
             >
               <View style={styles.listLeft}>
@@ -334,8 +326,9 @@ export function SuperAdminMoreScreen() {
                     {partner.fullName} ({partner.partnerCode})
                   </Text>
                   <Text style={[typography.bodySm, styles.subtitle]}>
-                    {partner.zone} • {partner.completedTrips} trips •{' '}
-                    {partner.isOnline ? 'Online' : 'Offline'}
+                    {partner.zone} • {partner.vehicleType ?? 'Two-Wheeler'}
+                    {partner.vehicleNumber ? ` (${partner.vehicleNumber})` : ''} •{' '}
+                    {partner.completedTrips} trips • {partner.isOnline ? 'Online' : 'Offline'}
                   </Text>
                 </View>
                 <StatusBadge
@@ -440,34 +433,6 @@ export function SuperAdminMoreScreen() {
               ) : null}
             </View>
           ))}
-
-        {moduleSheet?.kind === 'coupons' &&
-          coupons.map((coupon) => (
-            <View key={coupon._id} style={styles.sheetRecordRow}>
-              <View style={styles.sheetRecordInfo}>
-                <Text style={[typography.monoMd, styles.title]}>{coupon.code}</Text>
-                <Text style={[typography.bodySm, styles.subtitle]}>{coupon.title}</Text>
-              </View>
-              <StatusBadge
-                label={coupon.isActive ? 'Active' : 'Inactive'}
-                tone={coupon.isActive ? 'primary' : 'neutral'}
-                pill
-              />
-            </View>
-          ))}
-
-        {moduleSheet?.kind === 'support' &&
-          supportTickets.map((ticket) => (
-            <View key={ticket._id} style={styles.sheetRecordRow}>
-              <View style={styles.sheetRecordInfo}>
-                <Text style={[typography.labelMd, styles.title]}>
-                  {ticket.ticketCode} • {ticket.subject}
-                </Text>
-                <Text style={[typography.bodySm, styles.subtitle]}>{ticket.priority} priority</Text>
-              </View>
-              <StatusBadge label={ticket.status} tone="error" pill />
-            </View>
-          ))}
       </BottomSheetModal>
     </View>
   );
@@ -511,17 +476,6 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
     padding: spacing.gutterMd,
     ...cardElevation,
-  },
-  avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: radii.full,
-    backgroundColor: palette.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  onPrimaryText: {
-    color: palette.onPrimary,
   },
   profileInfo: {
     flex: 1,

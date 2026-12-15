@@ -20,14 +20,15 @@ export function VendorOrdersScreen() {
   const rejectOrder = useVendorStore((state) => state.rejectOrder);
   const [selectedStageTab, setSelectedStageTab] = useState<'all' | VendorOrderStatus>('all');
 
-  const shopName = session?.fullName ?? 'My Shop';
+  const shopName = session?.shopName ?? session?.fullName ?? 'My Shop';
   const newOrdersCount = orders.filter((order) => order.status === 'new').length;
   const preparingOrdersCount = orders.filter((order) => order.status === 'preparing').length;
   const readyOrdersCount = orders.filter((order) => order.status === 'ready').length;
   const completedOrdersCount = orders.filter((order) => order.status === 'done').length;
 
   const stageFilterOptions = [
-    { id: 'all', label: `New (${newOrdersCount})` },
+    { id: 'all', label: `All (${orders.length})` },
+    { id: 'new', label: `New (${newOrdersCount})` },
     { id: 'preparing', label: `Preparing (${preparingOrdersCount})` },
     { id: 'ready', label: `Ready (${readyOrdersCount})` },
     { id: 'done', label: `Done (${completedOrdersCount})` },

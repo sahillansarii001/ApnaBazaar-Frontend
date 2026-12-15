@@ -159,13 +159,14 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 
 ### Super Admin Route Group (`src/app/(super-admin)/`)
 
-- `src/app/(super-admin)/_layout.tsx`: Five-tab Super Admin navigator rendered via `RoleBottomBar` with a hidden `vendor-verification` route.
+- `src/app/(super-admin)/_layout.tsx`: Five-tab Super Admin navigator rendered via `RoleBottomBar` with hidden `vendor-verification` and `support` routes.
 - `src/app/(super-admin)/index.tsx`: Super Admin Home tab route rendering `SuperAdminHomeScreen`.
 - `src/app/(super-admin)/customers.tsx`: Super Admin Customers tab route rendering `SuperAdminCustomersScreen`.
 - `src/app/(super-admin)/orders.tsx`: Super Admin Orders tab route rendering `SuperAdminOrdersScreen`.
 - `src/app/(super-admin)/analytics.tsx`: Super Admin Analytics tab route rendering `SuperAdminAnalyticsScreen`.
 - `src/app/(super-admin)/more.tsx`: Super Admin More tab route rendering `SuperAdminMoreScreen`.
 - `src/app/(super-admin)/vendor-verification.tsx`: Hidden-tab KYC inspection route rendering `SuperAdminVendorVerificationScreen`.
+- `src/app/(super-admin)/support.tsx`: Hidden-tab complaints queue route rendering `SuperAdminSupportScreen`.
 
 ### Building Admin Route Group (`src/app/(building-admin)/`)
 
@@ -209,6 +210,7 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 - `src/components/common/BrandLockup.tsx`: **Apna बाजार** official logo artwork component rendered via `expo-image` across auth and workspace headers (`compact` and `large` presets).
 - `src/components/common/EmptyState.tsx`: Centered empty-list state with icon, title, message, and optional action button.
 - `src/components/common/MobileViewportFrame.tsx`: Responsive frame locking web previews at `MAX_MOBILE_FRAME_WIDTH` (`430`px) while staying edge-to-edge on devices.
+- `src/components/common/ProfileAvatarBadge.tsx`: Shared circular profile avatar displaying uploaded `avatarUrl` photos, static fallback artwork, or user initials across all role cards and `EditProfileSheet`.
 - `src/components/common/ProgressBar.tsx`: Animated linear progress indicator built with `react-native-reanimated`.
 - `src/components/common/SectionHeader.tsx`: Shared section heading with optional status badge, right link action, or muted subtitle.
 - `src/components/common/StatusBadge.tsx`: Status pill badges (`StatusBadge`), counter pills (`NumericBadge`), and notification indicators (`NotificationDot`).
@@ -217,7 +219,7 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 - `src/components/forms/OptionalImageField.tsx`: Shared optional photo picker/preview field with square/landscape aspect support and image removal, reused across Vendor Shop Image and Building Admin Photo uploads.
 - `src/components/forms/SearchField.tsx`: Search bar input component with icon prefix and quick-clear trigger.
 - `src/components/modals/BottomSheetModal.tsx`: Edge-to-edge modal sheet container (and shared `SheetDetailCard` helper) with Android soft-keyboard offset, numeric max-height, and safe bottom insets.
-- `src/components/modals/EditProfileSheet.tsx`: Shared role-aware Edit Profile modal sheet (`First Name`, `Last Name`, `Phone`, `Email`, plus role-specific delivery zone / shop details / vehicle info / building designation) reused across all five role profile screens.
+- `src/components/modals/EditProfileSheet.tsx`: Shared role-aware Edit Profile modal sheet (Profile Picture upload/removal via `pickOptionalPhoto`, `First Name`, `Last Name`, `Phone`, `Email`, plus role-specific delivery zone / shop details / vehicle info / building designation) reused across all five role profile screens.
 - `src/components/navigation/ContextualHeader.tsx`: Contextual screen header with back navigation, title/mono subtitle, and optional right slot.
 - `src/components/navigation/RoleBottomBar.tsx`: Bottom navigation bar consuming `RoleTabItem` metadata with active highlights and focus handlers.
 - `src/components/navigation/StickyFooterBar.tsx`: Safe-area-aware bottom footer container for checkout, deal joining, pickup, and KYC decision bars.
@@ -244,6 +246,7 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 - `src/features/auth/RegisterScreen.tsx`: Unified 3-step registration screen coordinating role-specific onboarding (`Customer` / `Vendor` / `Delivery` / `Building Admin` on `Step 1`), Email OTP verification (`Step 2`, with optional WhatsApp channel support), and Password + Confirm Password creation (`Step 3`), routing unapproved partners to `PendingApprovalScreen`.
 - `src/features/auth/components/BuildingAdminFields.tsx`: Building Admin Step-1 section collecting Society Designation (preset pills + `Other` custom input), Building & Full Society/RWA Name, GPS/PIN-autofilled Building Address (`DeliveryAddressFields` without Save As/Flat/Building duplication), optional Total Floors/Flats counts, and optional Building Photo (`OptionalImageField`).
 - `src/features/auth/components/DeliveryDigiLockerCard.tsx`: Delivery Step-1 Aadhaar KYC card initiating live DigiLocker OAuth2 PKCE or non-production DigiLocker sandbox Aadhaar + OTP verification.
+- `src/features/auth/components/DeliveryVehicleFields.tsx`: Delivery Step-1 vehicle details section collecting vehicle type presets (`Two-Wheeler`, `Electric Scooter`, `Bicycle`, `Cargo Auto`, `Other`), vehicle registration number (required for motorized vehicles), and optional preferred delivery zone.
 - `src/features/auth/components/DualOtpVerificationStep.tsx`: Step-2 UI verifying the 6-digit Email Address OTP (via Resend) with countdown resend and error handling, plus optional WhatsApp Number OTP support when enabled by `phoneVerificationRequired`.
 - `src/features/auth/components/SetPasswordStep.tsx`: Step-3 password creation card validating minimum length and password confirmation match before calling `/auth/register`.
 - `src/features/auth/components/VendorShopFields.tsx`: Vendor Step-1 section combining GPS/PIN-autofilled Shop Address (`DeliveryAddressFields` without Save Address As), Shop Location Map Link input/GPS generator, and optional Shop Image picker/preview.
@@ -313,12 +316,14 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 #### Super Admin (`src/features/super-admin/`)
 - `src/features/super-admin/SuperAdminHomeScreen.tsx`: Operations overview featuring GMV charts, order KPIs, pending vendor review prompts, and activity feed.
 - `src/features/super-admin/SuperAdminCustomersScreen.tsx`: Multi-role Platform Users directory differentiating Customers, Vendors, Delivery Partners, and Building Admins (excluding platform Admins) via color-coded role badges, role filter chips, and a 3-mode sheet (`View`, `Edit Details`, `Password` reset) plus account suspension/reactivation.
-- `src/features/super-admin/SuperAdminOrdersScreen.tsx`: Marketplace order tracker across shops, partners, delivery stages, and structured order detail sheets.
+- `src/features/super-admin/SuperAdminOrdersScreen.tsx`: Marketplace order tracker across shops, partners, delivery destination preview, and detailed multi-section order inspection.
 - `src/features/super-admin/SuperAdminAnalyticsScreen.tsx`: Platform performance analytics comparing GMV bars and top-performing merchants.
-- `src/features/super-admin/SuperAdminVendorVerificationScreen.tsx`: Vendor KYC verification console reviewing submitted documents via preview sheets for approval, doc requests, or rejection.
-- `src/features/super-admin/SuperAdminMoreScreen.tsx`: Admin control center displaying personal Super Admin account card with `Edit Profile` sheet, verification routes, Delivery Partner Approve/Reject controls, bordered module sheets, refund decisions, and session management.
-- `src/features/super-admin/components/VendorApplicationSummaryCard.tsx`: Merchant identity and top-aligned registration metadata cards shown during KYC review.
-- `src/features/super-admin/components/VendorSubmittedDocumentsSection.tsx`: Submitted KYC documents list triggering individual document preview sheets.
+- `src/features/super-admin/SuperAdminVendorVerificationScreen.tsx`: Vendor KYC verification console with queue status filter chips (`Pending`, `Docs Req`, `Approved`, `Rejected`, `All`), multi-shop queue switcher, rich document preview sheet, and review-note modal for rejections or document requests.
+- `src/features/super-admin/SuperAdminSupportScreen.tsx`: Full Support & Complaints workspace featuring status KPI counters, search + status filters, customer/order metadata, live reply conversation thread, resolution notes, and stage transition controls (`In Progress`, `Escalate`, `Resolve`, `Close`).
+- `src/features/super-admin/SuperAdminMoreScreen.tsx`: Admin control center displaying personal Super Admin account card with `Edit Profile` sheet, verification and Support & Complaints page routes, Delivery Partner Approve/Reject controls, bordered module sheets, refund decisions, and session management.
+- `src/features/super-admin/components/SuperAdminOrderDetailModal.tsx`: Structured order audit sheet presenting stage/payment pills, customer destination/contact, shop-wise splits with line items and QR verification badges, assigned delivery partner + vehicle details, full financial ledger, and chronological status timeline.
+- `src/features/super-admin/components/VendorApplicationSummaryCard.tsx`: Merchant summary card displaying real uploaded shop photo or Stitch fallback, `OTP Verified` pill, structured address/PIN, owner phone/email, and map link launch.
+- `src/features/super-admin/components/VendorSubmittedDocumentsSection.tsx`: Submitted KYC documents list with verification status pills, individual preview triggers, and helpful empty state when no extra documents are attached.
 
 #### Building Admin (`src/features/building-admin/`)
 - `src/features/building-admin/BuildingHomeScreen.tsx`: Society dashboard displaying flat counts, pending resident alerts, next coordination slot, and quick routes.
@@ -346,7 +351,7 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 - `src/services/customerService.ts`: Customer data adapter connecting catalog, cart, coupons, group deals, shares, reverse-geocoding, PIN code lookup, saved customer addresses, multi-shop checkout, sandbox payment authorization, orders, and notifications.
 - `src/services/deliveryService.ts`: Delivery adapter connecting rider workspace, duty status, atomic assignment accept/reject, signed `ABQR1` QR token verification, delivery completion, and withdrawals.
 - `src/services/socketClient.ts`: Socket.IO client manager (`connectRealtimeSocket`, `subscribeToGroupDealRoom`, `subscribeToOrderRoom`, `disconnectRealtimeSocket`).
-- `src/services/superAdminService.ts`: Super-admin data adapter connecting platform overview analytics, vendor KYC approvals, delivery partner verification approvals (`/admin/delivery-partners/:id/verification`), user profile editing & password resets (`/admin/users/:userId`, `/admin/users/:userId/password`, `/admin/users/:userId/status`), and refund decisions.
+- `src/services/superAdminService.ts`: Super-admin data adapter connecting platform overview analytics, vendor KYC approvals, delivery partner verification approvals (`/admin/delivery-partners/:id/verification`), user profile editing & password resets (`/admin/users/:userId`, `/admin/users/:userId/password`, `/admin/users/:userId/status`), support ticket resolution (`/support/tickets`, `/support/tickets/:id/replies`, `/support/tickets/:id/status`), and refund decisions.
 - `src/services/vendorService.ts`: Vendor data adapter connecting shop dashboard, open/closed toggle, order status transitions, inventory restock, SKU creation, group deals, and payouts.
 - `src/store/sessionStore.ts`: Auth state store handling `loginWithCredentials`, `registerAccount`, `refreshSession` (`/auth/me`), `updateMyProfile` (`PATCH /users/me`), `loadSavedAddresses`, `saveCustomerAddress`, `selectSavedAddress`, `pendingAuthAction` redirect state, `setDeliveryAddress`, and `signOut`.
 - `src/store/customerStore.ts`: Customer store coordinating search/category filters, local guest cart merging on sign-in, authenticated group deal joins/launches, checkout, and pure pricing helpers.
@@ -375,3 +380,61 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 
 - **Completed checks (after final edits)**: `npm run typecheck` (`tsc --noEmit`, 0 errors), `npm run lint` (`expo lint`, 0 errors, 0 warnings), `npx expo export --platform web` (1843 bundled modules), and `npx expo export --platform android --output-dir dist-android` (6.1MB Hermes bytecode `.hbc` bundle).
 - **Pending external/device checks**: Production payment sheet UI checkout using live Razorpay SDK keys (currently verified through server `/payments/sandbox-authorize` + HMAC `/payments/verify`) and native Android/iOS emulator visual rendering (no local AVD/JDK installed).
+
+---
+
+## 13. Recent Updates (2026-12-15)
+
+### 13.1 Unified Brand Header Across All Role Home Screens
+
+**Objective**: Consistent branding — only the **Apna बाजार** logo appears at the top right of every role home screen; left-side avatars/icons removed.
+
+**Files Modified**:
+
+| File | Change |
+|------|--------|
+| `src/features/customer/components/CustomerHomeHeader.tsx` | Moved `BrandLockup` into the right action button row (beside Cart + Notifications). Removed duplicate logo from greeting row. |
+| `src/features/vendor/components/VendorDashboardHeader.tsx` | Removed `stitchImages.sharmaGrocery` shop avatar import; kept shop name only on left; added `BrandLockup` on right beside Notifications. |
+| `src/features/delivery/components/DeliveryPartnerHeader.tsx` | Removed `stitchImages.deliveryPartnerVikram` avatar import; kept partner first name only on left; added `BrandLockup` on right beside Online badge + Notifications. |
+| `src/features/building-admin/BuildingHomeScreen.tsx` | Removed admin avatar with initials; kept greeting + building name on left; added `BrandLockup` on right beside Verified badge + Notifications. |
+| `src/features/super-admin/SuperAdminHomeScreen.tsx` | Removed "SA" avatar circle; kept "Good Morning, Admin" on left; added `BrandLockup` on right beside Live badge + Notifications. |
+
+**New File Created**:
+- `src/components/navigation/UnifiedHeader.tsx` — Reusable header primitive (`leftSlot`, `rightSlot`, `greeting`, `tagline`, `showBrandLogo`) for future screens needing consistent layout.
+
+**Result**: All five role home screens now show the same visual hierarchy:
+```
+[Left: role-specific context] ────────────────────────── [Right: actions + BrandLockup]
+```
+
+### 13.2 End-to-End Flow Verification (Order → Vendor → Delivery → Building Admin → Super Admin)
+
+Verified complete real-time data synchronization across all roles:
+
+| Step | Actor | Store / Service | Key Socket Events Emitted |
+|------|-------|-----------------|---------------------------|
+| 1. Place Order | Customer | `customerStore.checkoutMultiShopCart()` → `ordersService.createMultiShopCheckout()` | `shop:{id}` `order:created`, `delivery:{id}` `delivery:assigned`, `admin:operations` `order:created`, `building:{id}` `building:delivery_updated`, `user:{id}` `order:status_updated` |
+| 2. Process Order | Vendor | `vendorStore.updateOrderStatus()` → `vendorsService.updateVendorOrderStatus()` | `order:{id}` `order:status_updated`, `delivery:{id}` `order:status_updated`, `admin:operations` `order:status_updated`, `building:{id}` `building:delivery_updated`, `user:{id}` `order:status_updated` |
+| 3. Accept & Deliver | Delivery Partner | `deliveryStore.acceptAssignment()` → `deliveryService.acceptAssignment()` → `startOutForDelivery()` → `completeDelivery()` | `order:{id}` `order:status_updated` (ASSIGNED_FOR_DELIVERY → OUT_FOR_DELIVERY → DELIVERED), `admin:operations`, `building:{id}`, `user:{id}`, `shop:{id}` |
+| 4. Monitor | Building Admin | `buildingAdminStore.hydrateBuildingWorkspace()` | Receives `building:delivery_updated` in real-time |
+| 5. Oversee | Super Admin | `superAdminStore.hydrateAdminOverview()` | Subscribed to `admin:operations` room; receives all order/delivery events |
+
+**Data Consistency**: Every role sees identical `Order.overallStatus` and `ShopOrder.status` transitions in real-time via Socket.IO room subscriptions.
+
+---
+
+## 14. File-by-File Reference Updates (New/Modified Files)
+
+### New Files
+
+- `src/components/navigation/UnifiedHeader.tsx` — Generic header shell used by future screens; accepts `leftSlot`, `rightSlot`, `greeting`, `tagline`, `showBrandLogo` (default true). Renders `BrandLockup` on right when enabled.
+
+### Modified Files (Summary)
+
+| File | Lines Changed | Summary |
+|------|---------------|---------|
+| `src/features/customer/components/CustomerHomeHeader.tsx` | ~30 | BrandLockup moved to right action row; greeting row no longer shows logo. |
+| `src/features/vendor/components/VendorDashboardHeader.tsx` | ~60 (rewritten) | Removed shop avatar import; simplified left to text-only; added BrandLockup on right. |
+| `src/features/delivery/components/DeliveryPartnerHeader.tsx` | ~55 (rewritten) | Removed partner avatar; left shows first name only; BrandLockup added on right. |
+| `src/features/building-admin/BuildingHomeScreen.tsx` | ~25 | Removed avatar + initials logic; added BrandLockup import + render in headerRight. |
+| `src/features/super-admin/SuperAdminHomeScreen.tsx` | ~15 | Removed SA avatar; BrandLockup moved to headerRight. |

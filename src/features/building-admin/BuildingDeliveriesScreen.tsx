@@ -1,9 +1,9 @@
-import { Image } from 'expo-image';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon } from '@/components/common/AppIcon';
+import { EmptyState } from '@/components/common/EmptyState';
+import { ProfileAvatarBadge } from '@/components/common/ProfileAvatarBadge';
 import { StatusBadge } from '@/components/common/StatusBadge';
-import { stitchImages } from '@/constants/stitchImages';
 import { useBuildingAdminStore } from '@/store/buildingAdminStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
@@ -11,6 +11,7 @@ import { typography } from '@/theme/typography';
 export function BuildingDeliveriesScreen() {
   const insets = useSafeAreaInsets();
   const windows = useBuildingAdminStore((state) => state.windows);
+  const incomingDeliveries = useBuildingAdminStore((state) => state.incomingDeliveries);
   const floorDeliveries = useBuildingAdminStore((state) => state.floorDeliveries);
   const toggleWindowActive = useBuildingAdminStore((state) => state.toggleWindowActive);
 
@@ -18,9 +19,10 @@ export function BuildingDeliveriesScreen() {
     (sum, item) => sum + item.bookedCount,
     0
   );
-  const incomingGroupsCount = floorDeliveries.filter(
-    (item) => item.status !== 'Delivered'
-  ).length;
+  const incomingGroupsCount =
+    incomingDeliveries.length > 0
+      ? incomingDeliveries.filter((item) => item.status !== 'DELIVERED').length
+      : floorDeliveries.filter((item) => item.status !== 'Delivered').length;
 
   return (
     <View style={styles.screen}>
@@ -76,67 +78,112 @@ export function BuildingDeliveriesScreen() {
         </View>
 
         <View style={styles.section}>
-          <Text style={[typography.titleMd, styles.title]}>Incoming Delivery Partner</Text>
-          <View style={styles.partnerCard}>
-            <View style={styles.partnerTopRow}>
-              <View style={styles.partnerLeft}>
-                <Image
-                  source={stitchImages.deliveryPartnerVikram}
-                  style={styles.avatar}
-                  contentFit="cover"
-                />
-                <View style={styles.partnerMeta}>
-                  <Text style={[typography.titleMd, styles.title]} numberOfLines={1}>
-                    Vikram Singh
-                  </Text>
-                  <Text style={[typography.bodySm, styles.subtitle]}>
-                    Sharma Grocery • 2 packages • ETA 4 mins
-                  </Text>
-                </View>
-              </View>
-              <Pressable
-                onPress={() => Linking.openURL('tel:+919880477610').catch(() => {})}
-                accessibilityLabel="Call Delivery Partner"
-                style={styles.callBtn}
-              >
-                <AppIcon name="call" size={20} color={palette.primary} />
-              </Pressable>
-            </View>
+          <Text style={[typography.titleMd, styles.title]}>
+            {`Incoming Deliveries (${incomingDeliveries.length})`}
+          </Text>
+          {incomingDeliveries.length === 0 ? (
+            <EmptyState
+              icon="local_shipping"
+              title="No active building deliveries"
+              description="Live rider arrivals and flat drops for this building will appear here automatically."
+            />
+          ) : (
+            incomingDeliveries.map((delivery) => {
+              const deliveryTone =
+                delivery.status === 'DELIVERED'
+                  ? 'soft'
+                  : delivery.status === 'OUT_FOR_DELIVERY' || delivery.status === 'PICKED_UP'
+                    ? 'primary'
+                    : 'accent';
 
-            <View style={styles.trackingBar}>
-              <Text style={[typography.monoMd, styles.primaryText]}>#AB-8492 • Flat 101</Text>
-              <StatusBadge label="Out for Delivery" tone="accent" pill />
-            </View>
-          </View>
+              return (
+                <View key={delivery.assignmentId} style={styles.partnerCard}>
+                  <View style={styles.partnerTopRow}>
+                    <View style={styles.partnerLeft}>
+                      <ProfileAvatarBadge
+                        name={delivery.partnerName}
+                        size={44}
+                      />
+                      <View style={styles.partnerMeta}>
+                        <Text style={[typography.titleMd, styles.title]} numberOfLines={1}>
+                          {delivery.partnerName}
+                        </Text>
+                        <Text style={[typography.bodySm, styles.subtitle]} numberOfLines={1}>
+                          {`${delivery.shopSummary} • ${delivery.packagesCount} ${
+                            delivery.packagesCount === 1 ? 'package' : 'packages'
+                          } • ETA ${delivery.etaMinutes} mins`}
+                        </Text>
+                        {delivery.partnerVehicle ? (
+                          <Text style={[typography.bodySm, styles.subtitle]} numberOfLines={1}>
+                            {delivery.partnerVehicle}
+                          </Text>
+                        ) : null}
+                      </View>
+                    </View>
+                    {delivery.partnerPhone ? (
+                      <Pressable
+                        onPress={() =>
+                          Linking.openURL(`tel:${delivery.partnerPhone}`).catch(() => {})
+                        }
+                        accessibilityLabel={`Call ${delivery.partnerName}`}
+                        style={styles.callBtn}
+                      >
+                        <AppIcon name="call" size={20} color={palette.primary} />
+                      </Pressable>
+                    ) : null}
+                  </View>
+
+                  <View style={styles.trackingBar}>
+                    <Text style={[typography.monoMd, styles.primaryText]}>
+                      {`${delivery.orderNumber} • ${delivery.dropFlatLabel}`}
+                    </Text>
+                    <StatusBadge
+                      label={delivery.statusLabel}
+                      tone={deliveryTone}
+                      pill
+                    />
+                  </View>
+                </View>
+              );
+            })
+          )}
         </View>
 
         <View style={styles.section}>
           <Text style={[typography.titleMd, styles.title]}>
-            Floor Overview (First Floor)
+            Floor Overview
           </Text>
-          <View style={styles.overviewCard}>
-            {floorDeliveries.map((floorDelivery, rowIndex) => (
-              <View
-                key={floorDelivery.flatNumber}
-                style={[styles.overviewRow, rowIndex > 0 && styles.overviewDivider]}
-              >
-                <Text style={[typography.labelLg, styles.title]}>
-                  {floorDelivery.flatNumber}
-                </Text>
-                <StatusBadge
-                  label={floorDelivery.status}
-                  tone={
-                    floorDelivery.status === 'Out for Delivery'
-                      ? 'primary'
-                      : floorDelivery.status === 'Delivered'
-                        ? 'soft'
-                        : 'neutral'
-                  }
-                  pill
-                />
-              </View>
-            ))}
-          </View>
+          {floorDeliveries.length === 0 ? (
+            <View style={styles.overviewCard}>
+              <Text style={[typography.bodySm, styles.subtitle, { padding: spacing.gutterMd }]}>
+                No flat-level delivery stops active yet.
+              </Text>
+            </View>
+          ) : (
+            <View style={styles.overviewCard}>
+              {floorDeliveries.map((floorDelivery, rowIndex) => (
+                <View
+                  key={`${floorDelivery.flatNumber}-${rowIndex}`}
+                  style={[styles.overviewRow, rowIndex > 0 && styles.overviewDivider]}
+                >
+                  <Text style={[typography.labelLg, styles.title]}>
+                    {floorDelivery.flatNumber}
+                  </Text>
+                  <StatusBadge
+                    label={floorDelivery.status}
+                    tone={
+                      floorDelivery.status === 'Out for Delivery'
+                        ? 'primary'
+                        : floorDelivery.status === 'Delivered'
+                          ? 'soft'
+                          : 'neutral'
+                    }
+                    pill
+                  />
+                </View>
+              ))}
+            </View>
+          )}
         </View>
       </ScrollView>
     </View>
@@ -216,13 +263,6 @@ const styles = StyleSheet.create({
     gap: spacing.gutterMd,
     flex: 1,
     minWidth: 0,
-  },
-  avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: radii.full,
-    borderWidth: 1,
-    borderColor: palette.outlineVariant,
   },
   partnerMeta: {
     flex: 1,

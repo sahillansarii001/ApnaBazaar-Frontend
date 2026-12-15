@@ -1,8 +1,8 @@
-import { Image } from 'expo-image';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconCircleButton } from '@/components/buttons/IconCircleButton';
-import { stitchImages } from '@/constants/stitchImages';
+import { BrandLockup } from '@/components/common/BrandLockup';
+import { useSessionStore } from '@/store/sessionStore';
 import { palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 
@@ -16,19 +16,17 @@ export function DeliveryPartnerHeader({
   onOpenRequests,
 }: DeliveryPartnerHeaderProps) {
   const insets = useSafeAreaInsets();
+  const session = useSessionStore((state) => state.session);
+  const partnerName = session?.fullName ?? 'Delivery Partner';
+  const firstName = partnerName.split(' ')[0];
 
   return (
     <View style={[styles.headerContainer, { paddingTop: Math.max(insets.top, 10) }]}>
       <View style={styles.headerLeft}>
-        <Image
-          source={stitchImages.deliveryPartnerVikram}
-          style={styles.partnerAvatar}
-          contentFit="cover"
-        />
         <View style={styles.partnerIdentity}>
           <Text style={[typography.bodySm, styles.subtitleText]}>Good Morning!</Text>
           <Text style={[typography.titleMd, styles.titleText]} numberOfLines={1}>
-            Vikram Singh
+            {firstName}
           </Text>
         </View>
       </View>
@@ -62,6 +60,7 @@ export function DeliveryPartnerHeader({
           filledSurface
           showDot
         />
+        <BrandLockup />
       </View>
     </View>
   );
@@ -85,13 +84,6 @@ const styles = StyleSheet.create({
     gap: spacing.gutterMd,
     flex: 1,
     minWidth: 0,
-  },
-  partnerAvatar: {
-    width: 40,
-    height: 40,
-    borderRadius: radii.full,
-    borderWidth: 1,
-    borderColor: palette.outlineVariant,
   },
   partnerIdentity: {
     flex: 1,

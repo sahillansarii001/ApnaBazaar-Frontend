@@ -11,7 +11,13 @@ const BUILDING_ADMIN_TABS: RoleTabItem[] = [
   { routeName: 'profile', label: 'Profile', icon: 'apartment' },
 ];
 
-const BUILDING_SOCKET_EVENTS = ['building:resident_reviewed', 'notification:new'];
+const BUILDING_SOCKET_EVENTS = [
+  'building:resident_reviewed',
+  'building:delivery_updated',
+  'order:created',
+  'order:status_updated',
+  'notification:new',
+];
 
 export default function BuildingAdminLayout() {
   const hydrateBuildingWorkspace = useBuildingAdminStore(

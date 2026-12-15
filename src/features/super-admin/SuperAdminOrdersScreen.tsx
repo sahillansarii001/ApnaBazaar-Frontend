@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EmptyState } from '@/components/common/EmptyState';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { FilterChipRow } from '@/components/forms/FilterChipRow';
-import { BottomSheetModal, SheetDetailCard } from '@/components/modals/BottomSheetModal';
+import { SuperAdminOrderDetailModal } from '@/features/super-admin/components/SuperAdminOrderDetailModal';
 import { useSuperAdminStore } from '@/store/superAdminStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
@@ -93,6 +93,13 @@ export function SuperAdminOrdersScreen() {
                       {order.customerName}
                     </Text>
                     <Text style={[typography.bodySm, styles.subtitle]}>{order.shopSummary}</Text>
+                    {order.buildingName ? (
+                      <Text style={[typography.bodySm, styles.subtitle]} numberOfLines={1}>
+                        {order.flatLabel
+                          ? `${order.buildingName} • ${order.flatLabel}`
+                          : order.buildingName}
+                      </Text>
+                    ) : null}
                   </View>
 
                   <View style={styles.rightCol}>
@@ -124,31 +131,10 @@ export function SuperAdminOrdersScreen() {
         )}
       </ScrollView>
 
-      <BottomSheetModal
-        visible={Boolean(selectedOrder)}
-        title={`Order ${selectedOrder?.orderNumber ?? ''}`}
-        subtitle={selectedOrder?.shopSummary}
+      <SuperAdminOrderDetailModal
+        order={selectedOrder}
         onClose={() => setSelectedOrder(null)}
-      >
-        {selectedOrder ? (
-          <View style={styles.modalBody}>
-            <SheetDetailCard
-              rows={[
-                { label: 'Customer', value: selectedOrder.customerName },
-                { label: 'Order Stage', value: selectedOrder.status },
-                { label: 'Timeline', value: selectedOrder.metaLine, tabular: true },
-                { label: 'Payment', value: selectedOrder.paymentLabel },
-                {
-                  label: 'Total Payable',
-                  value: formatRupees(selectedOrder.amount),
-                  tabular: true,
-                  tone: 'primary',
-                },
-              ]}
-            />
-          </View>
-        ) : null}
-      </BottomSheetModal>
+      />
     </View>
   );
 }
@@ -223,8 +209,5 @@ const styles = StyleSheet.create({
     paddingTop: spacing.gutterSm,
     borderTopWidth: 1,
     borderTopColor: palette.outlineVariant,
-  },
-  modalBody: {
-    gap: spacing.gutterSm,
   },
 });

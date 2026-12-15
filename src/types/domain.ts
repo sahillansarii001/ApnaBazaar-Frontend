@@ -42,6 +42,7 @@ export interface UserSession {
   lastName?: string;
   phone: string;
   email?: string | null;
+  avatarUrl?: string | null;
   buildingName: string;
   flatLabel: string;
   addressLine: string;
@@ -321,31 +322,117 @@ export interface VendorVerificationDoc {
   title: string;
   referenceNumber: string;
   icon: string;
+  status?: string;
+  reviewNote?: string;
 }
 
 export interface PendingVendorApplication {
   id: string;
+  vendorId?: string;
   applicationCode: string;
   shopName: string;
   ownerName: string;
+  ownerPhone?: string;
+  ownerEmail?: string;
+  emailVerified?: boolean;
   submittedDate: string;
   address: string;
+  area?: string;
+  city?: string;
+  state?: string;
+  pinCode?: string;
+  mapLink?: string;
+  coverUrl?: string;
   maskedPhone: string;
   categories: string;
   imageKey: StitchImageKey;
   status: 'pending' | 'approved' | 'rejected' | 'docs-requested';
+  isSuspended?: boolean;
   documents: VendorVerificationDoc[];
+}
+
+export interface PlatformOrderItemDetail {
+  id: string;
+  productName: string;
+  packLabel: string;
+  quantity: number;
+  unitPrice: number;
+  mrpUnitPrice: number;
+  lineTotal: number;
+  isGroupDeal: boolean;
+}
+
+export interface PlatformOrderPackageDetail {
+  id: string;
+  packageCode: string;
+  description: string;
+  pickupVerified: boolean;
+  handoverVerified: boolean;
+}
+
+export interface PlatformShopOrderSplit {
+  id: string;
+  vendorOrderNumber: string;
+  shopName: string;
+  status: string;
+  statusLabel: string;
+  rejectionReason?: string;
+  subtotal: number;
+  discountAmount: number;
+  platformCommission: number;
+  netShopAmount: number;
+  isGroupDeal: boolean;
+  items: PlatformOrderItemDetail[];
+  packages: PlatformOrderPackageDetail[];
+}
+
+export interface PlatformOrderTimelineEntry {
+  id: string;
+  fromStatus?: string;
+  toStatus: string;
+  note?: string;
+  timestampLabel: string;
 }
 
 export interface PlatformOrderRecord {
   id: string;
   orderNumber: string;
   customerName: string;
+  customerPhone?: string;
+  customerEmail?: string;
+  buildingName?: string;
+  flatLabel?: string;
+  deliveryAddress?: string;
   shopSummary: string;
   amount: number;
+  subtotal?: number;
+  groupSavings?: number;
+  couponDiscount?: number;
+  couponCode?: string;
+  deliveryFee?: number;
+  platformCommission?: number;
+  itemsCount?: number;
+  isGroupOrder?: boolean;
   paymentLabel: string;
+  paymentMethod?: string;
+  paymentStatus?: string;
+  paymentReference?: string;
   status: 'Pending' | 'Preparing' | 'Out for Delivery' | 'Delivered' | 'Cancelled';
+  rawStatus?: string;
+  placedAtLabel?: string;
   metaLine: string;
+  deliveryPartner?: {
+    name: string;
+    phone?: string;
+    partnerCode?: string;
+    vehicleType?: string;
+    vehicleNumber?: string;
+    assignmentStatus?: string;
+    totalDistanceKm?: number;
+    payoutAmount?: number;
+  };
+  shopOrders?: PlatformShopOrderSplit[];
+  timeline?: PlatformOrderTimelineEntry[];
 }
 
 export interface BuildingFlat {
@@ -387,4 +474,69 @@ export interface BuildingAnnouncement {
   title: string;
   body: string;
   recipientCount: number;
+}
+
+export type SupportTicketStatus =
+  | 'OPEN'
+  | 'IN_PROGRESS'
+  | 'RESOLVED'
+  | 'ESCALATED'
+  | 'CLOSED';
+
+export type SupportTicketPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+
+export interface SupportTicketReplyItem {
+  _id: string;
+  message: string;
+  authorName: string;
+  authorRole: string;
+  createdAt: string;
+}
+
+export interface SupportTicketRecord {
+  _id: string;
+  ticketCode: string;
+  subject: string;
+  description?: string;
+  priority: SupportTicketPriority | string;
+  status: SupportTicketStatus | string;
+  customerName?: string;
+  customerPhone?: string;
+  orderNumber?: string;
+  resolutionNote?: string;
+  createdAt?: string;
+  replies?: SupportTicketReplyItem[];
+}
+
+export interface BuildingIncomingDelivery {
+  assignmentId: string;
+  orderNumber: string;
+  dropFlatLabel: string;
+  shopSummary: string;
+  packagesCount: number;
+  partnerName: string;
+  partnerPhone: string;
+  partnerVehicle: string;
+  etaMinutes: number;
+  status: string;
+  statusLabel: string;
+}
+
+export type CouponDiscountType = 'PERCENTAGE' | 'FIXED';
+
+export interface CouponRecord {
+  _id: string;
+  code: string;
+  title: string;
+  discountType: CouponDiscountType;
+  discountValue: number;
+  minOrderValue: number;
+  maxDiscountAmount?: number;
+  startsAt?: string;
+  expiresAt?: string;
+  usageLimit: number;
+  usedCount: number;
+  perUserLimit: number;
+  firstGroupOrderOnly: boolean;
+  isActive: boolean;
 }

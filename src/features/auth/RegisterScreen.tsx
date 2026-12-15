@@ -24,6 +24,14 @@ import {
 } from '@/constants/roleRoutes';
 import { DeliveryDigiLockerCard } from '@/features/auth/components/DeliveryDigiLockerCard';
 import {
+  DeliveryVehicleFields,
+  type DeliveryVehicleDraft,
+  type DeliveryVehicleErrors,
+  EMPTY_DELIVERY_VEHICLE_DRAFT,
+  resolveDeliveryVehicleType,
+  validateDeliveryVehicleDraft,
+} from '@/features/auth/components/DeliveryVehicleFields';
+import {
   BuildingAdminFields,
   type BuildingDraftErrors,
   type BuildingSignupDraft,
@@ -94,6 +102,10 @@ export function RegisterScreen() {
   const [digiLockerResult, setDigiLockerResult] =
     useState<DigiLockerVerifiedResult | null>(null);
   const [digiLockerError, setDigiLockerError] = useState<string | undefined>(undefined);
+  const [vehicleDraft, setVehicleDraft] = useState<DeliveryVehicleDraft>(
+    EMPTY_DELIVERY_VEHICLE_DRAFT
+  );
+  const [vehicleErrors, setVehicleErrors] = useState<DeliveryVehicleErrors>({});
   const [buildingDraft, setBuildingDraft] = useState<BuildingSignupDraft>(
     EMPTY_BUILDING_SIGNUP_DRAFT
   );
@@ -243,13 +255,20 @@ export function RegisterScreen() {
     }
 
     if (formValues.role === 'delivery') {
-      if (!digiLockerResult?.digiLockerVerificationToken) {
-        setDigiLockerError(
-          'Verify your Aadhaar card through DigiLocker before OTP verification'
-        );
+      const nextVehicleErrors = validateDeliveryVehicleDraft(vehicleDraft);
+      setVehicleErrors(nextVehicleErrors);
+
+      const hasDigiLocker = Boolean(digiLockerResult?.digiLockerVerificationToken);
+      setDigiLockerError(
+        hasDigiLocker
+          ? undefined
+          : 'Verify your Aadhaar card through DigiLocker before OTP verification'
+      );
+
+      if (!hasDigiLocker || Object.keys(nextVehicleErrors).length > 0) {
         return;
       }
-      setDigiLockerError(undefined);
+
       await requestBothSignupOtps(formValues);
       return;
     }
@@ -345,6 +364,14 @@ export function RegisterScreen() {
           : values.role === 'delivery'
             ? {
                 digiLockerVerificationToken: digiLockerResult?.digiLockerVerificationToken,
+                vehicleType: resolveDeliveryVehicleType(vehicleDraft),
+                ...(vehicleDraft.vehicleTypePreset !== 'Bicycle' &&
+                vehicleDraft.vehicleNumber.trim()
+                  ? { vehicleNumber: vehicleDraft.vehicleNumber.trim().toUpperCase() }
+                  : {}),
+                ...(vehicleDraft.serviceZone.trim()
+                  ? { zone: vehicleDraft.serviceZone.trim() }
+                  : {}),
               }
             : values.role === 'building-admin'
               ? {
@@ -781,15 +808,25 @@ export function RegisterScreen() {
                 onChangeShopImage={setShopImage}
               />
             ) : selectedRole === 'delivery' ? (
-              <DeliveryDigiLockerCard
-                applicantName={`${watchedFirstName} ${watchedLastName}`.trim()}
-                verifiedResult={digiLockerResult}
-                errorText={digiLockerError}
-                onVerified={(result) => {
-                  setDigiLockerError(undefined);
-                  setDigiLockerResult(result);
-                }}
-              />
+              <>
+                <DeliveryDigiLockerCard
+                  applicantName={`${watchedFirstName} ${watchedLastName}`.trim()}
+                  verifiedResult={digiLockerResult}
+                  errorText={digiLockerError}
+                  onVerified={(result) => {
+                    setDigiLockerError(undefined);
+                    setDigiLockerResult(result);
+                  }}
+                />
+                <DeliveryVehicleFields
+                  draft={vehicleDraft}
+                  errors={vehicleErrors}
+                  onChange={(updater) => {
+                    setVehicleDraft(updater);
+                    setVehicleErrors({});
+                  }}
+                />
+              </>
             ) : (
               <BuildingAdminFields
                 buildingDraft={buildingDraft}

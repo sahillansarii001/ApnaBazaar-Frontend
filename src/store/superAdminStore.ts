@@ -51,8 +51,9 @@ interface SuperAdminState {
   changePlatformUserPassword: (userId: string, newPassword: string) => Promise<void>;
   setVendorDecision: (
     applicationId: string,
-    decision: PendingVendorApplication['status']
-  ) => void;
+    decision: PendingVendorApplication['status'],
+    reviewNote?: string
+  ) => Promise<void>;
   setDeliveryPartnerDecision: (
     partnerId: string,
     decision: 'APPROVED' | 'REJECTED'
@@ -206,7 +207,7 @@ export const useSuperAdminStore = create<SuperAdminState>((set, get) => ({
     }
   },
 
-  setVendorDecision: (applicationId, decision) => {
+  setVendorDecision: async (applicationId, decision, reviewNote) => {
     set((state) => ({
       vendorApplications: state.vendorApplications.map((application) =>
         application.id === applicationId ? { ...application, status: decision } : application
@@ -215,9 +216,13 @@ export const useSuperAdminStore = create<SuperAdminState>((set, get) => ({
 
     const token = getToken();
     if (!appEnv.useMockData && token && decision !== 'pending') {
-      superAdminService
-        .reviewVendorApplication(applicationId, decision, token)
-        .catch(() => {});
+      await superAdminService.reviewVendorApplication(
+        applicationId,
+        decision,
+        token,
+        reviewNote
+      );
+      await get().hydrateAdminOverview(token);
     }
   },
 

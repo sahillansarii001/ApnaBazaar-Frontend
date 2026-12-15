@@ -153,6 +153,9 @@ export interface RegisterRequest {
   mapLink?: string;
   shopImage?: string;
   digiLockerVerificationToken?: string;
+  vehicleType?: string;
+  vehicleNumber?: string;
+  zone?: string;
   buildingName?: string;
   societyFullName?: string;
   designation?: string;
@@ -215,6 +218,7 @@ export interface UpdateMyProfileRequest {
   fullName?: string;
   phone?: string;
   email?: string;
+  avatarUrl?: string | null;
   zone?: string;
   shopName?: string;
   designation?: string;

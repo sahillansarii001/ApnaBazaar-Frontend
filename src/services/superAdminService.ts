@@ -17,11 +17,30 @@ import {
 import { requestJson } from '@/services/apiClient';
 import type { ApiResponse } from '@/types/api';
 import type {
+  CouponDiscountType,
+  CouponRecord,
   PendingVendorApplication,
   PlatformCustomer,
   PlatformOrderRecord,
   PlatformUser,
+  SupportTicketRecord,
+  SupportTicketStatus,
 } from '@/types/domain';
+
+export interface UpsertCouponPayload {
+  code: string;
+  title: string;
+  discountType: CouponDiscountType;
+  discountValue: number;
+  minOrderValue: number;
+  maxDiscountAmount?: number;
+  startsAt?: string;
+  expiresAt?: string;
+  usageLimit: number;
+  perUserLimit: number;
+  firstGroupOrderOnly: boolean;
+  isActive: boolean;
+}
 
 export interface UpdatePlatformUserPayload {
   firstName?: string;
@@ -63,6 +82,8 @@ export interface SuperAdminSnapshot {
     fullName: string;
     phone: string;
     zone: string;
+    vehicleType?: string;
+    vehicleNumber?: string;
     isOnline: boolean;
     verificationStatus: string;
     completedTrips: number;
@@ -73,15 +94,9 @@ export interface SuperAdminSnapshot {
     reason: string;
     status: string;
   }[];
-  supportTickets?: {
-    _id: string;
-    ticketCode: string;
-    subject: string;
-    status: string;
-    priority: string;
-  }[];
+  supportTickets?: SupportTicketRecord[];
   buildings?: { _id: string; name: string; area: string; approvalStatus: string }[];
-  coupons?: { _id: string; code: string; title: string; isActive: boolean }[];
+  coupons?: CouponRecord[];
   groupCampaigns?: {
     _id: string;
     campaignCode: string;
@@ -121,12 +136,16 @@ export const superAdminService = {
   async reviewVendorApplication(
     applicationId: string,
     decision: 'approved' | 'rejected' | 'docs-requested',
-    token?: string
+    token?: string,
+    reviewNote?: string
   ): Promise<void> {
     if (appEnv.useMockData) return;
     await requestJson(`/admin/vendors/applications/${applicationId}`, {
       method: 'PATCH',
-      body: { decision },
+      body: {
+        decision,
+        ...(reviewNote?.trim() ? { reviewNote: reviewNote.trim() } : {}),
+      },
       token,
     });
   },
@@ -205,6 +224,132 @@ export const superAdminService = {
     await requestJson(`/refunds/${refundId}/decision`, {
       method: 'PATCH',
       body: { decision },
+      token,
+    });
+  },
+
+  async fetchSupportTickets(token?: string): Promise<SupportTicketRecord[]> {
+    if (appEnv.useMockData) {
+      return supportTicketsSeed;
+    }
+    const apiResponse = await requestJson<ApiResponse<SupportTicketRecord[]>>(
+      '/support/tickets',
+      { token }
+    );
+    return apiResponse.data;
+  },
+
+  async replySupportTicket(
+    ticketId: string,
+    message: string,
+    token?: string
+  ): Promise<void> {
+    if (appEnv.useMockData) return;
+    await requestJson(`/support/tickets/${ticketId}/replies`, {
+      method: 'POST',
+      body: { message },
+      token,
+    });
+  },
+
+  async updateSupportTicketStatus(
+    ticketId: string,
+    status: SupportTicketStatus,
+    resolutionNote?: string,
+    token?: string
+  ): Promise<void> {
+    if (appEnv.useMockData) return;
+    await requestJson(`/support/tickets/${ticketId}/status`, {
+      method: 'PATCH',
+      body: {
+        status,
+        ...(resolutionNote?.trim() ? { resolutionNote: resolutionNote.trim() } : {}),
+      },
+      token,
+    });
+  },
+
+  async fetchCoupons(token?: string): Promise<CouponRecord[]> {
+    if (appEnv.useMockData) {
+      return couponsSeed;
+    }
+    const apiResponse = await requestJson<ApiResponse<CouponRecord[]>>('/coupons', {
+      token,
+    });
+    return apiResponse.data;
+  },
+
+  async createCoupon(
+    payload: UpsertCouponPayload,
+    token?: string
+  ): Promise<CouponRecord> {
+    if (appEnv.useMockData) {
+      return {
+        _id: `cpn-${Date.now()}`,
+        usedCount: 0,
+        ...payload,
+      };
+    }
+    const apiResponse = await requestJson<ApiResponse<CouponRecord>>('/coupons', {
+      method: 'POST',
+      body: payload,
+      token,
+    });
+    return apiResponse.data;
+  },
+
+  async updateCoupon(
+    couponId: string,
+    payload: Partial<UpsertCouponPayload>,
+    token?: string
+  ): Promise<CouponRecord> {
+    if (appEnv.useMockData) {
+      return {
+        _id: couponId,
+        code: payload.code ?? 'CODE',
+        title: payload.title ?? 'Coupon',
+        discountType: payload.discountType ?? 'PERCENTAGE',
+        discountValue: payload.discountValue ?? 10,
+        minOrderValue: payload.minOrderValue ?? 0,
+        usageLimit: payload.usageLimit ?? 100,
+        usedCount: 0,
+        perUserLimit: payload.perUserLimit ?? 1,
+        firstGroupOrderOnly: payload.firstGroupOrderOnly ?? false,
+        isActive: payload.isActive ?? true,
+      };
+    }
+    const apiResponse = await requestJson<ApiResponse<CouponRecord>>(
+      `/coupons/${couponId}`,
+      {
+        method: 'PATCH',
+        body: payload,
+        token,
+      }
+    );
+    return apiResponse.data;
+  },
+
+  async toggleCouponActive(
+    couponId: string,
+    isActive?: boolean,
+    token?: string
+  ): Promise<CouponRecord | null> {
+    if (appEnv.useMockData) return null;
+    const apiResponse = await requestJson<ApiResponse<CouponRecord>>(
+      `/coupons/${couponId}/toggle`,
+      {
+        method: 'PATCH',
+        body: isActive !== undefined ? { isActive } : {},
+        token,
+      }
+    );
+    return apiResponse.data;
+  },
+
+  async deleteCoupon(couponId: string, token?: string): Promise<void> {
+    if (appEnv.useMockData) return;
+    await requestJson(`/coupons/${couponId}`, {
+      method: 'DELETE',
       token,
     });
   },

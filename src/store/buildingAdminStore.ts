@@ -15,6 +15,7 @@ import { useSessionStore } from '@/store/sessionStore';
 import type {
   BuildingAnnouncement,
   BuildingFloor,
+  BuildingIncomingDelivery,
   CoordinationWindow,
   ResidentRequest,
 } from '@/types/domain';
@@ -33,6 +34,7 @@ interface BuildingAdminState {
   floors: BuildingFloor[];
   residents: ResidentRequest[];
   windows: CoordinationWindow[];
+  incomingDeliveries: BuildingIncomingDelivery[];
   floorDeliveries: typeof floorDeliveryOverviewSeed;
   announcements: BuildingAnnouncement[];
   isLoading: boolean;
@@ -77,6 +79,7 @@ export const useBuildingAdminStore = create<BuildingAdminState>((set) => ({
   floors: appEnv.useMockData ? buildingFloorsSeed : [],
   residents: appEnv.useMockData ? residentRequestsSeed : [],
   windows: appEnv.useMockData ? coordinationWindowsSeed : [],
+  incomingDeliveries: [],
   floorDeliveries: appEnv.useMockData ? floorDeliveryOverviewSeed : [],
   announcements: appEnv.useMockData ? announcementsSeed : [],
   isLoading: false,
@@ -102,6 +105,7 @@ export const useBuildingAdminStore = create<BuildingAdminState>((set) => ({
         floors: snapshot.floors,
         residents: snapshot.residents,
         windows: snapshot.windows,
+        incomingDeliveries: snapshot.incomingDeliveries ?? [],
         floorDeliveries: snapshot.floorDeliveries,
         announcements: snapshot.announcements,
         isLoading: false,

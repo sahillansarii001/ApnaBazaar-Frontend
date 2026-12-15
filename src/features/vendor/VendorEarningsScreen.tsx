@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { MetricCard } from '@/components/cards/MetricCard';
 import { AppIcon } from '@/components/common/AppIcon';
+import { ProfileAvatarBadge } from '@/components/common/ProfileAvatarBadge';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { EditProfileSheet } from '@/components/modals/EditProfileSheet';
 import { ContextualHeader } from '@/components/navigation/ContextualHeader';
@@ -11,7 +12,7 @@ import { useSessionStore } from '@/store/sessionStore';
 import { useVendorStore } from '@/store/vendorStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
-import { formatInitials, formatRupees } from '@/utils/formatters';
+import { formatRupees } from '@/utils/formatters';
 
 export function VendorEarningsScreen() {
   const router = useRouter();
@@ -43,11 +44,11 @@ export function VendorEarningsScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.profileCard}>
-          <View style={styles.avatar}>
-            <Text style={[typography.titleMd, styles.onPrimaryText]}>
-              {formatInitials(vendorTitle)}
-            </Text>
-          </View>
+          <ProfileAvatarBadge
+            uri={session?.avatarUrl}
+            name={vendorTitle}
+            size={44}
+          />
           <View style={styles.profileInfo}>
             <Text style={[typography.titleMd, styles.title]} numberOfLines={1}>
               {vendorTitle}
@@ -236,17 +237,6 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
     padding: spacing.gutterMd,
     ...cardElevation,
-  },
-  avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: radii.full,
-    backgroundColor: palette.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  onPrimaryText: {
-    color: palette.onPrimary,
   },
   profileInfo: {
     flex: 1,

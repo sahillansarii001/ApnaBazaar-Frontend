@@ -12,7 +12,12 @@ const DELIVERY_TABS: RoleTabItem[] = [
   { routeName: 'profile', label: 'Profile', icon: 'person' },
 ];
 
-const DELIVERY_SOCKET_EVENTS = ['delivery:assigned', 'package:qr_verified', 'notification:new'];
+const DELIVERY_SOCKET_EVENTS = [
+  'delivery:assigned',
+  'package:qr_verified',
+  'order:status_updated',
+  'notification:new',
+];
 
 export default function DeliveryLayout() {
   const session = useSessionStore((state) => state.session);
