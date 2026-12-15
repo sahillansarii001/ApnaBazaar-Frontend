@@ -1,10 +1,12 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { AppIcon } from '@/components/common/AppIcon';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { EditProfileSheet } from '@/components/modals/EditProfileSheet';
 import { stitchImages } from '@/constants/stitchImages';
 import { useSessionStore } from '@/store/sessionStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
@@ -15,6 +17,7 @@ export function DeliveryProfileScreen() {
   const router = useRouter();
   const session = useSessionStore((state) => state.session);
   const signOut = useSessionStore((state) => state.signOut);
+  const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
 
   const partnerName = session?.fullName ?? 'Delivery Partner';
   const partnerSubtitle = `${session?.flatLabel ?? 'Partner ID • Pending'} • ${session?.buildingName ?? 'Indiranagar Zone'}`;
@@ -38,12 +41,26 @@ export function DeliveryProfileScreen() {
             contentFit="cover"
           />
           <View style={styles.profileInfo}>
-            <Text style={[typography.titleLg, styles.title]}>{partnerName}</Text>
-            <Text style={[typography.bodySm, styles.subtitle]}>
+            <Text style={[typography.titleLg, styles.title]} numberOfLines={1}>
+              {partnerName}
+            </Text>
+            <Text style={[typography.bodySm, styles.subtitle]} numberOfLines={1}>
               {partnerSubtitle}
             </Text>
+            <Text style={[typography.bodySm, styles.subtitle]} numberOfLines={1}>
+              {session?.phone ?? ''}
+              {session?.vehicleNumber ? ` • ${session.vehicleNumber}` : ''}
+            </Text>
           </View>
-          <StatusBadge label="4.9 ★" tone="soft" />
+          <View style={styles.profileActions}>
+            <StatusBadge label="4.9 ★" tone="soft" />
+            <ActionButton
+              label="Edit Profile"
+              variant="neutral"
+              compact
+              onPress={() => setIsEditProfileOpen(true)}
+            />
+          </View>
         </View>
 
         <View style={styles.menuCard}>
@@ -73,6 +90,11 @@ export function DeliveryProfileScreen() {
           }}
         />
       </ScrollView>
+
+      <EditProfileSheet
+        visible={isEditProfileOpen}
+        onClose={() => setIsEditProfileOpen(false)}
+      />
     </View>
   );
 }
@@ -122,6 +144,12 @@ const styles = StyleSheet.create({
   },
   profileInfo: {
     flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  profileActions: {
+    alignItems: 'flex-end',
+    gap: spacing.gutterXs,
   },
   menuCard: {
     backgroundColor: palette.surface,

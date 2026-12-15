@@ -217,6 +217,7 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 - `src/components/forms/OptionalImageField.tsx`: Shared optional photo picker/preview field with square/landscape aspect support and image removal, reused across Vendor Shop Image and Building Admin Photo uploads.
 - `src/components/forms/SearchField.tsx`: Search bar input component with icon prefix and quick-clear trigger.
 - `src/components/modals/BottomSheetModal.tsx`: Edge-to-edge modal sheet container (and shared `SheetDetailCard` helper) with Android soft-keyboard offset, numeric max-height, and safe bottom insets.
+- `src/components/modals/EditProfileSheet.tsx`: Shared role-aware Edit Profile modal sheet (`First Name`, `Last Name`, `Phone`, `Email`, plus role-specific delivery zone / shop details / vehicle info / building designation) reused across all five role profile screens.
 - `src/components/navigation/ContextualHeader.tsx`: Contextual screen header with back navigation, title/mono subtitle, and optional right slot.
 - `src/components/navigation/RoleBottomBar.tsx`: Bottom navigation bar consuming `RoleTabItem` metadata with active highlights and focus handlers.
 - `src/components/navigation/StickyFooterBar.tsx`: Safe-area-aware bottom footer container for checkout, deal joining, pickup, and KYC decision bars.
@@ -256,7 +257,7 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 - `src/features/customer/GroupDealDetailsScreen.tsx`: Deal view pairing hero card, tier progress breakdown, price protection notice, participant list, and sign-in-gated join stepper.
 - `src/features/customer/MultiShopCartScreen.tsx`: Vendor-grouped cart coordinating per-shop packages, bill summary, login-at-checkout gating with post-auth auto-resume, and payment confirmation.
 - `src/features/customer/CustomerOrdersScreen.tsx`: Customer order history screen showing a sign-in prompt for guests or order status cards with one-tap reorder.
-- `src/features/customer/CustomerProfileScreen.tsx`: Customer profile showing Guest status with Sign In when logged out, or delivery address details and Sign Out when logged in.
+- `src/features/customer/CustomerProfileScreen.tsx`: Customer profile showing Guest status with Sign In when logged out, or account details, `Edit Profile` sheet, delivery address details, and Sign Out when logged in.
 - `src/features/customer/components/CustomerHomeHeader.tsx`: Customer home header displaying active building address, bag badge count, notifications button, brand mark, and search field.
 - `src/features/customer/components/GroupBuyingPromoBanner.tsx`: Hero group-buying banner showcasing collective neighbor savings and live deal count.
 - `src/features/customer/components/CategoryShortcutGrid.tsx`: Five-column category shortcut grid linking straight into filtered product browsing.
@@ -283,7 +284,7 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 - `src/features/vendor/VendorOrdersScreen.tsx`: Order pipeline screen transitioning vendor orders (`new` -> `preparing` -> `ready` -> `done`) or rejecting requests.
 - `src/features/vendor/VendorProductsScreen.tsx`: Searchable and filterable inventory screen managing restocks, edits, and new SKUs.
 - `src/features/vendor/VendorGroupDealsScreen.tsx`: Merchant group-deal console listing active bulk campaigns and triggering new deal launches.
-- `src/features/vendor/VendorEarningsScreen.tsx`: Merchant payout summary, transaction feed, and instant withdrawal trigger.
+- `src/features/vendor/VendorEarningsScreen.tsx`: Merchant account card with `Edit Profile` sheet, payout summary, transaction feed, and instant withdrawal trigger.
 - `src/features/vendor/components/VendorDashboardHeader.tsx`: Storefront header displaying Sharma Grocery avatar, Open/Closed toggle, and notification action.
 - `src/features/vendor/components/VendorPendingOrderCard.tsx`: Incoming order alert card offering quick reject and accept-to-preparing buttons.
 - `src/features/vendor/components/VendorLowStockAlertCard.tsx`: Accent alert strip flagging low-stock staples and linking directly to inventory replenishment.
@@ -299,7 +300,7 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 - `src/features/delivery/DeliveryShopPickupScreen.tsx`: Shop pickup workflow pairing live QR scanning with package checklist confirmation before transit.
 - `src/features/delivery/DeliveryCustomerHandoverScreen.tsx`: Handover verification view completing the delivery trip and crediting partner earnings.
 - `src/features/delivery/DeliveryEarningsScreen.tsx`: Partner weekly earnings chart, payout ledger, and withdrawal trigger.
-- `src/features/delivery/DeliveryProfileScreen.tsx`: Partner account screen showing KYC badge, shift metrics, and role switcher.
+- `src/features/delivery/DeliveryProfileScreen.tsx`: Partner account screen showing KYC badge, partner contact/vehicle details, `Edit Profile` sheet, shift metrics, and Sign Out.
 - `src/features/delivery/components/DeliveryPartnerHeader.tsx`: Partner header displaying Vikram Singh avatar, online/offline status badge, and request notifications button.
 - `src/features/delivery/components/DeliveryShiftStatusCard.tsx`: Hero shift availability toggle switching partner online/offline status for the Indiranagar zone.
 - `src/features/delivery/components/ActiveDeliverySummaryCard.tsx`: Current assignment card offering direct navigation and QR scan shortcuts.
@@ -315,7 +316,7 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 - `src/features/super-admin/SuperAdminOrdersScreen.tsx`: Marketplace order tracker across shops, partners, delivery stages, and structured order detail sheets.
 - `src/features/super-admin/SuperAdminAnalyticsScreen.tsx`: Platform performance analytics comparing GMV bars and top-performing merchants.
 - `src/features/super-admin/SuperAdminVendorVerificationScreen.tsx`: Vendor KYC verification console reviewing submitted documents via preview sheets for approval, doc requests, or rejection.
-- `src/features/super-admin/SuperAdminMoreScreen.tsx`: Admin control center linking verification routes, Delivery Partner Approve/Reject controls, bordered module sheets, refund decisions, and session management.
+- `src/features/super-admin/SuperAdminMoreScreen.tsx`: Admin control center displaying personal Super Admin account card with `Edit Profile` sheet, verification routes, Delivery Partner Approve/Reject controls, bordered module sheets, refund decisions, and session management.
 - `src/features/super-admin/components/VendorApplicationSummaryCard.tsx`: Merchant identity and top-aligned registration metadata cards shown during KYC review.
 - `src/features/super-admin/components/VendorSubmittedDocumentsSection.tsx`: Submitted KYC documents list triggering individual document preview sheets.
 
@@ -325,7 +326,7 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 - `src/features/building-admin/BuildingResidentsScreen.tsx`: Resident approval queue processing incoming flat verification requests.
 - `src/features/building-admin/BuildingDeliveriesScreen.tsx`: Delivery window coordinator toggling active gate slots and inspecting privacy-safe floor overviews.
 - `src/features/building-admin/BuildingAnnouncementsScreen.tsx`: Resident announcement manager listing society notices and launching edit/create modals.
-- `src/features/building-admin/BuildingProfileScreen.tsx`: Building profile viewer & editor displaying uploaded building photo or Stitch artwork fallback, live approval badge (`Pending Approval` / `Verified`), declared/active floor & flat metrics, admin session phone, and logout.
+- `src/features/building-admin/BuildingProfileScreen.tsx`: Building profile viewer & editor displaying uploaded building photo or Stitch artwork fallback, live approval badge (`Pending Approval` / `Verified`), declared/active floor & flat metrics, admin personal `Edit Profile` sheet (name, phone, email, society designation), and logout.
 - `src/features/building-admin/components/AnnouncementCard.tsx`: Society notice card displaying category pill, timestamp, recipient reach, edit, and delete controls.
 - `src/features/building-admin/components/AnnouncementFormSheet.tsx`: Zod-validated bottom sheet creating or editing resident notices across announcement categories.
 
@@ -340,14 +341,14 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 - `src/mocks/superAdminSeed.ts`: Seed platform customers, pending vendor KYC applications, marketplace orders, GMV data, and top shop stats.
 - `src/mocks/buildingAdminSeed.ts`: Seed floors/flats, resident requests, delivery coordination windows, floor batch metrics, and announcements.
 - `src/services/apiClient.ts`: Shared JSON HTTP helper (`requestJson`) injecting auth headers and translating both server errors and unreachable-host network errors into typed `ApiRequestError` responses.
-- `src/services/authService.ts`: Authentication service handling `/auth/login`, `/auth/register/otp/request`, `/auth/register/otp/verify`, `/auth/digilocker/*`, `/auth/register`, and role session mapping for mock or live API mode.
+- `src/services/authService.ts`: Authentication service handling `/auth/login`, `/auth/register/otp/request`, `/auth/register/otp/verify`, `/auth/digilocker/*`, `/auth/register`, self-profile updates (`PATCH /users/me`), and role session mapping for mock or live API mode.
 - `src/services/buildingAdminService.ts`: Building-admin data adapter delegating `/buildings/me/*` (including photo URL, declared floors/flats, and `approvalStatus`), `/residents/*`, `/announcements/*`, or `buildingAdminSeed`.
 - `src/services/customerService.ts`: Customer data adapter connecting catalog, cart, coupons, group deals, shares, reverse-geocoding, PIN code lookup, saved customer addresses, multi-shop checkout, sandbox payment authorization, orders, and notifications.
 - `src/services/deliveryService.ts`: Delivery adapter connecting rider workspace, duty status, atomic assignment accept/reject, signed `ABQR1` QR token verification, delivery completion, and withdrawals.
 - `src/services/socketClient.ts`: Socket.IO client manager (`connectRealtimeSocket`, `subscribeToGroupDealRoom`, `subscribeToOrderRoom`, `disconnectRealtimeSocket`).
 - `src/services/superAdminService.ts`: Super-admin data adapter connecting platform overview analytics, vendor KYC approvals, delivery partner verification approvals (`/admin/delivery-partners/:id/verification`), user profile editing & password resets (`/admin/users/:userId`, `/admin/users/:userId/password`, `/admin/users/:userId/status`), and refund decisions.
 - `src/services/vendorService.ts`: Vendor data adapter connecting shop dashboard, open/closed toggle, order status transitions, inventory restock, SKU creation, group deals, and payouts.
-- `src/store/sessionStore.ts`: Auth state store handling `loginWithCredentials`, `registerAccount`, `refreshSession` (`/auth/me`), `loadSavedAddresses`, `saveCustomerAddress`, `selectSavedAddress`, `pendingAuthAction` redirect state, `setDeliveryAddress`, and `signOut`.
+- `src/store/sessionStore.ts`: Auth state store handling `loginWithCredentials`, `registerAccount`, `refreshSession` (`/auth/me`), `updateMyProfile` (`PATCH /users/me`), `loadSavedAddresses`, `saveCustomerAddress`, `selectSavedAddress`, `pendingAuthAction` redirect state, `setDeliveryAddress`, and `signOut`.
 - `src/store/customerStore.ts`: Customer store coordinating search/category filters, local guest cart merging on sign-in, authenticated group deal joins/launches, checkout, and pure pricing helpers.
 - `src/store/vendorStore.ts`: Vendor store managing shop status, order transitions/rejection, product additions/restocking/pricing, deal creation, and withdrawals.
 - `src/store/deliveryStore.ts`: Delivery store managing duty toggle, assignment acceptance/rejection, QR verification (`verifyPackageByCode`), completion, and payouts.
@@ -358,7 +359,7 @@ Every source and config file in `Client/` (`196` files total, excluding `node_mo
 
 - `AppIcon`, `BrandLockup`, `MobileViewportFrame`, `ContextualHeader`, `IconCircleButton`, `RoleBottomBar`, `StickyFooterBar`, `SectionHeader`
 - `ActionButton`, `StatusBadge`, `NumericBadge`, `NotificationDot`, `QuantityStepper`, `ProgressBar`
-- `SearchField`, `FilterChipRow`, `MetricCard`, `BarChartCard`, `EmptyState`, `BottomSheetModal`
+- `SearchField`, `FilterChipRow`, `MetricCard`, `BarChartCard`, `EmptyState`, `BottomSheetModal`, `EditProfileSheet`
 
 ## 10. Navigation Structure
 

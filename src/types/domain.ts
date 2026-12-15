@@ -45,6 +45,11 @@ export interface UserSession {
   buildingName: string;
   flatLabel: string;
   addressLine: string;
+  zone?: string;
+  shopName?: string;
+  vehicleType?: string;
+  vehicleNumber?: string;
+  designation?: string;
   hasSavedAddress?: boolean;
   token: string;
 }

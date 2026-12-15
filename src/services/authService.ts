@@ -9,6 +9,7 @@ import type {
   SignupOtpRequestResponse,
   SignupOtpVerifyRequest,
   SignupOtpVerifyResponse,
+  UpdateMyProfileRequest,
 } from '@/types/api';
 import type { UserSession } from '@/types/domain';
 
@@ -92,6 +93,18 @@ export const authService = {
 
   async fetchSession(token: string): Promise<UserSession> {
     const apiResponse = await requestJson<ApiResponse<UserSession>>('/auth/me', {
+      token,
+    });
+    return apiResponse.data;
+  },
+
+  async updateMyProfile(
+    payload: UpdateMyProfileRequest,
+    token: string
+  ): Promise<UserSession> {
+    const apiResponse = await requestJson<ApiResponse<UserSession>>('/users/me', {
+      method: 'PATCH',
+      body: payload,
       token,
     });
     return apiResponse.data;

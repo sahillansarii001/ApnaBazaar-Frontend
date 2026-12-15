@@ -208,3 +208,16 @@ export interface CreateAnnouncementRequest {
   title: string;
   body: string;
 }
+
+export interface UpdateMyProfileRequest {
+  firstName?: string;
+  lastName?: string;
+  fullName?: string;
+  phone?: string;
+  email?: string;
+  zone?: string;
+  shopName?: string;
+  designation?: string;
+  vehicleType?: string;
+  vehicleNumber?: string;
+}

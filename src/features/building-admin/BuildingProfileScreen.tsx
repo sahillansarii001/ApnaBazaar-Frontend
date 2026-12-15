@@ -7,6 +7,7 @@ import { ActionButton } from '@/components/buttons/ActionButton';
 import { AppIcon } from '@/components/common/AppIcon';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
+import { EditProfileSheet } from '@/components/modals/EditProfileSheet';
 import { stitchImages } from '@/constants/stitchImages';
 import { useBuildingAdminStore } from '@/store/buildingAdminStore';
 import { useSessionStore } from '@/store/sessionStore';
@@ -30,6 +31,7 @@ export function BuildingProfileScreen() {
   const totalFlatsCount = useBuildingAdminStore((state) => state.totalFlatsCount);
   const verifiedResidentsCount = useBuildingAdminStore((state) => state.verifiedResidentsCount);
   const updateBuildingProfile = useBuildingAdminStore((state) => state.updateBuildingProfile);
+  const hydrateBuildingWorkspace = useBuildingAdminStore((state) => state.hydrateBuildingWorkspace);
 
   const approvalBadge =
     approvalStatus === 'APPROVED'
@@ -43,6 +45,7 @@ export function BuildingProfileScreen() {
   const displayedFloorsCount = floors.length > 0 ? floors.length : declaredFloorsCount;
 
   const [editOpen, setEditOpen] = useState(false);
+  const [personalEditOpen, setPersonalEditOpen] = useState(false);
   const [nameInput, setNameInput] = useState(buildingName);
   const [addressInput, setAddressInput] = useState(address);
   const [infoModal, setInfoModal] = useState<string | null>(null);
@@ -116,15 +119,29 @@ export function BuildingProfileScreen() {
 
         <View style={styles.settingsCard}>
           <View style={styles.adminRow}>
-            <View>
-              <Text style={[typography.labelLg, styles.title]}>
-                {adminName || session?.fullName || 'Admin'}
+            <View style={styles.adminMeta}>
+              <Text style={[typography.labelLg, styles.title]} numberOfLines={1}>
+                {session?.fullName || adminName || 'Admin'}
               </Text>
-              <Text style={[typography.bodySm, styles.subtitle]}>
-                Building Admin • {session?.phone || adminPhone}
+              <Text style={[typography.bodySm, styles.subtitle]} numberOfLines={1}>
+                {session?.designation ? `${session.designation} • ` : 'Building Admin • '}
+                {session?.phone || adminPhone}
               </Text>
+              {session?.email ? (
+                <Text style={[typography.bodySm, styles.subtitle]} numberOfLines={1}>
+                  {session.email}
+                </Text>
+              ) : null}
             </View>
-            <StatusBadge label="Primary" tone="soft" pill />
+            <View style={styles.adminActions}>
+              <StatusBadge label="Primary" tone="soft" pill />
+              <ActionButton
+                label="Edit Profile"
+                variant="neutral"
+                compact
+                onPress={() => setPersonalEditOpen(true)}
+              />
+            </View>
           </View>
 
           <Pressable
@@ -203,6 +220,14 @@ export function BuildingProfileScreen() {
         </View>
         <ActionButton label="Done" variant="neutral" onPress={() => setInfoModal(null)} />
       </BottomSheetModal>
+
+      <EditProfileSheet
+        visible={personalEditOpen}
+        onClose={() => setPersonalEditOpen(false)}
+        onSaved={(updatedSession) => {
+          void hydrateBuildingWorkspace(updatedSession.token);
+        }}
+      />
     </View>
   );
 }
@@ -285,6 +310,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.gutterSm,
+  },
+  adminMeta: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  adminActions: {
+    alignItems: 'flex-end',
+    gap: spacing.gutterXs,
   },
   settingRow: {
     paddingHorizontal: spacing.gutterMd,

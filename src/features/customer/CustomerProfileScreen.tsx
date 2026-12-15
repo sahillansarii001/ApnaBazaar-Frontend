@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { AppIcon } from '@/components/common/AppIcon';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { EditProfileSheet } from '@/components/modals/EditProfileSheet';
 import { RolePortalScreen } from '@/features/auth/RolePortalScreen';
 import { DeliveryAddressSheet } from '@/features/customer/components/DeliveryAddressSheet';
 import { useSessionStore } from '@/store/sessionStore';
@@ -20,6 +21,7 @@ export function CustomerProfileScreen() {
   const setDeliveryAddress = useSessionStore((state) => state.setDeliveryAddress);
   const signOut = useSessionStore((state) => state.signOut);
   const [isAddressSheetOpen, setIsAddressSheetOpen] = useState(false);
+  const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
 
   const fullName = session?.fullName ?? 'Guest Shopper';
 
@@ -53,10 +55,27 @@ export function CustomerProfileScreen() {
             </Text>
           </View>
           <View style={styles.profileInfo}>
-            <Text style={[typography.titleLg, styles.title]}>{fullName}</Text>
-            <Text style={[typography.bodySm, styles.subtitle]}>{session.phone}</Text>
+            <Text style={[typography.titleLg, styles.title]} numberOfLines={1}>
+              {fullName}
+            </Text>
+            <Text style={[typography.bodySm, styles.subtitle]} numberOfLines={1}>
+              {session.phone}
+            </Text>
+            {session.email ? (
+              <Text style={[typography.bodySm, styles.subtitle]} numberOfLines={1}>
+                {session.email}
+              </Text>
+            ) : null}
           </View>
-          <StatusBadge label="Resident" tone="primary" pill />
+          <View style={styles.profileActions}>
+            <StatusBadge label="Resident" tone="primary" pill />
+            <ActionButton
+              label="Edit Profile"
+              variant="neutral"
+              compact
+              onPress={() => setIsEditProfileOpen(true)}
+            />
+          </View>
         </View>
 
         <View style={styles.menuCard}>
@@ -121,6 +140,11 @@ export function CustomerProfileScreen() {
         onSelectAddress={setDeliveryAddress}
         onClose={() => setIsAddressSheetOpen(false)}
       />
+
+      <EditProfileSheet
+        visible={isEditProfileOpen}
+        onClose={() => setIsEditProfileOpen(false)}
+      />
     </View>
   );
 }
@@ -176,6 +200,12 @@ const styles = StyleSheet.create({
   },
   profileInfo: {
     flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  profileActions: {
+    alignItems: 'flex-end',
+    gap: spacing.gutterXs,
   },
   menuCard: {
     backgroundColor: palette.surface,

@@ -10,7 +10,11 @@ import {
   connectRealtimeSocket,
   disconnectRealtimeSocket,
 } from '@/services/socketClient';
-import type { CreateCustomerAddressRequest, RegisterRequest } from '@/types/api';
+import type {
+  CreateCustomerAddressRequest,
+  RegisterRequest,
+  UpdateMyProfileRequest,
+} from '@/types/api';
 import type { CustomerSavedAddress, UserRole, UserSession } from '@/types/domain';
 
 export interface PendingAuthAction {
@@ -40,6 +44,7 @@ interface SessionState {
   }) => Promise<UserSession>;
   registerAccount: (payload: RegisterRequest) => Promise<UserSession>;
   refreshSession: () => Promise<UserSession | null>;
+  updateMyProfile: (payload: UpdateMyProfileRequest) => Promise<UserSession>;
   loadSavedAddresses: () => Promise<CustomerSavedAddress[]>;
   saveCustomerAddress: (
     payload: Omit<CreateCustomerAddressRequest, 'name' | 'phoneNumber'>
@@ -305,6 +310,55 @@ export const useSessionStore = create<SessionState>()(
           },
         });
         return refreshed;
+      },
+
+      updateMyProfile: async (payload) => {
+        const currentSession = get().session;
+        if (!currentSession) {
+          throw new Error('Please sign in to edit your profile');
+        }
+
+        if (appEnv.useMockData) {
+          const nextFirst = payload.firstName?.trim() ?? currentSession.firstName ?? '';
+          const nextLast = payload.lastName?.trim() ?? currentSession.lastName ?? '';
+          const nextFullName =
+            payload.fullName?.trim() ||
+            [nextFirst, nextLast].filter(Boolean).join(' ').trim() ||
+            currentSession.fullName;
+          const updated: UserSession = {
+            ...currentSession,
+            firstName: nextFirst || undefined,
+            lastName: nextLast,
+            fullName: nextFullName,
+            phone: payload.phone?.trim() || currentSession.phone,
+            email: payload.email !== undefined ? payload.email.trim() || null : currentSession.email,
+            zone: payload.zone?.trim() || currentSession.zone,
+            shopName: payload.shopName?.trim() || currentSession.shopName,
+            vehicleType: payload.vehicleType?.trim() || currentSession.vehicleType,
+            vehicleNumber:
+              payload.vehicleNumber !== undefined
+                ? payload.vehicleNumber.trim()
+                : currentSession.vehicleNumber,
+            designation: payload.designation?.trim() || currentSession.designation,
+          };
+          set({ session: updated });
+          return updated;
+        }
+
+        const updated = await authService.updateMyProfile(payload, currentSession.token);
+        set({
+          session: updated,
+          ...(updated.role === 'customer'
+            ? {
+                selectedAddress: {
+                  buildingName: updated.buildingName,
+                  flatDetail: updated.flatLabel,
+                  hasSavedAddress: updated.hasSavedAddress ?? get().selectedAddress.hasSavedAddress,
+                },
+              }
+            : {}),
+        });
+        return updated;
       },
 
       loadSavedAddresses: async () => {

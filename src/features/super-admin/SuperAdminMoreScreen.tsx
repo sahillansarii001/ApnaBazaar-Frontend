@@ -6,12 +6,13 @@ import { ActionButton } from '@/components/buttons/ActionButton';
 import { AppIcon } from '@/components/common/AppIcon';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
+import { EditProfileSheet } from '@/components/modals/EditProfileSheet';
 import { superAdminService } from '@/services/superAdminService';
 import { useSessionStore } from '@/store/sessionStore';
 import { useSuperAdminStore } from '@/store/superAdminStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
-import { formatRupees } from '@/utils/formatters';
+import { formatInitials, formatRupees } from '@/utils/formatters';
 
 type AdminModuleSheetKind =
   | 'delivery'
@@ -25,8 +26,9 @@ type AdminModuleSheetKind =
 export function SuperAdminMoreScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const session = useSessionStore((state) => state.session);
   const signOut = useSessionStore((state) => state.signOut);
-  const sessionToken = useSessionStore((state) => state.session?.token);
+  const sessionToken = session?.token;
   const platformStats = useSuperAdminStore((state) => state.platformStats);
   const vendorApplications = useSuperAdminStore((state) => state.vendorApplications);
   const deliveryPartners = useSuperAdminStore((state) => state.deliveryPartners);
@@ -48,6 +50,7 @@ export function SuperAdminMoreScreen() {
   const [busyRefundId, setBusyRefundId] = useState<string | null>(null);
   const [busyPartnerId, setBusyPartnerId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
 
   const vendorsCount = platformStats?.vendorsCount ?? 312;
   const pendingVendorsCount =
@@ -114,6 +117,29 @@ export function SuperAdminMoreScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+        <View style={styles.profileCard}>
+          <View style={styles.avatar}>
+            <Text style={[typography.titleMd, styles.onPrimaryText]}>
+              {formatInitials(session?.fullName ?? 'Super Admin')}
+            </Text>
+          </View>
+          <View style={styles.profileInfo}>
+            <Text style={[typography.titleMd, styles.title]} numberOfLines={1}>
+              {session?.fullName ?? 'Super Admin'}
+            </Text>
+            <Text style={[typography.bodySm, styles.subtitle]} numberOfLines={1}>
+              {session?.phone ?? ''}
+              {session?.email ? ` • ${session.email}` : ''}
+            </Text>
+          </View>
+          <ActionButton
+            label="Edit Profile"
+            variant="neutral"
+            compact
+            onPress={() => setIsEditProfileOpen(true)}
+          />
+        </View>
+
         <View style={styles.section}>
           <Text style={[typography.labelSm, styles.sectionLabel]}>
             MARKETPLACE OPERATIONS
@@ -282,6 +308,11 @@ export function SuperAdminMoreScreen() {
           }}
         />
       </ScrollView>
+
+      <EditProfileSheet
+        visible={isEditProfileOpen}
+        onClose={() => setIsEditProfileOpen(false)}
+      />
 
       <BottomSheetModal
         visible={Boolean(moduleSheet)}
@@ -471,6 +502,31 @@ const styles = StyleSheet.create({
     padding: spacing.pageMargin,
     gap: spacing.gutterLg,
     paddingBottom: spacing.gutterXl,
+  },
+  profileCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.gutterMd,
+    backgroundColor: palette.surface,
+    borderRadius: radii.lg,
+    padding: spacing.gutterMd,
+    ...cardElevation,
+  },
+  avatar: {
+    width: 44,
+    height: 44,
+    borderRadius: radii.full,
+    backgroundColor: palette.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  onPrimaryText: {
+    color: palette.onPrimary,
+  },
+  profileInfo: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
   },
   section: {
     gap: spacing.gutterSm,

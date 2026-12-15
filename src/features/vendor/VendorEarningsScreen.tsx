@@ -1,30 +1,38 @@
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { MetricCard } from '@/components/cards/MetricCard';
 import { AppIcon } from '@/components/common/AppIcon';
-import { ContextualHeader } from '@/components/navigation/ContextualHeader';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { EditProfileSheet } from '@/components/modals/EditProfileSheet';
+import { ContextualHeader } from '@/components/navigation/ContextualHeader';
 import { useSessionStore } from '@/store/sessionStore';
 import { useVendorStore } from '@/store/vendorStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
-import { formatRupees } from '@/utils/formatters';
+import { formatInitials, formatRupees } from '@/utils/formatters';
 
 export function VendorEarningsScreen() {
   const router = useRouter();
+  const session = useSessionStore((state) => state.session);
   const signOut = useSessionStore((state) => state.signOut);
   const availableBalance = useVendorStore((state) => state.availableBalance);
   const pendingSettlement = useVendorStore((state) => state.pendingSettlement);
   const totalRevenue = useVendorStore((state) => state.totalRevenue);
   const transactions = useVendorStore((state) => state.transactions);
   const withdrawBalance = useVendorStore((state) => state.withdrawBalance);
+  const hydrateVendorWorkspace = useVendorStore((state) => state.hydrateVendorWorkspace);
+  const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
+
+  const vendorTitle = session?.fullName ?? 'Vendor Owner';
+  const shopDisplay = session?.shopName ?? 'Vendor Shop';
 
   return (
     <View style={styles.screen}>
       <ContextualHeader
         title="Earnings & Payouts"
-        subtitle="Sharma Grocery • Dec 2026"
+        subtitle={`${shopDisplay} • ${session?.flatLabel ?? 'Indiranagar'}`}
         onBack={() => router.replace('/(vendor)')}
         rightSlot={<StatusBadge label="Verified" tone="soft" pill />}
       />
@@ -34,6 +42,32 @@ export function VendorEarningsScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+        <View style={styles.profileCard}>
+          <View style={styles.avatar}>
+            <Text style={[typography.titleMd, styles.onPrimaryText]}>
+              {formatInitials(vendorTitle)}
+            </Text>
+          </View>
+          <View style={styles.profileInfo}>
+            <Text style={[typography.titleMd, styles.title]} numberOfLines={1}>
+              {vendorTitle}
+            </Text>
+            <Text style={[typography.bodySm, styles.subtitle]} numberOfLines={1}>
+              {shopDisplay} • {session?.phone ?? ''}
+            </Text>
+            {session?.email ? (
+              <Text style={[typography.bodySm, styles.subtitle]} numberOfLines={1}>
+                {session.email}
+              </Text>
+            ) : null}
+          </View>
+          <ActionButton
+            label="Edit Profile"
+            variant="neutral"
+            compact
+            onPress={() => setIsEditProfileOpen(true)}
+          />
+        </View>
         <View style={styles.heroCard}>
           <View style={styles.heroTopRow}>
             <Text style={[typography.labelMd, styles.heroSubtitle]}>Available Balance</Text>
@@ -121,6 +155,14 @@ export function VendorEarningsScreen() {
           }}
         />
       </ScrollView>
+
+      <EditProfileSheet
+        visible={isEditProfileOpen}
+        onClose={() => setIsEditProfileOpen(false)}
+        onSaved={(updatedSession) => {
+          void hydrateVendorWorkspace(updatedSession.token);
+        }}
+      />
     </View>
   );
 }
@@ -185,6 +227,31 @@ const styles = StyleSheet.create({
     padding: spacing.gutterMd,
     gap: spacing.gutterSm,
     ...cardElevation,
+  },
+  profileCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.gutterMd,
+    backgroundColor: palette.surface,
+    borderRadius: radii.lg,
+    padding: spacing.gutterMd,
+    ...cardElevation,
+  },
+  avatar: {
+    width: 44,
+    height: 44,
+    borderRadius: radii.full,
+    backgroundColor: palette.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  onPrimaryText: {
+    color: palette.onPrimary,
+  },
+  profileInfo: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
   },
   title: {
     color: palette.onSurface,
