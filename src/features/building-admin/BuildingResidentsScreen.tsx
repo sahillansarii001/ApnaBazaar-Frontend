@@ -15,7 +15,7 @@ export function BuildingResidentsScreen() {
   const approveResident = useBuildingAdminStore((state) => state.approveResident);
   const rejectResident = useBuildingAdminStore((state) => state.rejectResident);
 
-  const [selectedFilter, setSelectedFilter] = useState<'pending' | 'verified' | 'rejected' | 'all'>('pending');
+  const [selectedFilter, setSelectedFilter] = useState<'all' | 'verified' | 'pending' | 'rejected'>('all');
 
   const pendingCount = residents.filter(
     (residentRequest) => residentRequest.status === 'pending'
@@ -28,10 +28,10 @@ export function BuildingResidentsScreen() {
   ).length;
 
   const residentFilterOptions = [
-    { id: 'pending', label: `Pending (${pendingCount})` },
-    { id: 'verified', label: `Verified (${verifiedCount})` },
-    { id: 'rejected', label: `Rejected (${rejectedCount})` },
     { id: 'all', label: `All (${residents.length})` },
+    { id: 'verified', label: `Verified (${verifiedCount})` },
+    { id: 'pending', label: `Pending (${pendingCount})` },
+    { id: 'rejected', label: `Rejected (${rejectedCount})` },
   ];
 
   const matchingResidents = useMemo(() => {
@@ -56,7 +56,7 @@ export function BuildingResidentsScreen() {
           options={residentFilterOptions}
           selectedId={selectedFilter}
           onSelect={(filterId) =>
-            setSelectedFilter(filterId as 'pending' | 'verified' | 'rejected' | 'all')
+            setSelectedFilter(filterId as 'all' | 'verified' | 'pending' | 'rejected')
           }
           equalWidthGrid
         />
