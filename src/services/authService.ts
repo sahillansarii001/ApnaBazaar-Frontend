@@ -22,7 +22,7 @@ export const authService = {
     return apiResponse.data;
   },
 
-  async requestSignupOtps(
+  async requestSignupEmailOtp(
     payload: SignupOtpRequest
   ): Promise<SignupOtpRequestResponse> {
     const apiResponse = await requestJson<ApiResponse<SignupOtpRequestResponse>>(
@@ -35,7 +35,7 @@ export const authService = {
     return apiResponse.data;
   },
 
-  async verifySignupOtps(
+  async verifySignupEmailOtp(
     payload: SignupOtpVerifyRequest
   ): Promise<SignupOtpVerifyResponse> {
     const apiResponse = await requestJson<ApiResponse<SignupOtpVerifyResponse>>(
@@ -115,7 +115,6 @@ export const authService = {
       ApiResponse<{
         phone: string;
         expiresInSeconds: number;
-        whatsappDispatched: boolean;
         emailDispatched: boolean;
       }>
     >('/auth/otp/request', {

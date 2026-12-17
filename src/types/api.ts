@@ -55,11 +55,8 @@ export interface SignupOtpRequestResponse {
   phone: string;
   email: string;
   expiresInSeconds: number;
-  phoneVerificationRequired?: boolean;
-  whatsappDispatched: boolean;
   emailDispatched: boolean;
   devOtpHints?: {
-    phoneOtp?: string;
     emailOtp?: string;
   };
 }
@@ -67,13 +64,11 @@ export interface SignupOtpRequestResponse {
 export interface SignupOtpVerifyRequest {
   phone: string;
   email: string;
-  phoneOtp?: string;
   emailOtp: string;
 }
 
 export interface SignupOtpVerifyResponse {
   verified: boolean;
-  phoneVerified: boolean;
   emailVerified: boolean;
   registrationVerificationToken: string;
 }

@@ -8,7 +8,6 @@ import { typography } from '@/theme/typography';
 
 interface SetPasswordStepProps {
   customerName: string;
-  phoneVerified?: boolean;
   isSubmitting: boolean;
   serverError: string | null;
   onCreateAccount: (passwords: {
@@ -19,7 +18,6 @@ interface SetPasswordStepProps {
 
 export function SetPasswordStep({
   customerName,
-  phoneVerified = false,
   isSubmitting,
   serverError,
   onCreateAccount,
@@ -59,7 +57,7 @@ export function SetPasswordStep({
         <View style={styles.verifiedPill}>
           <AppIcon name="verified" size={14} color={palette.primary} />
           <Text style={[typography.labelSm, styles.verifiedLabel]}>
-            {phoneVerified ? 'Phone & Email Verified' : 'Email Verified'}
+            Email Verified
           </Text>
         </View>
       </View>

@@ -1,4 +1,4 @@
-import { type ComponentRef, useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { AppIcon } from '@/components/common/AppIcon';
@@ -6,45 +6,36 @@ import { StatusBadge } from '@/components/common/StatusBadge';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 
-interface DualOtpVerificationStepProps {
-  phone: string;
+interface EmailOtpVerificationStepProps {
   email: string;
-  phoneVerificationRequired?: boolean;
-  whatsappDispatched: boolean;
   emailDispatched: boolean;
   devOtpHints?: {
-    phoneOtp?: string;
     emailOtp?: string;
   };
   isSubmitting: boolean;
   isResending: boolean;
   serverError: string | null;
   onEditDetails: () => void;
-  onResendOtps: () => Promise<void>;
-  onVerifyOtps: (codes: { phoneOtp?: string; emailOtp: string }) => Promise<void>;
+  onResendOtp: () => Promise<void>;
+  onVerifyOtp: (emailOtp: string) => Promise<void>;
 }
 
-export function DualOtpVerificationStep({
-  phone,
+/** Step 2 of registration: verifies the applicant's 6-digit email OTP before password setup. */
+export function EmailOtpVerificationStep({
   email,
-  phoneVerificationRequired = false,
-  whatsappDispatched,
   emailDispatched,
   devOtpHints,
   isSubmitting,
   isResending,
   serverError,
   onEditDetails,
-  onResendOtps,
-  onVerifyOtps,
-}: DualOtpVerificationStepProps) {
-  const [phoneOtp, setPhoneOtp] = useState('');
+  onResendOtp,
+  onVerifyOtp,
+}: EmailOtpVerificationStepProps) {
   const [emailOtp, setEmailOtp] = useState('');
   const [localError, setLocalError] = useState<string | null>(null);
-  const [focusedChannel, setFocusedChannel] = useState<'phone' | 'email' | null>(null);
+  const [isInputFocused, setIsInputFocused] = useState(false);
   const [cooldownSeconds, setCooldownSeconds] = useState(30);
-
-  const emailOtpInputRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   useEffect(() => {
     if (cooldownSeconds <= 0) return;
@@ -54,32 +45,22 @@ export function DualOtpVerificationStep({
     return () => clearInterval(timer);
   }, [cooldownSeconds]);
 
-  const handleSubmitOtps = async () => {
-    const cleanPhoneOtp = phoneOtp.replace(/\D/g, '').trim();
+  const handleSubmitOtp = async () => {
     const cleanEmailOtp = emailOtp.replace(/\D/g, '').trim();
-
-    if (phoneVerificationRequired && cleanPhoneOtp.length !== 6) {
-      setLocalError('Enter the 6-digit OTP sent to your WhatsApp number.');
-      return;
-    }
     if (cleanEmailOtp.length !== 6) {
       setLocalError('Enter the 6-digit OTP sent to your email address.');
       return;
     }
 
     setLocalError(null);
-    await onVerifyOtps({
-      ...(phoneVerificationRequired ? { phoneOtp: cleanPhoneOtp } : {}),
-      emailOtp: cleanEmailOtp,
-    });
+    await onVerifyOtp(cleanEmailOtp);
   };
 
   const handleResend = async () => {
     if (cooldownSeconds > 0 || isResending) return;
     setLocalError(null);
-    setPhoneOtp('');
     setEmailOtp('');
-    await onResendOtps();
+    await onResendOtp();
     setCooldownSeconds(30);
   };
 
@@ -90,79 +71,17 @@ export function DualOtpVerificationStep({
       <View style={styles.stepHeaderRow}>
         <StatusBadge label="Step 2 of 3" tone="soft" />
         <Pressable onPress={onEditDetails} hitSlop={8}>
-          <Text style={[typography.labelMd, styles.editLink]}>
-            {phoneVerificationRequired ? 'Edit Phone / Email' : 'Edit Email'}
-          </Text>
+          <Text style={[typography.labelMd, styles.editLink]}>Edit Email</Text>
         </Pressable>
       </View>
 
       <View style={styles.headingBlock}>
-        <Text style={[typography.headlineMd, styles.headingTitle]}>
-          {phoneVerificationRequired ? 'Verify WhatsApp & Email' : 'Verify Email Address'}
-        </Text>
+        <Text style={[typography.headlineMd, styles.headingTitle]}>Verify Email Address</Text>
         <Text style={[typography.bodySm, styles.mutedText]}>
-          {phoneVerificationRequired
-            ? 'Enter the 6-digit OTP sent via WhatsApp and the 6-digit Email OTP before setting your password.'
-            : 'Enter the 6-digit OTP sent to your email address before setting your password.'}
+          Enter the 6-digit OTP sent to your email address before setting your password.
         </Text>
       </View>
 
-      {phoneVerificationRequired ? (
-        <View style={styles.channelCard}>
-          <View style={styles.channelHeaderRow}>
-            <View style={styles.channelIconBadge}>
-              <AppIcon name="whatsapp" size={19} color={palette.primary} />
-            </View>
-            <View style={styles.channelMeta}>
-              <Text style={[typography.labelLg, styles.headingTitle]}>
-                WhatsApp Number OTP
-              </Text>
-              <Text style={[typography.bodySm, styles.mutedText]} numberOfLines={1}>
-                {whatsappDispatched
-                  ? `Sent via WhatsApp to +91 ${phone.replace(/\D/g, '').slice(-10)}`
-                  : `WhatsApp code for +91 ${phone.replace(/\D/g, '').slice(-10)}`}
-              </Text>
-            </View>
-            {phoneOtp.length === 6 ? (
-              <AppIcon name="check_circle" size={18} color={palette.primary} />
-            ) : null}
-          </View>
-
-          <TextInput
-            value={phoneOtp}
-            onFocus={() => setFocusedChannel('phone')}
-            onBlur={() => setFocusedChannel((prev) => (prev === 'phone' ? null : prev))}
-            onChangeText={(nextValue) => {
-              const digits = nextValue.replace(/\D/g, '').slice(0, 6);
-              setLocalError(null);
-              setPhoneOtp(digits);
-              if (digits.length === 6 && emailOtp.length < 6) {
-                emailOtpInputRef.current?.focus();
-              }
-            }}
-            keyboardType="number-pad"
-            maxLength={6}
-            textContentType="oneTimeCode"
-            returnKeyType="next"
-            onSubmitEditing={() => emailOtpInputRef.current?.focus()}
-            placeholder="••••••"
-            placeholderTextColor={palette.onSurfaceVariant}
-            style={[
-              typography.monoMd,
-              styles.otpInput,
-              focusedChannel === 'phone' && styles.otpInputFocused,
-            ]}
-          />
-
-          {devOtpHints?.phoneOtp ? (
-            <Text style={[typography.bodySm, styles.devHintText]}>
-              WhatsApp API inactive — Dev WhatsApp OTP: {devOtpHints.phoneOtp}
-            </Text>
-          ) : null}
-        </View>
-      ) : null}
-
-      {/* Email OTP Verification Section */}
       <View style={styles.channelCard}>
         <View style={styles.channelHeaderRow}>
           <View style={styles.channelIconBadge}>
@@ -180,10 +99,9 @@ export function DualOtpVerificationStep({
         </View>
 
         <TextInput
-          ref={emailOtpInputRef}
           value={emailOtp}
-          onFocus={() => setFocusedChannel('email')}
-          onBlur={() => setFocusedChannel((prev) => (prev === 'email' ? null : prev))}
+          onFocus={() => setIsInputFocused(true)}
+          onBlur={() => setIsInputFocused(false)}
           onChangeText={(nextValue) => {
             const digits = nextValue.replace(/\D/g, '').slice(0, 6);
             setLocalError(null);
@@ -191,17 +109,18 @@ export function DualOtpVerificationStep({
           }}
           keyboardType="number-pad"
           maxLength={6}
+          textContentType="oneTimeCode"
           returnKeyType="go"
           enablesReturnKeyAutomatically
           onSubmitEditing={() => {
-            void handleSubmitOtps();
+            void handleSubmitOtp();
           }}
           placeholder="••••••"
           placeholderTextColor={palette.onSurfaceVariant}
           style={[
             typography.monoMd,
             styles.otpInput,
-            focusedChannel === 'email' && styles.otpInputFocused,
+            isInputFocused && styles.otpInputFocused,
           ]}
         />
 
@@ -219,11 +138,11 @@ export function DualOtpVerificationStep({
       ) : null}
 
       <ActionButton
-        label={phoneVerificationRequired ? 'Verify OTPs & Continue' : 'Verify Email & Continue'}
+        label="Verify Email & Continue"
         icon="arrow_forward"
         loading={isSubmitting}
         onPress={() => {
-          void handleSubmitOtps();
+          void handleSubmitOtp();
         }}
       />
 
@@ -243,12 +162,8 @@ export function DualOtpVerificationStep({
           {isResending
             ? 'Sending new code...'
             : cooldownSeconds > 0
-              ? phoneVerificationRequired
-                ? `Resend both OTPs in ${cooldownSeconds}s`
-                : `Resend Email OTP in ${cooldownSeconds}s`
-              : phoneVerificationRequired
-                ? 'Resend WhatsApp & Email OTPs'
-                : 'Resend Email OTP'}
+              ? `Resend Email OTP in ${cooldownSeconds}s`
+              : 'Resend Email OTP'}
         </Text>
       </Pressable>
     </View>

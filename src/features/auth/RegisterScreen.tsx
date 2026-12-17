@@ -39,7 +39,7 @@ import {
   resolveBuildingDesignation,
   validateBuildingSignupDraft,
 } from '@/features/auth/components/BuildingAdminFields';
-import { DualOtpVerificationStep } from '@/features/auth/components/DualOtpVerificationStep';
+import { EmailOtpVerificationStep } from '@/features/auth/components/EmailOtpVerificationStep';
 import { SetPasswordStep } from '@/features/auth/components/SetPasswordStep';
 import { VendorShopFields } from '@/features/auth/components/VendorShopFields';
 import { authService } from '@/services/authService';
@@ -120,7 +120,6 @@ export function RegisterScreen() {
   const [verificationToken, setVerificationToken] = useState<string | undefined>(
     undefined
   );
-  const [phoneVerifiedOnSignup, setPhoneVerifiedOnSignup] = useState(false);
   const [focusedField, setFocusedField] = useState<string | null>(null);
 
   const lastNameRef = useRef<ComponentRef<typeof TextInput>>(null);
@@ -150,7 +149,6 @@ export function RegisterScreen() {
   const selectedRole = useWatch({ control, name: 'role' });
   const watchedFirstName = useWatch({ control, name: 'firstName' });
   const watchedLastName = useWatch({ control, name: 'lastName' });
-  const watchedPhone = useWatch({ control, name: 'phone' });
   const watchedEmail = useWatch({ control, name: 'email' });
 
   const completeNavigationAfterRegister = (createdSession: UserSession) => {
@@ -170,7 +168,7 @@ export function RegisterScreen() {
     router.replace(resolvePostAuthRoute(createdSession));
   };
 
-  const requestBothSignupOtps = async (values: AccountRegistrationValues) => {
+  const requestSignupEmailOtp = async (values: AccountRegistrationValues) => {
     setStepError(null);
     clearAuthError();
     setIsSendingOtp(true);
@@ -180,8 +178,6 @@ export function RegisterScreen() {
           phone: `+91${values.phone.replace(/\D/g, '').slice(-10)}`,
           email: values.email.trim().toLowerCase(),
           expiresInSeconds: 600,
-          phoneVerificationRequired: false,
-          whatsappDispatched: false,
           emailDispatched: false,
           devOtpHints: { emailOtp: '654321' },
         });
@@ -189,7 +185,7 @@ export function RegisterScreen() {
         return;
       }
 
-      const otpResponse = await authService.requestSignupOtps({
+      const otpResponse = await authService.requestSignupEmailOtp({
         phone: values.phone.trim(),
         email: values.email.trim().toLowerCase(),
         firstName: values.firstName.trim(),
@@ -200,7 +196,7 @@ export function RegisterScreen() {
       setStepError(
         error instanceof Error
           ? error.message
-          : 'Unable to send OTP verification codes.'
+          : 'Unable to send OTP verification code.'
       );
     } finally {
       setIsSendingOtp(false);
@@ -222,7 +218,7 @@ export function RegisterScreen() {
         setAddressErrors({});
       }
 
-      await requestBothSignupOtps(formValues);
+      await requestSignupEmailOtp(formValues);
       return;
     }
 
@@ -250,7 +246,7 @@ export function RegisterScreen() {
         return;
       }
 
-      await requestBothSignupOtps(formValues);
+      await requestSignupEmailOtp(formValues);
       return;
     }
 
@@ -269,7 +265,7 @@ export function RegisterScreen() {
         return;
       }
 
-      await requestBothSignupOtps(formValues);
+      await requestSignupEmailOtp(formValues);
       return;
     }
 
@@ -288,38 +284,29 @@ export function RegisterScreen() {
       return;
     }
 
-    await requestBothSignupOtps(formValues);
+    await requestSignupEmailOtp(formValues);
   };
 
-  const handleVerifyBothOtps = async (codes: {
-    phoneOtp?: string;
-    emailOtp: string;
-  }) => {
+  const handleVerifySignupEmailOtp = async (emailOtp: string) => {
     const values = getValues();
     setStepError(null);
     clearAuthError();
     setIsVerifyingOtp(true);
     try {
       if (appEnv.useMockData) {
-        if (otpDispatchInfo?.phoneVerificationRequired && codes.phoneOtp !== '123456') {
-          throw new Error('Enter dev WhatsApp OTP 123456');
-        }
-        if (codes.emailOtp !== '654321') {
+        if (emailOtp !== '654321') {
           throw new Error('Enter dev Email OTP 654321');
         }
-        setPhoneVerifiedOnSignup(Boolean(otpDispatchInfo?.phoneVerificationRequired));
         setVerificationToken('mock-verified-token');
         setOnboardingStep('password');
         return;
       }
 
-      const verified = await authService.verifySignupOtps({
+      const verified = await authService.verifySignupEmailOtp({
         phone: values.phone.trim(),
         email: values.email.trim().toLowerCase(),
-        ...(codes.phoneOtp ? { phoneOtp: codes.phoneOtp } : {}),
-        emailOtp: codes.emailOtp,
+        emailOtp,
       });
-      setPhoneVerifiedOnSignup(Boolean(verified.phoneVerified));
       setVerificationToken(verified.registrationVerificationToken);
       setOnboardingStep('password');
     } catch (error) {
@@ -417,22 +404,16 @@ export function RegisterScreen() {
     router.back();
   };
 
-  const requiresPhoneOtp = Boolean(otpDispatchInfo?.phoneVerificationRequired);
-
   const headerTitle =
     onboardingStep === 'otp'
-      ? requiresPhoneOtp
-        ? 'Verify WhatsApp & Email'
-        : 'Verify Email'
+      ? 'Verify Email'
       : onboardingStep === 'password'
         ? 'Create Password'
         : 'Create Account';
 
   const headerSubtitle =
     onboardingStep === 'otp'
-      ? requiresPhoneOtp
-        ? 'Confirm both 6-digit codes'
-        : 'Confirm your 6-digit email OTP'
+      ? 'Confirm your 6-digit email OTP'
       : onboardingStep === 'password'
         ? selectedRole === 'vendor'
           ? 'Secure your new vendor shop account'
@@ -462,11 +443,8 @@ export function RegisterScreen() {
         showsVerticalScrollIndicator={false}
       >
         {onboardingStep === 'otp' ? (
-          <DualOtpVerificationStep
-            phone={watchedPhone}
+          <EmailOtpVerificationStep
             email={watchedEmail}
-            phoneVerificationRequired={requiresPhoneOtp}
-            whatsappDispatched={Boolean(otpDispatchInfo?.whatsappDispatched)}
             emailDispatched={Boolean(otpDispatchInfo?.emailDispatched)}
             devOtpHints={otpDispatchInfo?.devOtpHints}
             isSubmitting={isVerifyingOtp}
@@ -477,17 +455,16 @@ export function RegisterScreen() {
               clearAuthError();
               setOnboardingStep('details');
             }}
-            onResendOtps={async () => {
-              await requestBothSignupOtps(getValues());
+            onResendOtp={async () => {
+              await requestSignupEmailOtp(getValues());
             }}
-            onVerifyOtps={handleVerifyBothOtps}
+            onVerifyOtp={handleVerifySignupEmailOtp}
           />
         ) : null}
 
         {onboardingStep === 'password' ? (
           <SetPasswordStep
             customerName={watchedFirstName.trim()}
-            phoneVerified={phoneVerifiedOnSignup}
             isSubmitting={isAuthenticating}
             serverError={combinedErrorBanner}
             onCreateAccount={handleCompleteVerifiedSignup}
