@@ -79,6 +79,18 @@ function getAuthToken(): string | undefined {
   return useSessionStore.getState().session?.token;
 }
 
+function deduplicateById<T extends { id?: string; _id?: string }>(items: T[]): T[] {
+  const seen = new Set<string>();
+  const result: T[] = [];
+  for (const item of items) {
+    const key = item.id ?? item._id;
+    if (key && seen.has(key)) continue;
+    if (key) seen.add(key);
+    result.push(item);
+  }
+  return result;
+}
+
 export const useCustomerStore = create<CustomerState>((set, get) => ({
   categories: customerCategories,
   shops: nearbyShopsSeed,
@@ -107,8 +119,8 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
         categories: catalog.categories,
         shops: catalog.shops,
         products: catalog.products,
-        groupDeals: catalog.groupDeals,
-        orders: catalog.orders,
+        groupDeals: deduplicateById(catalog.groupDeals),
+        orders: deduplicateById(catalog.orders),
       });
 
       if (!appEnv.useMockData && token) {
@@ -135,7 +147,7 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
           customerService.fetchNotifications(token).catch(() => []),
         ]);
         set({
-          cartItems: cartResponse.items,
+          cartItems: deduplicateById(cartResponse.items),
           couponCode: cartResponse.couponCode,
           couponDiscount: cartResponse.summary.couponDiscount,
           notifications: notices.map((n) => ({
@@ -206,36 +218,8 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
           token
         )
         .then((serverCart) => {
-          const stillInLocalCart = get().cartItems.some(
-            (item) =>
-              item.productId === incomingItem.productId &&
-              item.shopId === incomingItem.shopId &&
-              item.isGroupDeal === incomingItem.isGroupDeal
-          );
-          if (!stillInLocalCart) {
-            const addedItem = serverCart.items.find(
-              (item) =>
-                item.productId === incomingItem.productId &&
-                item.shopId === incomingItem.shopId &&
-                item.isGroupDeal === incomingItem.isGroupDeal
-            );
-            if (addedItem) {
-              void customerService
-                .updateCartItemQuantity(addedItem.id, 0, token)
-                .then((updated) => {
-                  set({
-                    cartItems: updated.items,
-                    couponCode: updated.couponCode,
-                    couponDiscount: updated.summary.couponDiscount,
-                  });
-                })
-                .catch(() => {});
-              return;
-            }
-          }
-
           set({
-            cartItems: serverCart.items,
+            cartItems: deduplicateById(serverCart.items),
             couponCode: serverCart.couponCode,
             couponDiscount: serverCart.summary.couponDiscount,
           });
@@ -272,7 +256,7 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
           )
           .then((serverCart) => {
             set({
-              cartItems: serverCart.items,
+              cartItems: deduplicateById(serverCart.items),
               couponCode: serverCart.couponCode,
               couponDiscount: serverCart.summary.couponDiscount,
             });
@@ -285,7 +269,7 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
         .updateCartItemQuantity(cartItemId, nextQuantity, token)
         .then((serverCart) => {
           set({
-            cartItems: serverCart.items,
+            cartItems: deduplicateById(serverCart.items),
             couponDiscount: serverCart.summary.couponDiscount,
           });
         })
@@ -312,7 +296,7 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
         .updateCartItemQuantity(cartItemId, Math.max(0, nextQuantity), token)
         .then((serverCart) => {
           set({
-            cartItems: serverCart.items,
+            cartItems: deduplicateById(serverCart.items),
             couponDiscount: serverCart.summary.couponDiscount,
           });
         })
@@ -328,7 +312,7 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
       }
       const serverCart = await customerService.applyCoupon(code, token);
       set({
-        cartItems: serverCart.items,
+        cartItems: deduplicateById(serverCart.items),
         couponCode: serverCart.couponCode,
         couponDiscount: serverCart.summary.couponDiscount,
       });
@@ -342,7 +326,7 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
       if (targetOrderId) {
         const serverCart = await customerService.reorderOrder(targetOrderId, token);
         set({
-          cartItems: serverCart.items,
+          cartItems: deduplicateById(serverCart.items),
           couponCode: serverCart.couponCode,
           couponDiscount: serverCart.summary.couponDiscount,
         });
@@ -402,8 +386,10 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
       );
       const [cartData] = await Promise.all([customerService.fetchCart(token)]);
       set((state) => ({
-        groupDeals: state.groupDeals.map((d) => (d.id === dealId ? updatedDeal : d)),
-        cartItems: cartData.items,
+        groupDeals: deduplicateById(
+          state.groupDeals.map((d) => (d.id === dealId ? updatedDeal : d))
+        ),
+        cartItems: deduplicateById(cartData.items),
       }));
       return;
     }
@@ -463,7 +449,7 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
         },
         token
       );
-      set((state) => ({ groupDeals: [created, ...state.groupDeals] }));
+      set((state) => ({ groupDeals: deduplicateById([created, ...state.groupDeals]) }));
       return created;
     }
 
@@ -515,7 +501,7 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
       );
 
       set((state) => ({
-        orders: [placedOrder, ...state.orders.filter((o) => o.id !== placedOrder.id)],
+        orders: deduplicateById([placedOrder, ...state.orders]),
         cartItems: [],
         couponCode: null,
         couponDiscount: 0,
