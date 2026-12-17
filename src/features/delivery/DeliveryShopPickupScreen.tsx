@@ -31,6 +31,7 @@ export function DeliveryShopPickupScreen() {
   const assignments = useDeliveryStore((state) => state.assignments);
   const verifyPackageByCode = useDeliveryStore((state) => state.verifyPackageByCode);
   const verifyPackageQrToken = useDeliveryStore((state) => state.verifyPackageQrToken);
+  const markOutForDelivery = useDeliveryStore((state) => state.markOutForDelivery);
   const activeAssignment =
     assignments.find((assignment) => assignment.status === 'active') ?? assignments[0];
 
@@ -39,6 +40,7 @@ export function DeliveryShopPickupScreen() {
   const [manualQrInput, setManualQrInput] = useState('');
   const [isManualEntryVisible, setIsManualEntryVisible] = useState(false);
   const [isVerifyingQr, setIsVerifyingQr] = useState(false);
+  const [isMarkingOutForDelivery, setIsMarkingOutForDelivery] = useState(false);
   const [qrError, setQrError] = useState<string | null>(null);
 
   if (!activeAssignment) {
@@ -150,17 +152,21 @@ export function DeliveryShopPickupScreen() {
                 {activeAssignment.pickupShopName}
               </Text>
               <Text style={[typography.bodySm, styles.mutedText]} numberOfLines={1}>
-                12th Main Rd, HAL 2nd Stage
+                {activeAssignment.pickupAddressLine}
               </Text>
             </View>
           </View>
-          <Pressable
-            onPress={() => Linking.openURL('tel:+919845122334').catch(() => {})}
-            accessibilityLabel={`Call ${activeAssignment.pickupShopName}`}
-            style={styles.callShopButton}
-          >
-            <AppIcon name="call" size={20} color={palette.primary} />
-          </Pressable>
+          {activeAssignment.pickupShopPhone ? (
+            <Pressable
+              onPress={() =>
+                Linking.openURL(`tel:${activeAssignment.pickupShopPhone}`).catch(() => {})
+              }
+              accessibilityLabel={`Call ${activeAssignment.pickupShopName}`}
+              style={styles.callShopButton}
+            >
+              <AppIcon name="call" size={20} color={palette.primary} />
+            </Pressable>
+          ) : null}
         </View>
 
         <PickupQrScannerCard
@@ -234,7 +240,8 @@ export function DeliveryShopPickupScreen() {
           style={styles.flexActionButton}
         />
         <ActionButton
-          label="Mark Picked Up"
+          label={isMarkingOutForDelivery ? 'Starting Delivery...' : 'Mark Picked Up'}
+          loading={isMarkingOutForDelivery}
           onPress={() => {
             if (nextPendingPackage) {
               if (appEnv.useMockData) {
@@ -244,7 +251,15 @@ export function DeliveryShopPickupScreen() {
                 return;
               }
             }
-            router.push('/(delivery)/customer-delivery');
+            setQrError(null);
+            setIsMarkingOutForDelivery(true);
+            void markOutForDelivery(activeAssignment.id)
+              .then((started) => {
+                if (started) {
+                  router.push('/(delivery)/customer-delivery');
+                }
+              })
+              .finally(() => setIsMarkingOutForDelivery(false));
           }}
           style={styles.flexActionButton}
         />

@@ -187,6 +187,22 @@ export interface CartShopGroup {
   items: CartItem[];
 }
 
+export type CustomerOrderStatus =
+  | 'Pending Payment'
+  | 'Confirmed'
+  | 'Preparing'
+  | 'Ready for Pickup'
+  | 'Out for Delivery'
+  | 'Delivered'
+  | 'Cancelled';
+
+export interface CustomerOrderPackageSummary {
+  id: string;
+  packageCode: string;
+  pickupVerified: boolean;
+  handoverVerified: boolean;
+}
+
 export interface CustomerOrderRecord {
   id: string;
   orderNumber: string;
@@ -194,10 +210,14 @@ export interface CustomerOrderRecord {
   itemsSummary: string;
   totalAmount: number;
   savingsAmount: number;
-  status: 'Confirmed' | 'Preparing' | 'Out for Delivery' | 'Delivered';
+  status: CustomerOrderStatus;
+  rawStatus?: string;
+  paymentMethod?: string;
+  paymentStatus?: string;
   placedAtText: string;
   paymentLabel: string;
   isGroupOrder: boolean;
+  packages?: CustomerOrderPackageSummary[];
 }
 
 export type VendorOrderStatus = 'new' | 'preparing' | 'ready' | 'done';
@@ -213,7 +233,9 @@ export interface VendorOrder {
   amount: number;
   paymentStatus: string;
   status: VendorOrderStatus;
+  rawStatus?: string;
   isGroupDeal: boolean;
+  packages?: CustomerOrderPackageSummary[];
 }
 
 export interface VendorInventoryItem {
@@ -244,6 +266,8 @@ export interface DeliveryPackageItem {
   code: string;
   description: string;
   verified: boolean;
+  pickupVerified?: boolean;
+  handoverVerified?: boolean;
 }
 
 export interface DeliveryAssignment {
@@ -255,6 +279,7 @@ export interface DeliveryAssignment {
   payoutAmount: number;
   totalDistanceKm: number;
   pickupShopName: string;
+  pickupShopPhone?: string;
   pickupAddressLine: string;
   pickupDistanceText: string;
   dropTitle: string;
@@ -264,6 +289,7 @@ export interface DeliveryAssignment {
   dropNote: string;
   paymentLabel: string;
   status: DeliveryRequestStatus;
+  rawStatus?: string;
   packages: DeliveryPackageItem[];
 }
 

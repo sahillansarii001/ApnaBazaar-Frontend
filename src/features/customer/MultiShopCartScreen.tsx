@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { EmptyState } from '@/components/common/EmptyState';
 import { StatusBadge } from '@/components/common/StatusBadge';
@@ -13,6 +13,7 @@ import {
 } from '@/features/customer/components/CheckoutPaymentSheet';
 import { DeliveryAddressSheet } from '@/features/customer/components/DeliveryAddressSheet';
 import { VendorCartGroupCard } from '@/features/customer/components/VendorCartGroupCard';
+import { customerService } from '@/services/customerService';
 import { useCustomerStore } from '@/store/customerStore';
 import { useSessionStore } from '@/store/sessionStore';
 import { palette, spacing } from '@/theme/tokens';
@@ -32,6 +33,12 @@ export function MultiShopCartScreen() {
   const incrementCartItem = useCustomerStore((state) => state.incrementCartItem);
   const decrementCartItem = useCustomerStore((state) => state.decrementCartItem);
   const checkoutMultiShopCart = useCustomerStore((state) => state.checkoutMultiShopCart);
+  const finalizePaidOrderCheckout = useCustomerStore(
+    (state) => state.finalizePaidOrderCheckout
+  );
+  const cancelPendingCheckoutOrder = useCustomerStore(
+    (state) => state.cancelPendingCheckoutOrder
+  );
   const getGroupedCart = useCustomerStore((state) => state.getGroupedCart);
   const getBillSummary = useCustomerStore((state) => state.getBillSummary);
 
@@ -41,6 +48,11 @@ export function MultiShopCartScreen() {
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [selectedPaymentMethod, setSelectedPaymentMethod] =
     useState<CheckoutPaymentMethod>('UPI');
+  const [pendingRazorpay, setPendingRazorpay] = useState<{
+    orderId: string;
+    orderNumber: string;
+    checkoutUrl: string;
+  } | null>(null);
 
   const needsSavedAddressFirst =
     session?.role === 'customer' && !selectedAddress.hasSavedAddress;
@@ -84,6 +96,79 @@ export function MultiShopCartScreen() {
     setIsCheckoutOpen(true);
   };
 
+  const openCheckoutPageUrl = useCallback(async (url: string) => {
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      window.open(url, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    await Linking.openURL(url);
+  }, []);
+
+  const sessionToken = session?.token;
+
+  const checkPendingRazorpayStatus = useCallback(
+    async (silent = false) => {
+      if (!pendingRazorpay || !sessionToken) return;
+      if (!silent) {
+        setIsSubmittingCheckout(true);
+        setCheckoutError(null);
+      }
+      try {
+        const status = await customerService.fetchOrderPaymentStatus(
+          pendingRazorpay.orderId,
+          sessionToken
+        );
+        if (status.paymentStatus === 'CAPTURED') {
+          setPendingRazorpay(null);
+          setIsCheckoutOpen(false);
+          await finalizePaidOrderCheckout();
+          router.replace('/(customer)/orders');
+        } else if (!silent) {
+          setCheckoutError(
+            'Payment not completed yet. Finish checkout in Razorpay or cancel to retry.'
+          );
+        }
+      } catch (error) {
+        if (!silent) {
+          setCheckoutError(
+            error instanceof Error ? error.message : 'Unable to verify payment status.'
+          );
+        }
+      } finally {
+        if (!silent) {
+          setIsSubmittingCheckout(false);
+        }
+      }
+    },
+    [pendingRazorpay, sessionToken, finalizePaidOrderCheckout, router]
+  );
+
+  useEffect(() => {
+    if (!pendingRazorpay || !sessionToken) return;
+    const pollInterval = setInterval(() => {
+      void checkPendingRazorpayStatus(true);
+    }, 2500);
+
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      const handleMessage = (event: MessageEvent) => {
+        if (
+          event.data &&
+          typeof event.data === 'object' &&
+          (event.data as { type?: string }).type === 'APNA_BAZAAR_PAYMENT_VERIFIED'
+        ) {
+          void checkPendingRazorpayStatus(true);
+        }
+      };
+      window.addEventListener('message', handleMessage);
+      return () => {
+        clearInterval(pollInterval);
+        window.removeEventListener('message', handleMessage);
+      };
+    }
+
+    return () => clearInterval(pollInterval);
+  }, [pendingRazorpay, sessionToken, checkPendingRazorpayStatus]);
+
   const handleConfirmCheckout = async () => {
     if (!session) {
       setIsCheckoutOpen(false);
@@ -94,12 +179,38 @@ export function MultiShopCartScreen() {
     setIsSubmittingCheckout(true);
     try {
       clearPendingAuthAction();
-      await checkoutMultiShopCart(selectedPaymentMethod);
+      const outcome = await checkoutMultiShopCart(selectedPaymentMethod);
+      if (outcome.requiresRazorpayPayment && outcome.checkoutUrl) {
+        setPendingRazorpay({
+          orderId: outcome.order.id,
+          orderNumber: outcome.order.orderNumber,
+          checkoutUrl: outcome.checkoutUrl,
+        });
+        await openCheckoutPageUrl(outcome.checkoutUrl);
+        return;
+      }
+      setPendingRazorpay(null);
       setIsCheckoutOpen(false);
       router.replace('/(customer)/orders');
     } catch (error) {
       setCheckoutError(
         error instanceof Error ? error.message : 'Unable to place order right now.'
+      );
+    } finally {
+      setIsSubmittingCheckout(false);
+    }
+  };
+
+  const handleCancelPendingOrder = async () => {
+    if (!pendingRazorpay) return;
+    setIsSubmittingCheckout(true);
+    setCheckoutError(null);
+    try {
+      await cancelPendingCheckoutOrder(pendingRazorpay.orderId);
+      setPendingRazorpay(null);
+    } catch (error) {
+      setCheckoutError(
+        error instanceof Error ? error.message : 'Unable to cancel pending order.'
       );
     } finally {
       setIsSubmittingCheckout(false);
@@ -188,20 +299,33 @@ export function MultiShopCartScreen() {
       />
 
       <CheckoutPaymentSheet
-        visible={isCheckoutOpen || shouldResumeCheckout}
+        visible={isCheckoutOpen || shouldResumeCheckout || Boolean(pendingRazorpay)}
         buildingName={selectedAddress.buildingName}
         flatDetail={selectedAddress.flatDetail}
         finalTotal={billSummary.finalTotal}
         selectedPaymentMethod={selectedPaymentMethod}
         isSubmitting={isSubmittingCheckout}
         errorMessage={checkoutError}
+        pendingRazorpay={pendingRazorpay}
         onSelectPaymentMethod={setSelectedPaymentMethod}
         onConfirmCheckout={() => {
           void handleConfirmCheckout();
         }}
+        onOpenRazorpayUrl={() => {
+          if (pendingRazorpay) {
+            void openCheckoutPageUrl(pendingRazorpay.checkoutUrl);
+          }
+        }}
+        onVerifyRazorpayStatus={() => {
+          void checkPendingRazorpayStatus(false);
+        }}
+        onCancelPendingOrder={() => {
+          void handleCancelPendingOrder();
+        }}
         onClose={() => {
           clearPendingAuthAction();
           setCheckoutError(null);
+          setPendingRazorpay(null);
           setIsCheckoutOpen(false);
         }}
       />

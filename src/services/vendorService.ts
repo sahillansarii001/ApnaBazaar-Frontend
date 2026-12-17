@@ -76,6 +76,20 @@ export const vendorService = {
     });
   },
 
+  async fetchPickupQr(shopOrderId: string, token: string) {
+    const apiResponse = await requestJson<
+      ApiResponse<{
+        packageId: string;
+        packageCode: string;
+        purpose: 'PICKUP';
+        token: string;
+        qrDataUrl: string;
+        expiresAt: string;
+      }>
+    >(`/vendors/orders/${shopOrderId}/pickup-qr`, { token });
+    return apiResponse.data;
+  },
+
   async saveProduct(
     payload: UpsertVendorProductRequest,
     token?: string

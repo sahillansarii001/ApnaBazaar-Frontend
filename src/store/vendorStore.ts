@@ -124,26 +124,44 @@ export const useVendorStore = create<VendorState>((set, get) => ({
   },
 
   updateOrderStatus: (orderId, status) => {
+    const previousOrders = get().orders;
     set((state) => ({
+      syncError: null,
       orders: state.orders.map((order) =>
         order.id === orderId ? { ...order, status } : order
       ),
     }));
     const token = getToken();
     if (!appEnv.useMockData && token) {
-      vendorService.updateOrderStatus(orderId, status, token).catch((error) => {
-        set({ syncError: error instanceof Error ? error.message : 'Order update failed' });
-      });
+      void vendorService
+        .updateOrderStatus(orderId, status, token)
+        .then(() => get().hydrateVendorWorkspace(token))
+        .catch((error) => {
+          set({
+            orders: previousOrders,
+            syncError: error instanceof Error ? error.message : 'Order update failed',
+          });
+        });
     }
   },
 
   rejectOrder: (orderId) => {
+    const previousOrders = get().orders;
     set((state) => ({
+      syncError: null,
       orders: state.orders.filter((order) => order.id !== orderId),
     }));
     const token = getToken();
     if (!appEnv.useMockData && token) {
-      vendorService.rejectOrder(orderId, 'Out of stock at shop counter', token).catch(() => {});
+      void vendorService
+        .rejectOrder(orderId, 'Out of stock at shop counter', token)
+        .then(() => get().hydrateVendorWorkspace(token))
+        .catch((error) => {
+          set({
+            orders: previousOrders,
+            syncError: error instanceof Error ? error.message : 'Unable to reject order',
+          });
+        });
     }
   },
 

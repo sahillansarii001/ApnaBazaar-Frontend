@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { z } from 'zod';
@@ -40,12 +40,28 @@ export function VendorProductFormSheet({
 }: VendorProductFormSheetProps) {
   const customCategories = useVendorStore((state) => state.customCategories);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [selectedPhoto, setSelectedPhoto] = useState<SelectedShopImage | null>(null);
+  const [photoOverride, setPhotoOverride] = useState<SelectedShopImage | null | undefined>(
+    undefined
+  );
 
-  const availableCategories =
-    customCategories.length > 0
-      ? customCategories
-      : ['Rice & Grains', 'Atta & Flour', 'Daal & Pulses', 'Oil & Ghee', 'Dairy & Fresh'];
+  const selectedPhoto: SelectedShopImage | null =
+    photoOverride !== undefined
+      ? photoOverride
+      : editingProduct?.imageUrl
+        ? {
+            previewUri: editingProduct.imageUrl,
+            dataUrl: editingProduct.imageUrl,
+            fileName: 'product-photo.jpg',
+          }
+        : null;
+
+  const availableCategories = useMemo(
+    () =>
+      customCategories.length > 0
+        ? customCategories
+        : ['Rice & Grains', 'Atta & Flour', 'Daal & Pulses', 'Oil & Ghee', 'Dairy & Fresh'],
+    [customCategories]
+  );
 
   const {
     control,
@@ -67,8 +83,6 @@ export function VendorProductFormSheet({
 
   useEffect(() => {
     if (!visible) return;
-    setIsDropdownOpen(false);
-    setSelectedPhoto(null);
     if (editingProduct) {
       reset({
         name: editingProduct.name,
@@ -79,13 +93,6 @@ export function VendorProductFormSheet({
         stockUnit: editingProduct.stockUnit,
         imageUrl: editingProduct.imageUrl ?? '',
       });
-      if (editingProduct.imageUrl) {
-        setSelectedPhoto({
-          previewUri: editingProduct.imageUrl,
-          dataUrl: editingProduct.imageUrl,
-          fileName: 'product-photo.jpg',
-        });
-      }
     } else {
       reset({
         name: '',
@@ -99,10 +106,19 @@ export function VendorProductFormSheet({
     }
   }, [availableCategories, editingProduct, reset, visible]);
 
+  const handleCloseSheet = () => {
+    setIsDropdownOpen(false);
+    setPhotoOverride(undefined);
+    onClose();
+  };
+
   const handleCustomSubmit = (values: VendorProductFormValues) => {
+    const resolvedImage = selectedPhoto?.dataUrl ?? selectedPhoto?.previewUri ?? values.imageUrl;
+    setIsDropdownOpen(false);
+    setPhotoOverride(undefined);
     onSubmitForm({
       ...values,
-      imageUrl: selectedPhoto?.dataUrl ?? selectedPhoto?.previewUri ?? values.imageUrl,
+      imageUrl: resolvedImage,
     });
   };
 
@@ -111,7 +127,7 @@ export function VendorProductFormSheet({
       visible={visible}
       title={editingProduct ? 'Edit Inventory Item' : 'Add New Product'}
       subtitle="Update shop price, category, photo, and live stock count"
-      onClose={onClose}
+      onClose={handleCloseSheet}
     >
       <OptionalImageField
         title="Product Photo"
@@ -119,7 +135,7 @@ export function VendorProductFormSheet({
         uploadLabel="Select Product Photo"
         icon="add_a_photo"
         value={selectedPhoto}
-        onChange={setSelectedPhoto}
+        onChange={setPhotoOverride}
       />
 
       <View style={styles.fieldGroup}>

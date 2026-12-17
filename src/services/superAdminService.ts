@@ -163,6 +163,19 @@ export const superAdminService = {
     });
   },
 
+  async verifyBuilding(
+    buildingId: string,
+    decision: 'APPROVED' | 'REJECTED',
+    token?: string
+  ): Promise<void> {
+    if (appEnv.useMockData) return;
+    await requestJson(`/admin/buildings/${buildingId}/verification`, {
+      method: 'PATCH',
+      body: { decision },
+      token,
+    });
+  },
+
   async updateCustomerStatus(
     customerId: string,
     status: 'active' | 'blocked',

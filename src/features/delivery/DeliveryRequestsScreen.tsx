@@ -17,7 +17,9 @@ export function DeliveryRequestsScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const isOnline = useDeliveryStore((state) => state.isOnline);
+  const partnerZone = useDeliveryStore((state) => state.partnerZone);
   const assignments = useDeliveryStore((state) => state.assignments);
+  const syncError = useDeliveryStore((state) => state.syncError);
   const acceptAssignment = useDeliveryStore((state) => state.acceptAssignment);
   const rejectAssignment = useDeliveryStore((state) => state.rejectAssignment);
 
@@ -47,13 +49,15 @@ export function DeliveryRequestsScreen() {
     return assignments.filter((assignment) => assignment.status === filterTab);
   }, [assignments, filterTab, isOnline]);
 
-  const handleAccept = (assignmentId: string) => {
+  const handleAccept = async (assignmentId: string) => {
     if (!isOnline) {
       setOfflineNotice('You are currently Offline. Switch duty status to Online to accept deliveries.');
       return;
     }
-    acceptAssignment(assignmentId);
-    router.push('/(delivery)/active-map');
+    const accepted = await acceptAssignment(assignmentId);
+    if (accepted) {
+      router.push('/(delivery)/active-map');
+    }
   };
 
   return (
@@ -63,7 +67,7 @@ export function DeliveryRequestsScreen() {
           <View>
             <Text style={[typography.titleLg, styles.title]}>Delivery Requests</Text>
             <Text style={[typography.bodySm, styles.subtitle]}>
-              Indiranagar Zone • {isOnline ? `${newRequestsCount} assignments nearby` : 'Offline'}
+              {partnerZone} • {isOnline ? `${newRequestsCount} assignments nearby` : 'Offline'}
             </Text>
           </View>
           <StatusBadge
@@ -97,10 +101,12 @@ export function DeliveryRequestsScreen() {
           </View>
         ) : null}
 
-        {offlineNotice ? (
+        {offlineNotice || syncError ? (
           <View style={styles.offlineWarningBox}>
             <AppIcon name="info" size={20} color={palette.error} />
-            <Text style={[typography.bodySm, styles.offlineWarningText]}>{offlineNotice}</Text>
+            <Text style={[typography.bodySm, styles.offlineWarningText]}>
+              {offlineNotice ?? syncError}
+            </Text>
           </View>
         ) : null}
 

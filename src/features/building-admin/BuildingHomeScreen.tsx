@@ -5,7 +5,7 @@ import { ActionButton } from '@/components/buttons/ActionButton';
 import { BrandLockup } from '@/components/common/BrandLockup';
 import { MetricCard } from '@/components/cards/MetricCard';
 import { AppIcon } from '@/components/common/AppIcon';
-import { StatusBadge } from '@/components/common/StatusBadge';
+import { StatusBadge, type BadgeTone } from '@/components/common/StatusBadge';
 import { useBuildingAdminStore } from '@/store/buildingAdminStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
@@ -16,6 +16,7 @@ export function BuildingHomeScreen() {
   const buildingName = useBuildingAdminStore((state) => state.buildingName);
   const societyFullName = useBuildingAdminStore((state) => state.societyFullName);
   const adminName = useBuildingAdminStore((state) => state.adminName);
+  const approvalStatus = useBuildingAdminStore((state) => state.approvalStatus);
   const totalFlatsCount = useBuildingAdminStore((state) => state.totalFlatsCount);
   const verifiedResidentsCount = useBuildingAdminStore((state) => state.verifiedResidentsCount);
   const floors = useBuildingAdminStore((state) => state.floors);
@@ -37,6 +38,15 @@ export function BuildingHomeScreen() {
     (item) => item.status === 'Out for Delivery' || item.status === 'Pending'
   ).length;
 
+  const buildingStatusBadge: { label: string; tone: BadgeTone } =
+    approvalStatus === 'APPROVED'
+      ? { label: 'Verified', tone: 'soft' }
+      : approvalStatus === 'REJECTED'
+        ? { label: 'Rejected', tone: 'error' }
+        : approvalStatus === 'SUSPENDED'
+          ? { label: 'Suspended', tone: 'error' }
+          : { label: 'Pending Review', tone: 'accent' };
+
   return (
     <View style={styles.screen}>
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) }]}>
@@ -49,7 +59,7 @@ export function BuildingHomeScreen() {
               {societyFullName || buildingName || 'My Building'}
             </Text>
           </View>
-          <StatusBadge label="Verified" tone="soft" pill />
+          <StatusBadge label={buildingStatusBadge.label} tone={buildingStatusBadge.tone} pill />
         </View>
 
         <BrandLockup />

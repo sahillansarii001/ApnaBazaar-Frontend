@@ -40,6 +40,7 @@ export function SuperAdminMoreScreen() {
   const setDeliveryPartnerDecision = useSuperAdminStore(
     (state) => state.setDeliveryPartnerDecision
   );
+  const setBuildingDecision = useSuperAdminStore((state) => state.setBuildingDecision);
 
   const [moduleSheet, setModuleSheet] = useState<{
     kind: AdminModuleSheetKind;
@@ -48,6 +49,7 @@ export function SuperAdminMoreScreen() {
   } | null>(null);
   const [busyRefundId, setBusyRefundId] = useState<string | null>(null);
   const [busyPartnerId, setBusyPartnerId] = useState<string | null>(null);
+  const [busyBuildingId, setBusyBuildingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
 
@@ -101,6 +103,23 @@ export function SuperAdminMoreScreen() {
       );
     } finally {
       setBusyPartnerId(null);
+    }
+  };
+
+  const handleDecideBuilding = async (
+    buildingId: string,
+    decision: 'APPROVED' | 'REJECTED'
+  ) => {
+    setActionError(null);
+    setBusyBuildingId(buildingId);
+    try {
+      await setBuildingDecision(buildingId, decision);
+    } catch (error) {
+      setActionError(
+        error instanceof Error ? error.message : 'Unable to update building verification'
+      );
+    } finally {
+      setBusyBuildingId(null);
     }
   };
 
@@ -387,12 +406,49 @@ export function SuperAdminMoreScreen() {
 
         {moduleSheet?.kind === 'buildings' &&
           buildings.map((building) => (
-            <View key={building._id} style={styles.sheetRecordRow}>
-              <View style={styles.sheetRecordInfo}>
-                <Text style={[typography.labelMd, styles.title]}>{building.name}</Text>
-                <Text style={[typography.bodySm, styles.subtitle]}>{building.area}</Text>
+            <View key={building._id} style={styles.sheetRecordCol}>
+              <View style={styles.sheetRecordRow}>
+                <View style={styles.sheetRecordInfo}>
+                  <Text style={[typography.labelMd, styles.title]}>{building.name}</Text>
+                  <Text style={[typography.bodySm, styles.subtitle]}>{building.area}</Text>
+                </View>
+                <StatusBadge
+                  label={building.approvalStatus}
+                  tone={
+                    building.approvalStatus === 'APPROVED'
+                      ? 'soft'
+                      : building.approvalStatus === 'PENDING'
+                        ? 'accent'
+                        : 'error'
+                  }
+                  pill
+                />
               </View>
-              <StatusBadge label={building.approvalStatus} tone="soft" pill />
+              {building.approvalStatus !== 'APPROVED' ? (
+                <View style={styles.refundActions}>
+                  <ActionButton
+                    label="Approve Building"
+                    compact
+                    loading={busyBuildingId === building._id}
+                    onPress={() => {
+                      void handleDecideBuilding(building._id, 'APPROVED');
+                    }}
+                    style={styles.flexAction}
+                  />
+                  {building.approvalStatus === 'PENDING' ? (
+                    <ActionButton
+                      label="Reject"
+                      variant="destructive"
+                      compact
+                      loading={busyBuildingId === building._id}
+                      onPress={() => {
+                        void handleDecideBuilding(building._id, 'REJECTED');
+                      }}
+                      style={styles.flexAction}
+                    />
+                  ) : null}
+                </View>
+              ) : null}
             </View>
           ))}
 

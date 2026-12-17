@@ -67,6 +67,14 @@ export const deliveryService = {
     });
   },
 
+  async markOutForDelivery(assignmentId: string, token?: string): Promise<void> {
+    if (appEnv.useMockData) return;
+    await requestJson(`/delivery/assignments/${assignmentId}/out-for-delivery`, {
+      method: 'POST',
+      token,
+    });
+  },
+
   async verifyPackageQr(
     qrToken: string,
     purpose: 'PICKUP' | 'HANDOVER' = 'PICKUP',

@@ -59,6 +59,10 @@ interface SuperAdminState {
     partnerId: string,
     decision: 'APPROVED' | 'REJECTED'
   ) => Promise<void>;
+  setBuildingDecision: (
+    buildingId: string,
+    decision: 'APPROVED' | 'REJECTED'
+  ) => Promise<void>;
 }
 
 function getToken(): string | undefined {
@@ -250,6 +254,20 @@ export const useSuperAdminStore = create<SuperAdminState>((set, get) => ({
     const token = getToken();
     if (!appEnv.useMockData && token) {
       await superAdminService.reviewDeliveryPartner(partnerId, decision, token);
+      await get().hydrateAdminOverview(token);
+    }
+  },
+
+  setBuildingDecision: async (buildingId, decision) => {
+    set((state) => ({
+      buildings: state.buildings.map((building) =>
+        building._id === buildingId ? { ...building, approvalStatus: decision } : building
+      ),
+    }));
+
+    const token = getToken();
+    if (!appEnv.useMockData && token) {
+      await superAdminService.verifyBuilding(buildingId, decision, token);
       await get().hydrateAdminOverview(token);
     }
   },

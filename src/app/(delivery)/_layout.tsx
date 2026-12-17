@@ -13,6 +13,7 @@ const DELIVERY_TABS: RoleTabItem[] = [
 ];
 
 const DELIVERY_SOCKET_EVENTS = [
+  'delivery:new_assignment',
   'delivery:assigned',
   'package:qr_verified',
   'order:status_updated',

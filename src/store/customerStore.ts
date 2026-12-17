@@ -19,7 +19,7 @@ import {
 } from '@/mocks/customer/categoriesAndShopsSeed';
 import { groupDealsSeed } from '@/mocks/customer/groupDealsSeed';
 import { productsSeed } from '@/mocks/customer/productsCatalogSeed';
-import { customerService } from '@/services/customerService';
+import { customerService, type PlaceOrderOutcome } from '@/services/customerService';
 import { useSessionStore } from '@/store/sessionStore';
 import type {
   CartItem,
@@ -70,7 +70,10 @@ interface CustomerState {
   createGroupDeal: (input: CreateGroupDealInput) => Promise<GroupDeal>;
   checkoutMultiShopCart: (
     paymentMethod: 'UPI' | 'Card' | 'COD'
-  ) => Promise<CustomerOrderRecord>;
+  ) => Promise<PlaceOrderOutcome>;
+  finalizePaidOrderCheckout: () => Promise<void>;
+  cancelPendingCheckoutOrder: (orderId: string) => Promise<void>;
+  cancelCustomerOrder: (orderId: string, reason?: string) => Promise<void>;
   getGroupedCart: () => CartShopGroup[];
   getBillSummary: () => CartBillSummary;
 }
@@ -482,7 +485,7 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
         throw new Error('Please sign in to place your order.');
       }
       const shopGroups = get().getGroupedCart();
-      const placedOrder = await customerService.placeMultiShopOrder(
+      const outcome = await customerService.placeMultiShopOrder(
         {
           buildingName: sessionAddress.buildingName,
           flatLabel: sessionAddress.flatDetail,
@@ -500,13 +503,19 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
         token
       );
 
-      set((state) => ({
-        orders: deduplicateById([placedOrder, ...state.orders]),
-        cartItems: [],
-        couponCode: null,
-        couponDiscount: 0,
-      }));
-      return placedOrder;
+      if (!outcome.requiresRazorpayPayment) {
+        set((state) => ({
+          orders: deduplicateById([outcome.order, ...state.orders]),
+          cartItems: [],
+          couponCode: null,
+          couponDiscount: 0,
+        }));
+      } else {
+        set((state) => ({
+          orders: deduplicateById([outcome.order, ...state.orders]),
+        }));
+      }
+      return outcome;
     }
 
     const billSummary = get().getBillSummary();
@@ -529,7 +538,38 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
       cartItems: [],
     }));
 
-    return placedOrder;
+    return { order: placedOrder, requiresRazorpayPayment: false };
+  },
+
+  finalizePaidOrderCheckout: async () => {
+    const token = getAuthToken();
+    if (!appEnv.useMockData && token) {
+      await get().hydrateCustomerWorkspace(token);
+      return;
+    }
+    set({ cartItems: [], couponCode: null, couponDiscount: 0 });
+  },
+
+  cancelPendingCheckoutOrder: async (orderId) => {
+    const token = getAuthToken();
+    if (!appEnv.useMockData && token) {
+      await customerService.cancelOrder(orderId, 'Cancelled before payment', token);
+      await get().hydrateCustomerWorkspace(token);
+    }
+  },
+
+  cancelCustomerOrder: async (orderId, reason = 'Cancelled by customer') => {
+    const token = getAuthToken();
+    if (!appEnv.useMockData && token) {
+      await customerService.cancelOrder(orderId, reason, token);
+      await get().hydrateCustomerWorkspace(token);
+      return;
+    }
+    set((state) => ({
+      orders: state.orders.map((o) =>
+        o.id === orderId ? { ...o, status: 'Cancelled' } : o
+      ),
+    }));
   },
 
   getGroupedCart: () => groupCartItemsByShop(get().cartItems, get().shops),

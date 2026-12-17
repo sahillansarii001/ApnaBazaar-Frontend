@@ -3,22 +3,96 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { EmptyState } from '@/components/common/EmptyState';
-import { StatusBadge } from '@/components/common/StatusBadge';
+import { type BadgeTone, StatusBadge } from '@/components/common/StatusBadge';
 import { FilterChipRow } from '@/components/forms/FilterChipRow';
+import { PackageQrSheetModal } from '@/components/modals/PackageQrSheetModal';
+import { appEnv } from '@/constants/env';
+import { vendorService } from '@/services/vendorService';
 import { useSessionStore } from '@/store/sessionStore';
 import { useVendorStore } from '@/store/vendorStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
-import type { VendorOrderStatus } from '@/types/domain';
+import type { VendorOrder, VendorOrderStatus } from '@/types/domain';
 import { formatRupees } from '@/utils/formatters';
+
+function getVendorStageBadge(status: VendorOrderStatus): { label: string; tone: BadgeTone } {
+  switch (status) {
+    case 'new':
+      return { label: 'New Order', tone: 'accentSolid' };
+    case 'preparing':
+      return { label: 'Preparing', tone: 'accent' };
+    case 'ready':
+      return { label: 'Ready for Pickup', tone: 'primary' };
+    case 'done':
+    default:
+      return { label: 'Picked Up', tone: 'soft' };
+  }
+}
 
 export function VendorOrdersScreen() {
   const insets = useSafeAreaInsets();
   const session = useSessionStore((state) => state.session);
   const orders = useVendorStore((state) => state.orders);
+  const syncError = useVendorStore((state) => state.syncError);
   const updateOrderStatus = useVendorStore((state) => state.updateOrderStatus);
   const rejectOrder = useVendorStore((state) => state.rejectOrder);
   const [selectedStageTab, setSelectedStageTab] = useState<'all' | VendorOrderStatus>('all');
+  const [pickupQrSheet, setPickupQrSheet] = useState<{
+    visible: boolean;
+    shopOrderId: string;
+    orderNumber: string;
+    packageCode?: string;
+    qrDataUrl?: string;
+    qrToken?: string;
+    expiresAt?: string;
+    isLoading: boolean;
+    errorMessage: string | null;
+  }>({
+    visible: false,
+    shopOrderId: '',
+    orderNumber: '',
+    isLoading: false,
+    errorMessage: null,
+  });
+
+  const handleOpenPickupQr = async (order: VendorOrder) => {
+    setPickupQrSheet({
+      visible: true,
+      shopOrderId: order.id,
+      orderNumber: order.orderNumber,
+      isLoading: true,
+      errorMessage: null,
+    });
+    if (appEnv.useMockData || !session?.token) {
+      setPickupQrSheet((prev) => ({
+        ...prev,
+        isLoading: false,
+        errorMessage: 'Sign in with live backend enabled to generate package pickup QR.',
+      }));
+      return;
+    }
+    try {
+      const issued = await vendorService.fetchPickupQr(order.id, session.token);
+      setPickupQrSheet({
+        visible: true,
+        shopOrderId: order.id,
+        orderNumber: order.orderNumber,
+        packageCode: issued.packageCode,
+        qrDataUrl: issued.qrDataUrl,
+        qrToken: issued.token,
+        expiresAt: issued.expiresAt,
+        isLoading: false,
+        errorMessage: null,
+      });
+    } catch (error) {
+      setPickupQrSheet((prev) => ({
+        ...prev,
+        isLoading: false,
+        errorMessage:
+          error instanceof Error ? error.message : 'Unable to fetch pickup QR right now.',
+      }));
+    }
+  };
 
   const shopName = session?.shopName ?? session?.fullName ?? 'My Shop';
   const newOrdersCount = orders.filter((order) => order.status === 'new').length;
@@ -65,6 +139,12 @@ export function VendorOrdersScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+        {syncError ? (
+          <View style={styles.errorBanner}>
+            <Text style={[typography.bodySm, styles.errorBannerText]}>{syncError}</Text>
+          </View>
+        ) : null}
+
         {matchingOrders.length === 0 ? (
           <EmptyState
             icon="receipt_long"
@@ -72,91 +152,110 @@ export function VendorOrdersScreen() {
             description="Orders move automatically as you accept, pack, and mark them ready."
           />
         ) : (
-          matchingOrders.map((order) => (
-            <View key={order.id} style={styles.orderCard}>
-              <View style={styles.orderTopRow}>
-                <View style={styles.orderSummaryColumn}>
-                  <View style={styles.orderNumberRow}>
-                    <Text
-                      style={[
-                        typography.monoMd,
-                        { color: order.status === 'new' ? palette.primary : palette.onSurface },
-                      ]}
-                    >
-                      {order.orderNumber}
+          matchingOrders.map((order) => {
+            const stageBadge = getVendorStageBadge(order.status);
+            return (
+              <View key={order.id} style={styles.orderCard}>
+                <View style={styles.orderTopRow}>
+                  <View style={styles.orderSummaryColumn}>
+                    <View style={styles.orderNumberRow}>
+                      <Text
+                        style={[
+                          typography.monoMd,
+                          { color: order.status === 'new' ? palette.primary : palette.onSurface },
+                        ]}
+                      >
+                        {order.orderNumber}
+                      </Text>
+                      {order.isGroupDeal ? <StatusBadge label="Group Deal" tone="primary" /> : null}
+                      <StatusBadge label={stageBadge.label} tone={stageBadge.tone} />
+                    </View>
+                    <Text style={[typography.titleMd, styles.titleText]}>{order.customerName}</Text>
+                    <Text style={[typography.bodySm, typography.tabular, styles.subtitleText]}>
+                      {order.summaryText}
                     </Text>
-                    {order.isGroupDeal ? (
-                      <StatusBadge label="Group Deal" tone="primary" />
-                    ) : (
-                      <StatusBadge
-                        label={
-                          order.status === 'preparing'
-                            ? 'Preparing'
-                            : order.status === 'ready'
-                              ? 'Ready'
-                              : 'Completed'
-                        }
-                        tone={order.status === 'preparing' ? 'accent' : 'soft'}
-                      />
-                    )}
                   </View>
-                  <Text style={[typography.titleMd, styles.titleText]}>{order.customerName}</Text>
-                  <Text style={[typography.bodySm, typography.tabular, styles.subtitleText]}>
-                    {order.summaryText}
-                  </Text>
+
+                  <View style={styles.orderAmountColumn}>
+                    <Text style={[typography.titleLg, typography.tabular, styles.titleText]}>
+                      {formatRupees(order.amount)}
+                    </Text>
+                    <Text style={[typography.labelSm, styles.primaryText]}>
+                      {order.paymentStatus}
+                    </Text>
+                  </View>
                 </View>
 
-                <View style={styles.orderAmountColumn}>
-                  <Text style={[typography.titleLg, typography.tabular, styles.titleText]}>
-                    {formatRupees(order.amount)}
-                  </Text>
-                  <Text style={[typography.labelSm, styles.primaryText]}>
-                    {order.paymentStatus}
-                  </Text>
+                <View style={styles.itemsBox}>
+                  <Text style={[typography.bodySm, styles.titleText]}>{order.itemsLine}</Text>
+                  <Text style={[typography.bodySm, styles.subtitleText]}>{order.addressLine}</Text>
                 </View>
-              </View>
 
-              <View style={styles.itemsBox}>
-                <Text style={[typography.bodySm, styles.titleText]}>{order.itemsLine}</Text>
-                <Text style={[typography.bodySm, styles.subtitleText]}>{order.addressLine}</Text>
-              </View>
-
-              {order.status === 'new' ? (
-                <View style={styles.actionRow}>
+                {order.status === 'new' ? (
+                  <View style={styles.actionRow}>
+                    <ActionButton
+                      label="Reject"
+                      variant="destructive"
+                      compact
+                      onPress={() => rejectOrder(order.id)}
+                      style={styles.flexActionButton}
+                    />
+                    <ActionButton
+                      label="Accept Order"
+                      variant="primary"
+                      compact
+                      onPress={() => updateOrderStatus(order.id, 'preparing')}
+                      style={styles.flexActionButton}
+                    />
+                  </View>
+                ) : order.status === 'preparing' ? (
                   <ActionButton
-                    label="Reject"
-                    variant="destructive"
-                    compact
-                    onPress={() => rejectOrder(order.id)}
-                    style={styles.flexActionButton}
-                  />
-                  <ActionButton
-                    label="Accept Order"
+                    label="Mark Ready for Pickup"
                     variant="primary"
                     compact
-                    onPress={() => updateOrderStatus(order.id, 'preparing')}
-                    style={styles.flexActionButton}
+                    onPress={() => updateOrderStatus(order.id, 'ready')}
                   />
-                </View>
-              ) : order.status === 'preparing' ? (
-                <ActionButton
-                  label="Mark Ready for Pickup"
-                  variant="primary"
-                  compact
-                  onPress={() => updateOrderStatus(order.id, 'ready')}
-                />
-              ) : order.status === 'ready' ? (
-                <ActionButton
-                  label="Handed Over to Partner"
-                  variant="secondary"
-                  compact
-                  onPress={() => updateOrderStatus(order.id, 'done')}
-                />
-              ) : null}
-            </View>
-          ))
+                ) : order.status === 'ready' ? (
+                  <View style={styles.readyPickupRow}>
+                    <Text style={[typography.bodySm, styles.pickupWaitingText]}>
+                      Waiting for delivery partner to scan Pickup QR
+                    </Text>
+                    <ActionButton
+                      label="Show Pickup QR"
+                      variant="secondary"
+                      compact
+                      onPress={() => {
+                        void handleOpenPickupQr(order);
+                      }}
+                    />
+                  </View>
+                ) : null}
+              </View>
+            );
+          })
         )}
       </ScrollView>
+
+      <PackageQrSheetModal
+        visible={pickupQrSheet.visible}
+        title={`Shop Pickup QR • ${pickupQrSheet.orderNumber}`}
+        subtitle="Have the assigned Delivery Partner scan this QR or copy the signed verification token upon pickup."
+        packageCode={pickupQrSheet.packageCode}
+        qrDataUrl={pickupQrSheet.qrDataUrl}
+        qrToken={pickupQrSheet.qrToken}
+        expiresAt={pickupQrSheet.expiresAt}
+        isLoading={pickupQrSheet.isLoading}
+        errorMessage={pickupQrSheet.errorMessage}
+        onRefresh={() => {
+          const target = orders.find((o) => o.id === pickupQrSheet.shopOrderId);
+          if (target) {
+            void handleOpenPickupQr(target);
+          }
+        }}
+        onClose={() =>
+          setPickupQrSheet((prev) => ({ ...prev, visible: false, errorMessage: null }))
+        }
+      />
     </View>
   );
 }
@@ -236,5 +335,20 @@ const styles = StyleSheet.create({
   },
   flexActionButton: {
     flex: 1,
+  },
+  readyPickupRow: {
+    gap: spacing.gutterXs,
+    paddingTop: spacing.gutterXs,
+  },
+  pickupWaitingText: {
+    color: palette.onSurfaceVariant,
+  },
+  errorBanner: {
+    backgroundColor: palette.errorContainer,
+    borderRadius: radii.md,
+    padding: spacing.gutterSm,
+  },
+  errorBannerText: {
+    color: palette.onErrorContainer,
   },
 });

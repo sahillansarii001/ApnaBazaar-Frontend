@@ -68,6 +68,81 @@ export interface CheckoutResponsePayload {
   } | null;
 }
 
+export interface RazorpayCheckoutSessionPayload {
+  alreadyCaptured: boolean;
+  orderId: string;
+  orderNumber: string;
+  checkoutToken?: string;
+  checkoutPath?: string;
+  keyId?: string;
+  razorpayOrderId?: string;
+  amountPaise?: number;
+  currency?: string;
+}
+
+export interface PlaceOrderOutcome {
+  order: CustomerOrderRecord;
+  requiresRazorpayPayment: boolean;
+  checkoutUrl?: string;
+}
+
+export interface OrderPaymentStatusPayload {
+  orderId: string;
+  orderNumber: string;
+  payableTotal: number;
+  paymentMethod: string;
+  paymentStatus: 'PENDING' | 'CAPTURED' | 'FAILED' | 'REFUNDED' | 'PARTIALLY_REFUNDED';
+  overallStatus: string;
+}
+
+export interface CustomerOrderDetailPayload {
+  order: {
+    _id: string;
+    orderNumber: string;
+    buildingName: string;
+    flatLabel: string;
+    deliveryAddressSnapshot: string;
+    regularSubtotal: number;
+    groupSavingsAmount: number;
+    couponDiscountAmount: number;
+    deliveryFee: number;
+    payableTotal: number;
+    paymentMethod: string;
+    paymentStatus: string;
+    overallStatus: string;
+    placedAt: string;
+    isGroupOrder: boolean;
+  };
+  shopOrders: {
+    _id: string;
+    vendorOrderNumber: string;
+    subtotal: number;
+    status: string;
+    shopId?: {
+      _id?: string;
+      name?: string;
+      addressLine?: string;
+      phone?: string;
+    };
+  }[];
+  items: {
+    _id: string;
+    shopOrderId: string;
+    productName: string;
+    packLabel: string;
+    quantity: number;
+    unitPrice: number;
+    lineTotal: number;
+  }[];
+  statusHistory: {
+    _id: string;
+    fromStatus?: string;
+    toStatus: string;
+    note?: string;
+    createdAt: string;
+  }[];
+}
+
 export const customerService = {
   async fetchCatalog(token?: string): Promise<CustomerCatalogSnapshot> {
     if (appEnv.useMockData) {
@@ -213,19 +288,22 @@ export const customerService = {
   async placeMultiShopOrder(
     payload: PlaceOrderRequest,
     token?: string
-  ): Promise<CustomerOrderRecord> {
+  ): Promise<PlaceOrderOutcome> {
     if (appEnv.useMockData) {
       return {
-        id: `ord-${Date.now()}`,
-        orderNumber: `#AB-${Math.floor(8510 + Math.random() * 400)}`,
-        shopSummary: `${payload.shopIds?.length ?? 1} local shops`,
-        itemsSummary: 'Combined multi-shop checkout',
-        totalAmount: 640,
-        savingsAmount: 40,
-        status: 'Confirmed',
-        placedAtText: 'Just now',
-        paymentLabel: `Paid (${payload.paymentMethod})`,
-        isGroupOrder: true,
+        requiresRazorpayPayment: false,
+        order: {
+          id: `ord-${Date.now()}`,
+          orderNumber: `#AB-${Math.floor(8510 + Math.random() * 400)}`,
+          shopSummary: `${payload.shopIds?.length ?? 1} local shops`,
+          itemsSummary: 'Combined multi-shop checkout',
+          totalAmount: 640,
+          savingsAmount: 40,
+          status: 'Confirmed',
+          placedAtText: 'Just now',
+          paymentLabel: `Paid (${payload.paymentMethod})`,
+          isGroupOrder: true,
+        },
       };
     }
 
@@ -240,6 +318,8 @@ export const customerService = {
 
     const created = checkoutResponse.data;
     const isOnlineGateway = payload.paymentMethod !== 'COD';
+    let requiresRazorpayPayment = false;
+    let checkoutUrl: string | undefined;
 
     if (isOnlineGateway && created.gatewayOrder?.mode === 'sandbox' && token) {
       const sbxProof = await requestJson<
@@ -259,29 +339,107 @@ export const customerService = {
         body: { orderId: created.order._id, ...sbxProof.data },
         token,
       });
+    } else if (isOnlineGateway && created.gatewayOrder?.mode === 'live' && token) {
+      const session = await this.createRazorpayCheckoutSession(created.order._id, token);
+      if (!session.alreadyCaptured && session.checkoutPath) {
+        requiresRazorpayPayment = true;
+        checkoutUrl = `${appEnv.apiBaseUrl}${session.checkoutPath}`;
+      }
     }
 
     const ordersList = await requestJson<ApiResponse<CustomerOrderRecord[]>>('/orders', {
       token,
     });
     const matched = ordersList.data.find((entry) => entry.id === created.order._id);
-    if (matched) return matched;
+    if (matched) {
+      return {
+        order: matched,
+        requiresRazorpayPayment:
+          requiresRazorpayPayment || matched.rawStatus === 'PENDING_PAYMENT',
+        checkoutUrl,
+      };
+    }
 
+    const isPendingOnline = isOnlineGateway && requiresRazorpayPayment;
     return {
-      id: created.order._id,
-      orderNumber: created.order.orderNumber,
-      shopSummary: 'Local Kirana',
-      itemsSummary: 'Combined multi-shop checkout',
-      totalAmount: created.order.payableTotal,
-      savingsAmount: created.order.groupSavingsAmount,
-      status: 'Confirmed',
-      placedAtText: 'Just now',
-      paymentLabel:
-        payload.paymentMethod === 'COD'
-          ? 'COD'
-          : `Paid (${payload.paymentMethod})`,
-      isGroupOrder: created.order.isGroupOrder,
+      requiresRazorpayPayment: isPendingOnline,
+      checkoutUrl,
+      order: {
+        id: created.order._id,
+        orderNumber: created.order.orderNumber,
+        shopSummary: 'Local Kirana',
+        itemsSummary: 'Combined multi-shop checkout',
+        totalAmount: created.order.payableTotal,
+        savingsAmount: created.order.groupSavingsAmount,
+        status: isPendingOnline ? 'Pending Payment' : 'Confirmed',
+        rawStatus: isPendingOnline ? 'PENDING_PAYMENT' : created.order.overallStatus,
+        paymentMethod: payload.paymentMethod,
+        paymentStatus: isPendingOnline ? 'PENDING' : 'CAPTURED',
+        placedAtText: 'Just now',
+        paymentLabel:
+          payload.paymentMethod === 'COD'
+            ? 'COD'
+            : isPendingOnline
+              ? `Payment Pending (${payload.paymentMethod})`
+              : `Paid (${payload.paymentMethod})`,
+        isGroupOrder: created.order.isGroupOrder,
+      },
     };
+  },
+
+  async createRazorpayCheckoutSession(
+    orderId: string,
+    token: string
+  ): Promise<RazorpayCheckoutSessionPayload> {
+    const apiResponse = await requestJson<ApiResponse<RazorpayCheckoutSessionPayload>>(
+      '/payments/checkout-session',
+      {
+        method: 'POST',
+        body: { orderId },
+        token,
+      }
+    );
+    return apiResponse.data;
+  },
+
+  async fetchOrderPaymentStatus(
+    orderId: string,
+    token: string
+  ): Promise<OrderPaymentStatusPayload> {
+    const apiResponse = await requestJson<ApiResponse<OrderPaymentStatusPayload>>(
+      `/payments/orders/${orderId}/status`,
+      { token }
+    );
+    return apiResponse.data;
+  },
+
+  async fetchOrderDetails(
+    orderId: string,
+    token: string
+  ): Promise<CustomerOrderDetailPayload> {
+    const apiResponse = await requestJson<ApiResponse<CustomerOrderDetailPayload>>(
+      `/orders/${orderId}`,
+      { token }
+    );
+    return apiResponse.data;
+  },
+
+  async issueHandoverQr(packageId: string, token: string) {
+    const apiResponse = await requestJson<
+      ApiResponse<{
+        packageId: string;
+        packageCode: string;
+        purpose: 'HANDOVER';
+        token: string;
+        qrDataUrl: string;
+        expiresAt: string;
+      }>
+    >(`/qr/package/${packageId}/issue`, {
+      method: 'POST',
+      body: { purpose: 'HANDOVER' },
+      token,
+    });
+    return apiResponse.data;
   },
 
   async fetchOrders(token: string): Promise<CustomerOrderRecord[]> {

@@ -17,7 +17,10 @@ export function DeliveryHomeScreen() {
   const router = useRouter();
   const isOnline = useDeliveryStore((state) => state.isOnline);
   const todayDeliveries = useDeliveryStore((state) => state.todayDeliveries);
+  const partnerZone = useDeliveryStore((state) => state.partnerZone);
+  const partnerRating = useDeliveryStore((state) => state.partnerRating);
   const todayEarnings = useDeliveryStore((state) => state.todayEarnings);
+  const availableBalance = useDeliveryStore((state) => state.availableBalance);
   const completedOrders = useDeliveryStore((state) => state.completedOrders);
   const assignments = useDeliveryStore((state) => state.assignments);
   const syncError = useDeliveryStore((state) => state.syncError);
@@ -29,6 +32,9 @@ export function DeliveryHomeScreen() {
     : undefined;
   const pendingAssignments = assignments.filter((assignment) => assignment.status === 'new');
   const nextPendingAssignment = isOnline ? pendingAssignments[0] : undefined;
+  const completedDistanceKm = assignments
+    .filter((assignment) => assignment.status === 'completed')
+    .reduce((sum, assignment) => sum + (assignment.totalDistanceKm || 0), 0);
 
   return (
     <View style={styles.screenContainer}>
@@ -53,14 +59,18 @@ export function DeliveryHomeScreen() {
             <MetricCard
               label="TODAY'S DELIVERIES"
               value={String(todayDeliveries)}
-              subtitle="28.4 km"
+              subtitle={
+                completedDistanceKm > 0
+                  ? `${completedDistanceKm.toFixed(1)} km`
+                  : 'Ready for trips'
+              }
               subtitleColor={palette.primary}
             />
             <MetricCard
               label="TODAY'S EARNINGS"
               value={formatRupees(todayEarnings)}
               valueColor={palette.primary}
-              subtitle="+₹90 tip"
+              subtitle={`Wallet ${formatRupees(availableBalance)}`}
               subtitleColor={palette.primary}
               onPress={() => router.push('/(delivery)/earnings')}
             />
@@ -69,7 +79,7 @@ export function DeliveryHomeScreen() {
             <MetricCard
               label="COMPLETED ORDERS"
               value={String(completedOrders)}
-              subtitle="100% on-time"
+              subtitle={completedOrders > 0 ? 'QR verified' : 'Shift started'}
             />
             <MetricCard
               label="PENDING ASSIGNMENTS"
@@ -99,10 +109,12 @@ export function DeliveryHomeScreen() {
             isOnline={isOnline}
             onViewAll={() => router.push('/(delivery)/requests')}
             onAcceptAssignment={() => {
-              if (isOnline) {
-                acceptAssignment(nextPendingAssignment.id);
-                router.push('/(delivery)/active-map');
-              }
+              if (!isOnline) return;
+              void acceptAssignment(nextPendingAssignment.id).then((accepted) => {
+                if (accepted) {
+                  router.push('/(delivery)/active-map');
+                }
+              });
             }}
           />
         ) : null}
@@ -110,9 +122,11 @@ export function DeliveryHomeScreen() {
         <View style={styles.performanceCard}>
           <View style={styles.performanceCopy}>
             <Text style={[typography.labelSm, styles.performanceLabel]}>DAILY PERFORMANCE</Text>
-            <Text style={[typography.titleMd, styles.titleText]}>4.9 ★ Partner Rating</Text>
+            <Text style={[typography.titleMd, styles.titleText]}>
+              {partnerRating.toFixed(1)} ★ Partner Rating
+            </Text>
             <Text style={[typography.bodySm, styles.subtitleText]}>
-              {isOnline ? 'Active on shift' : 'Offline'} • ₹280 away from bonus
+              {isOnline ? 'Active on shift' : 'Offline'} • {partnerZone}
             </Text>
           </View>
           <ActionButton

@@ -11,6 +11,8 @@ import type { DeliveryAssignment, DeliveryPayoutEntry } from '@/types/domain';
 
 interface DeliveryState {
   isOnline: boolean;
+  partnerZone: string;
+  partnerRating: number;
   todayDeliveries: number;
   todayEarnings: number;
   completedOrders: number;
@@ -22,8 +24,9 @@ interface DeliveryState {
   syncError: string | null;
   hydrateDeliveryWorkspace: (token?: string) => Promise<void>;
   toggleOnline: () => void;
-  acceptAssignment: (assignmentId: string) => void;
+  acceptAssignment: (assignmentId: string) => Promise<boolean>;
   rejectAssignment: (assignmentId: string) => void;
+  markOutForDelivery: (assignmentId: string) => Promise<boolean>;
   verifyPackageByCode: (assignmentId: string, packageCode?: string) => string | null;
   verifyPackageQrToken: (assignmentId: string, qrToken: string, purpose?: 'PICKUP' | 'HANDOVER') => Promise<string | null>;
   completeActiveDelivery: (assignmentId: string, handoverQrToken?: string) => Promise<void>;
@@ -36,6 +39,8 @@ function getToken(): string | undefined {
 
 export const useDeliveryStore = create<DeliveryState>((set, get) => ({
   isOnline: true,
+  partnerZone: 'Bengaluru Zone',
+  partnerRating: 5.0,
   todayDeliveries: 0,
   todayEarnings: 0,
   completedOrders: 0,
@@ -57,6 +62,8 @@ export const useDeliveryStore = create<DeliveryState>((set, get) => ({
 
       set({
         isOnline: workspace.partner?.isOnline ?? true,
+        partnerZone: workspace.partner?.zone ?? 'Bengaluru Zone',
+        partnerRating: workspace.partner?.rating ?? 5.0,
         todayDeliveries: workspace.partner?.todayDeliveries || calculatedDeliveries,
         todayEarnings: workspace.partner?.todayEarnings || calculatedEarnings,
         completedOrders: workspace.partner?.completedOrders || calculatedDeliveries,
@@ -93,22 +100,25 @@ export const useDeliveryStore = create<DeliveryState>((set, get) => ({
     set({ isOnline: nextOnline, syncError: null });
     const token = getToken();
     if (!appEnv.useMockData && token) {
-      deliveryService.updateDutyState(nextOnline, token).catch((error) => {
-        set({
-          isOnline: !nextOnline,
-          syncError: error instanceof Error ? error.message : 'Duty status update failed',
+      void deliveryService
+        .updateDutyState(nextOnline, token)
+        .then(() => get().hydrateDeliveryWorkspace(token))
+        .catch((error) => {
+          set({
+            isOnline: !nextOnline,
+            syncError: error instanceof Error ? error.message : 'Duty status update failed',
+          });
         });
-      });
     }
   },
 
-  acceptAssignment: (assignmentId) => {
+  acceptAssignment: async (assignmentId) => {
     if (!get().isOnline) {
       set({
         syncError:
           'You are currently offline. Switch duty status to Online to accept delivery assignments.',
       });
-      return;
+      return false;
     }
 
     const activeAssignment = get().assignments.find((a) => a.status === 'active');
@@ -117,7 +127,23 @@ export const useDeliveryStore = create<DeliveryState>((set, get) => ({
         syncError:
           'You already have an active delivery. Please complete your current delivery first before accepting another order.',
       });
-      return;
+      return false;
+    }
+
+    const token = getToken();
+    if (!appEnv.useMockData && token) {
+      try {
+        await deliveryService.acceptAssignment(assignmentId, token);
+        await get().hydrateDeliveryWorkspace(token);
+        set({ syncError: null });
+        return true;
+      } catch (error) {
+        await get().hydrateDeliveryWorkspace(token);
+        set({
+          syncError: error instanceof Error ? error.message : 'Unable to claim delivery request',
+        });
+        return false;
+      }
     }
 
     set((state) => ({
@@ -128,13 +154,7 @@ export const useDeliveryStore = create<DeliveryState>((set, get) => ({
           : assignment
       ),
     }));
-    const token = getToken();
-    if (!appEnv.useMockData && token) {
-      deliveryService.acceptAssignment(assignmentId, token).catch((error) => {
-        get().hydrateDeliveryWorkspace(token);
-        set({ syncError: error instanceof Error ? error.message : 'Accept failed' });
-      });
-    }
+    return true;
   },
 
   rejectAssignment: (assignmentId) => {
@@ -145,6 +165,24 @@ export const useDeliveryStore = create<DeliveryState>((set, get) => ({
     if (!appEnv.useMockData && token) {
       deliveryService.rejectAssignment(assignmentId, token).catch(() => {});
     }
+  },
+
+  markOutForDelivery: async (assignmentId) => {
+    const token = getToken();
+    if (!appEnv.useMockData && token) {
+      try {
+        await deliveryService.markOutForDelivery(assignmentId, token);
+        await get().hydrateDeliveryWorkspace(token);
+        return true;
+      } catch (error) {
+        set({
+          syncError:
+            error instanceof Error ? error.message : 'Unable to mark order out for delivery.',
+        });
+        return false;
+      }
+    }
+    return true;
   },
 
   verifyPackageByCode: (assignmentId, packageCode) => {
