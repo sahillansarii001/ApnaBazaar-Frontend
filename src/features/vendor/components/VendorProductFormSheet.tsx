@@ -5,11 +5,13 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { z } from 'zod';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { AppIcon } from '@/components/common/AppIcon';
+import { OptionalImageField } from '@/components/forms/OptionalImageField';
 import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
 import { useVendorStore } from '@/store/vendorStore';
 import { palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 import type { VendorInventoryItem } from '@/types/domain';
+import type { SelectedShopImage } from '@/utils/shopImagePicker';
 
 export const vendorProductFormSchema = z.object({
   name: z.string().trim().min(2, 'Enter product name'),
@@ -18,6 +20,7 @@ export const vendorProductFormSchema = z.object({
   price: z.number().min(1, 'Enter valid price'),
   stockCount: z.number().min(0),
   stockUnit: z.string().trim().min(1),
+  imageUrl: z.string().trim().optional(),
 });
 
 export type VendorProductFormValues = z.infer<typeof vendorProductFormSchema>;
@@ -37,6 +40,7 @@ export function VendorProductFormSheet({
 }: VendorProductFormSheetProps) {
   const customCategories = useVendorStore((state) => state.customCategories);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [selectedPhoto, setSelectedPhoto] = useState<SelectedShopImage | null>(null);
 
   const availableCategories =
     customCategories.length > 0
@@ -57,12 +61,14 @@ export function VendorProductFormSheet({
       price: 60,
       stockCount: 50,
       stockUnit: 'kg',
+      imageUrl: '',
     },
   });
 
   useEffect(() => {
     if (!visible) return;
     setIsDropdownOpen(false);
+    setSelectedPhoto(null);
     if (editingProduct) {
       reset({
         name: editingProduct.name,
@@ -71,7 +77,15 @@ export function VendorProductFormSheet({
         price: editingProduct.price,
         stockCount: editingProduct.stockCount,
         stockUnit: editingProduct.stockUnit,
+        imageUrl: editingProduct.imageUrl ?? '',
       });
+      if (editingProduct.imageUrl) {
+        setSelectedPhoto({
+          previewUri: editingProduct.imageUrl,
+          dataUrl: editingProduct.imageUrl,
+          fileName: 'product-photo.jpg',
+        });
+      }
     } else {
       reset({
         name: '',
@@ -80,17 +94,34 @@ export function VendorProductFormSheet({
         price: 60,
         stockCount: 50,
         stockUnit: 'kg',
+        imageUrl: '',
       });
     }
   }, [availableCategories, editingProduct, reset, visible]);
+
+  const handleCustomSubmit = (values: VendorProductFormValues) => {
+    onSubmitForm({
+      ...values,
+      imageUrl: selectedPhoto?.dataUrl ?? selectedPhoto?.previewUri ?? values.imageUrl,
+    });
+  };
 
   return (
     <BottomSheetModal
       visible={visible}
       title={editingProduct ? 'Edit Inventory Item' : 'Add New Product'}
-      subtitle="Update shop price, category, and live stock count"
+      subtitle="Update shop price, category, photo, and live stock count"
       onClose={onClose}
     >
+      <OptionalImageField
+        title="Product Photo"
+        subtitle="Upload product image to Cloudinary storage"
+        uploadLabel="Select Product Photo"
+        icon="add_a_photo"
+        value={selectedPhoto}
+        onChange={setSelectedPhoto}
+      />
+
       <View style={styles.fieldGroup}>
         <Text style={[typography.labelMd, styles.titleText]}>Product Name *</Text>
         <Controller
@@ -249,7 +280,7 @@ export function VendorProductFormSheet({
 
       <ActionButton
         label={editingProduct ? 'Save Changes' : 'Publish Product'}
-        onPress={handleSubmit(onSubmitForm)}
+        onPress={handleSubmit(handleCustomSubmit)}
       />
     </BottomSheetModal>
   );

@@ -226,6 +226,7 @@ export interface VendorInventoryItem {
   isLowStock: boolean;
   isActive: boolean;
   imageKey: StitchImageKey;
+  imageUrl?: string;
 }
 
 export interface VendorTransaction {
