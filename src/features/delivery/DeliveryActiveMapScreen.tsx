@@ -31,27 +31,38 @@ export function DeliveryActiveMapScreen() {
     );
   }
 
+  const isOutForDelivery =
+    activeAssignment.tagLabel.includes('Out for Delivery') ||
+    activeAssignment.tagLabel.includes('Customer Drop') ||
+    activeAssignment.packages.every((pkg) => pkg.verified);
+
   return (
     <View style={styles.screenContainer}>
       <ContextualHeader
-        title={`${activeAssignment.orderNumber} • Pickup`}
-        subtitle={`En route to ${activeAssignment.pickupShopName}`}
+        title={`${activeAssignment.orderNumber} • ${isOutForDelivery ? 'Customer Drop' : 'Shop Pickup'}`}
+        subtitle={
+          isOutForDelivery
+            ? `En route to ${activeAssignment.dropTitle}`
+            : `En route to ${activeAssignment.pickupShopName}`
+        }
         monoSubtitle
         onBack={() => router.back()}
         rightSlot={
           <View style={styles.etaColumn}>
             <Text style={[typography.titleMd, typography.tabular, styles.primaryText]}>
-              4 mins
+              {isOutForDelivery ? '8 mins' : '4 mins'}
             </Text>
             <Text style={[typography.bodySm, typography.tabular, styles.mutedText]}>
-              {activeAssignment.pickupDistanceText}
+              {isOutForDelivery
+                ? `${activeAssignment.totalDistanceKm} km total`
+                : activeAssignment.pickupDistanceText}
             </Text>
           </View>
         }
       />
 
       <RouteMapCanvas
-        pickupShopName={activeAssignment.pickupShopName}
+        pickupShopName={isOutForDelivery ? activeAssignment.dropTitle : activeAssignment.pickupShopName}
         isRecentered={isRecentered}
         onToggleRecenter={() => setIsRecentered((wasCentered) => !wasCentered)}
       />
@@ -61,8 +72,12 @@ export function DeliveryActiveMapScreen() {
         onCallCustomer={() =>
           Linking.openURL(`tel:${activeAssignment.dropCustomerPhone}`).catch(() => {})
         }
-        onOpenOrderInfo={() => router.push('/(delivery)/shop-pickup')}
-        onMarkArrived={() => router.push('/(delivery)/shop-pickup')}
+        onOpenOrderInfo={() =>
+          router.push(isOutForDelivery ? '/(delivery)/customer-delivery' : '/(delivery)/shop-pickup')
+        }
+        onMarkArrived={() =>
+          router.push(isOutForDelivery ? '/(delivery)/customer-delivery' : '/(delivery)/shop-pickup')
+        }
       />
     </View>
   );
