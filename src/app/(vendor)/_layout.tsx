@@ -8,7 +8,7 @@ import { useVendorStore } from '@/store/vendorStore';
 const VENDOR_TABS: RoleTabItem[] = [
   { routeName: 'index', label: 'Home', icon: 'home' },
   { routeName: 'orders', label: 'Orders', icon: 'receipt_long' },
-  { routeName: 'products', label: 'Products', icon: 'inventory_2' },
+  { routeName: 'products', label: 'Products & Categories', icon: 'inventory_2' },
   { routeName: 'group-deals', label: 'Group Deals', icon: 'groups' },
   { routeName: 'earnings', label: 'Profile', icon: 'person' },
 ];

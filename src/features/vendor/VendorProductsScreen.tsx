@@ -5,7 +5,6 @@ import { ActionButton } from '@/components/buttons/ActionButton';
 import { AppIcon } from '@/components/common/AppIcon';
 import { EmptyState } from '@/components/common/EmptyState';
 import { StatusBadge } from '@/components/common/StatusBadge';
-import { FilterChipRow } from '@/components/forms/FilterChipRow';
 import { SearchField } from '@/components/forms/SearchField';
 import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
 import { VendorInventoryCard } from '@/features/vendor/components/VendorInventoryCard';
@@ -31,7 +30,9 @@ export function VendorProductsScreen() {
 
   const [activeSubTab, setActiveSubTab] = useState<SubPageTab>('products');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedFilterId, setSelectedFilterId] = useState('all');
+  const [categorySearchQuery, setCategorySearchQuery] = useState('');
+  const [selectedFilterCategory, setSelectedFilterCategory] = useState('all');
+  const [isCategoryDropdownOpen, setIsCategoryDropdownOpen] = useState(false);
   const [isProductSheetOpen, setIsProductSheetOpen] = useState(false);
   const [isAddCategoryOpen, setIsAddCategoryOpen] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
@@ -47,30 +48,27 @@ export function VendorProductsScreen() {
       ? customCategories
       : ['Rice & Grains', 'Atta & Flour', 'Daal & Pulses', 'Oil & Ghee', 'Dairy & Fresh'];
 
-  const filterChips = useMemo(() => {
-    const categoryChips = availableCategories.map((cat) => ({ id: cat, label: cat }));
-    return [
-      { id: 'all', label: `All (${products.length})` },
-      ...categoryChips,
-      { id: 'low', label: `Low Stock (${lowStockCount})` },
-    ];
-  }, [availableCategories, lowStockCount, products.length]);
-
   const matchingInventoryItems = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLowerCase();
     return products.filter((inventoryItem) => {
       const matchesFilter =
-        selectedFilterId === 'all' ||
-        (selectedFilterId === 'low'
+        selectedFilterCategory === 'all' ||
+        (selectedFilterCategory === 'low'
           ? inventoryItem.isLowStock
-          : inventoryItem.category === selectedFilterId);
+          : inventoryItem.category === selectedFilterCategory);
       const matchesSearch =
         normalizedQuery.length === 0 ||
         inventoryItem.name.toLowerCase().includes(normalizedQuery) ||
         inventoryItem.category.toLowerCase().includes(normalizedQuery);
       return matchesFilter && matchesSearch;
     });
-  }, [products, searchQuery, selectedFilterId]);
+  }, [products, searchQuery, selectedFilterCategory]);
+
+  const matchingCategories = useMemo(() => {
+    const query = categorySearchQuery.trim().toLowerCase();
+    if (!query) return availableCategories;
+    return availableCategories.filter((cat) => cat.toLowerCase().includes(query));
+  }, [availableCategories, categorySearchQuery]);
 
   const handleOpenCreateModal = () => {
     setEditingProduct(null);
@@ -116,7 +114,7 @@ export function VendorProductsScreen() {
       <View style={[styles.stickyHeader, { paddingTop: Math.max(insets.top, 10) }]}>
         <View style={styles.headerTopRow}>
           <View>
-            <Text style={[typography.headlineMd, styles.titleText]}>Catalog &amp; Products</Text>
+            <Text style={[typography.headlineMd, styles.titleText]}>Products &amp; Categories</Text>
             <Text style={[typography.bodySm, typography.tabular, styles.subtitleText]}>
               {products.length} items listed • {availableCategories.length} categories
             </Text>
@@ -126,7 +124,10 @@ export function VendorProductsScreen() {
 
         <View style={styles.subTabBar}>
           <Pressable
-            onPress={() => setActiveSubTab('products')}
+            onPress={() => {
+              setActiveSubTab('products');
+              setIsCategoryDropdownOpen(false);
+            }}
             style={[styles.subTabPill, activeSubTab === 'products' && styles.subTabPillActive]}
           >
             <AppIcon
@@ -145,7 +146,10 @@ export function VendorProductsScreen() {
           </Pressable>
 
           <Pressable
-            onPress={() => setActiveSubTab('categories')}
+            onPress={() => {
+              setActiveSubTab('categories');
+              setIsCategoryDropdownOpen(false);
+            }}
             style={[styles.subTabPill, activeSubTab === 'categories' && styles.subTabPillActive]}
           >
             <AppIcon
@@ -172,13 +176,69 @@ export function VendorProductsScreen() {
               placeholder="Search products, brand, or SKU..."
             />
 
-            <FilterChipRow
-              options={filterChips}
-              selectedId={selectedFilterId}
-              onSelect={setSelectedFilterId}
-            />
+            <View style={styles.dropdownFilterBox}>
+              <Pressable
+                onPress={() => setIsCategoryDropdownOpen((prev) => !prev)}
+                style={styles.dropdownFilterTrigger}
+              >
+                <View style={styles.triggerLeft}>
+                  <AppIcon name="filter_list" size={18} color={palette.primary} />
+                  <Text style={[typography.labelLg, styles.titleText]}>
+                    Category Filter: {selectedFilterCategory === 'all' ? 'All Categories' : selectedFilterCategory === 'low' ? 'Low Stock' : selectedFilterCategory}
+                  </Text>
+                </View>
+                <AppIcon
+                  name={isCategoryDropdownOpen ? 'keyboard_arrow_up' : 'keyboard_arrow_down'}
+                  size={20}
+                  color={palette.onSurfaceVariant}
+                />
+              </Pressable>
+
+              {isCategoryDropdownOpen ? (
+                <View style={styles.dropdownFilterMenu}>
+                  {[
+                    { id: 'all', label: `All Categories (${products.length})` },
+                    { id: 'low', label: `Low Stock Items (${lowStockCount})` },
+                    ...availableCategories.map((cat) => ({ id: cat, label: cat })),
+                  ].map((option) => {
+                    const isSelected = selectedFilterCategory === option.id;
+                    return (
+                      <Pressable
+                        key={option.id}
+                        onPress={() => {
+                          setSelectedFilterCategory(option.id);
+                          setIsCategoryDropdownOpen(false);
+                        }}
+                        style={[
+                          styles.dropdownFilterOption,
+                          isSelected && styles.dropdownFilterOptionActive,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            typography.bodyMd,
+                            { color: isSelected ? palette.primary : palette.onSurface },
+                          ]}
+                        >
+                          {option.label}
+                        </Text>
+                        {isSelected ? (
+                          <AppIcon name="check" size={18} color={palette.primary} />
+                        ) : null}
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ) : null}
+            </View>
           </>
-        ) : null}
+        ) : (
+          <SearchField
+            value={categorySearchQuery}
+            onChangeText={setCategorySearchQuery}
+            placeholder="Search categories..."
+          />
+        )}
       </View>
 
       <ScrollView
@@ -209,33 +269,41 @@ export function VendorProductsScreen() {
           <View style={styles.categoriesSection}>
             <View style={styles.categoryCardHeader}>
               <Text style={[typography.titleMd, styles.titleText]}>
-                Shop Product Categories ({availableCategories.length})
+                Vendor Product Categories ({matchingCategories.length})
               </Text>
               <Text style={[typography.bodySm, styles.subtitleText]}>
-                Categories added here will immediately appear in the dropdown when adding a product.
+                Categories created here will immediately appear in the dropdown when publishing a product.
               </Text>
             </View>
 
-            {availableCategories.map((catName, index) => {
-              const categoryProductCount = products.filter(
-                (p) => p.category.toLowerCase() === catName.toLowerCase()
-              ).length;
+            {matchingCategories.length === 0 ? (
+              <EmptyState
+                icon="category"
+                title="No categories match your search"
+                description="Tap + Add Category to create a new category for your shop."
+              />
+            ) : (
+              matchingCategories.map((catName, index) => {
+                const categoryProductCount = products.filter(
+                  (p) => p.category.toLowerCase() === catName.toLowerCase()
+                ).length;
 
-              return (
-                <View key={`${catName}_${index}`} style={styles.categoryRowCard}>
-                  <View style={styles.categoryIconCircle}>
-                    <AppIcon name="category" size={22} color={palette.primary} />
+                return (
+                  <View key={`${catName}_${index}`} style={styles.categoryRowCard}>
+                    <View style={styles.categoryIconCircle}>
+                      <AppIcon name="category" size={22} color={palette.primary} />
+                    </View>
+                    <View style={styles.categoryMeta}>
+                      <Text style={[typography.titleMd, styles.titleText]}>{catName}</Text>
+                      <Text style={[typography.bodySm, styles.subtitleText]}>
+                        {categoryProductCount} {categoryProductCount === 1 ? 'product' : 'products'} listed
+                      </Text>
+                    </View>
+                    <StatusBadge label="Active" tone="soft" pill />
                   </View>
-                  <View style={styles.categoryMeta}>
-                    <Text style={[typography.titleMd, styles.titleText]}>{catName}</Text>
-                    <Text style={[typography.bodySm, styles.subtitleText]}>
-                      {categoryProductCount} {categoryProductCount === 1 ? 'product' : 'products'} listed
-                    </Text>
-                  </View>
-                  <StatusBadge label="Active" tone="soft" pill />
-                </View>
-              );
-            })}
+                );
+              })
+            )}
           </View>
         )}
       </ScrollView>
@@ -346,6 +414,45 @@ const styles = StyleSheet.create({
   },
   subtitleText: {
     color: palette.onSurfaceVariant,
+  },
+  dropdownFilterBox: {
+    gap: 4,
+  },
+  dropdownFilterTrigger: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: palette.background,
+    borderWidth: 1,
+    borderColor: palette.outlineVariant,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.gutterMd,
+    height: 42,
+  },
+  triggerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.gutterXs,
+  },
+  dropdownFilterMenu: {
+    backgroundColor: palette.surface,
+    borderWidth: 1,
+    borderColor: palette.outlineVariant,
+    borderRadius: radii.md,
+    overflow: 'hidden',
+    marginTop: 4,
+  },
+  dropdownFilterOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.gutterMd,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: palette.outlineVariant,
+  },
+  dropdownFilterOptionActive: {
+    backgroundColor: palette.surfaceContainerLow,
   },
   scrollView: {
     flex: 1,

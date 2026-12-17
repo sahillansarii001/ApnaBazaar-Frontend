@@ -1,10 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { z } from 'zod';
 import { ActionButton } from '@/components/buttons/ActionButton';
-import { StatusBadge } from '@/components/common/StatusBadge';
+import { AppIcon } from '@/components/common/AppIcon';
 import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
 import { useVendorStore } from '@/store/vendorStore';
 import { palette, radii, spacing } from '@/theme/tokens';
@@ -36,6 +36,7 @@ export function VendorProductFormSheet({
   onClose,
 }: VendorProductFormSheetProps) {
   const customCategories = useVendorStore((state) => state.customCategories);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   const availableCategories =
     customCategories.length > 0
@@ -61,6 +62,7 @@ export function VendorProductFormSheet({
 
   useEffect(() => {
     if (!visible) return;
+    setIsDropdownOpen(false);
     if (editingProduct) {
       reset({
         name: editingProduct.name,
@@ -116,35 +118,54 @@ export function VendorProductFormSheet({
           control={control}
           name="category"
           render={({ field: { onChange, value } }) => (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.categoryPickerList}
-            >
-              {availableCategories.map((catName) => {
-                const isSelected = value === catName;
-                return (
-                  <Pressable
-                    key={catName}
-                    onPress={() => onChange(catName)}
-                    style={[
-                      styles.categoryOptionChip,
-                      isSelected && styles.categoryOptionChipSelected,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        typography.labelMd,
-                        { color: isSelected ? palette.onPrimary : palette.onSurface },
-                      ]}
-                    >
-                      {catName}
-                    </Text>
-                    {isSelected ? <StatusBadge label="Selected" tone="soft" /> : null}
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
+            <View style={styles.dropdownContainer}>
+              <Pressable
+                onPress={() => setIsDropdownOpen((prev) => !prev)}
+                style={styles.dropdownTrigger}
+              >
+                <Text style={[typography.bodyMd, styles.titleText]}>
+                  {value || 'Select a Category'}
+                </Text>
+                <AppIcon
+                  name={isDropdownOpen ? 'keyboard_arrow_up' : 'keyboard_arrow_down'}
+                  size={22}
+                  color={palette.onSurfaceVariant}
+                />
+              </Pressable>
+
+              {isDropdownOpen ? (
+                <View style={styles.dropdownMenu}>
+                  {availableCategories.map((catName) => {
+                    const isSelected = value === catName;
+                    return (
+                      <Pressable
+                        key={catName}
+                        onPress={() => {
+                          onChange(catName);
+                          setIsDropdownOpen(false);
+                        }}
+                        style={[
+                          styles.dropdownMenuItem,
+                          isSelected && styles.dropdownMenuItemActive,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            typography.bodyMd,
+                            { color: isSelected ? palette.primary : palette.onSurface },
+                          ]}
+                        >
+                          {catName}
+                        </Text>
+                        {isSelected ? (
+                          <AppIcon name="check" size={18} color={palette.primary} />
+                        ) : null}
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ) : null}
+            </View>
           )}
         />
         {errors.category ? (
@@ -258,24 +279,39 @@ const styles = StyleSheet.create({
     height: 44,
     color: palette.onSurface,
   },
-  categoryPickerList: {
-    gap: spacing.gutterSm,
-    paddingVertical: 4,
+  dropdownContainer: {
+    gap: 4,
   },
-  categoryOptionChip: {
+  dropdownTrigger: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.gutterXs,
-    paddingHorizontal: spacing.gutterMd,
-    paddingVertical: 8,
-    borderRadius: radii.md,
-    backgroundColor: palette.surfaceContainerLow,
+    justifyContent: 'space-between',
+    backgroundColor: palette.background,
     borderWidth: 1,
     borderColor: palette.outlineVariant,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.gutterMd,
+    height: 44,
   },
-  categoryOptionChipSelected: {
-    backgroundColor: palette.primary,
-    borderColor: palette.primary,
+  dropdownMenu: {
+    backgroundColor: palette.surface,
+    borderWidth: 1,
+    borderColor: palette.outlineVariant,
+    borderRadius: radii.md,
+    overflow: 'hidden',
+    marginTop: 4,
+  },
+  dropdownMenuItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.gutterMd,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: palette.outlineVariant,
+  },
+  dropdownMenuItemActive: {
+    backgroundColor: palette.surfaceContainerLow,
   },
   errorText: {
     color: palette.error,
