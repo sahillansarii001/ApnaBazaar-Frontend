@@ -3,7 +3,6 @@ import { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -23,6 +22,8 @@ import { useSuperAdminStore } from '@/store/superAdminStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 import type { SupportTicketRecord, SupportTicketStatus } from '@/types/domain';
+import { RefreshableScrollView } from '@/components/common/RefreshableScrollView';
+import { useWorkspaceRefresh } from '@/hooks/useWorkspaceRefresh';
 
 type TicketFilter = 'ALL' | SupportTicketStatus;
 
@@ -196,6 +197,9 @@ export function SuperAdminSupportScreen() {
 
   const unresolvedTotal = counts.open + counts.inProgress + counts.escalated;
 
+  const { refreshing, onRefresh } = useWorkspaceRefresh();
+
+
   return (
     <View style={styles.screen}>
       <ContextualHeader
@@ -224,7 +228,7 @@ export function SuperAdminSupportScreen() {
         />
       </View>
 
-      <ScrollView
+      <RefreshableScrollView refreshing={refreshing} onRefresh={onRefresh} isLoading={isLoading}
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -326,7 +330,7 @@ export function SuperAdminSupportScreen() {
             </Pressable>
           ))
         )}
-      </ScrollView>
+      </RefreshableScrollView>
 
       <BottomSheetModal
         visible={Boolean(selectedTicket)}

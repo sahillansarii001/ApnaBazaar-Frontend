@@ -282,6 +282,10 @@ export interface DeliveryAssignment {
   pickupShopPhone?: string;
   pickupAddressLine: string;
   pickupDistanceText: string;
+  pickupLatitude?: number;
+  pickupLongitude?: number;
+  dropLatitude?: number;
+  dropLongitude?: number;
   dropTitle: string;
   dropAddressLine: string;
   dropCustomerName: string;

@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { z } from 'zod';
 import { ActionButton } from '@/components/buttons/ActionButton';
@@ -15,6 +15,8 @@ import {
 import { useSessionStore } from '@/store/sessionStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
+import { RefreshableScrollView } from '@/components/common/RefreshableScrollView';
+import { useWorkspaceRefresh } from '@/hooks/useWorkspaceRefresh';
 
 const signInFormSchema = z.object({
   identifier: z
@@ -115,8 +117,11 @@ export function RolePortalScreen({ onBrowseBack }: RolePortalScreenProps = {}) {
     }
   });
 
+  const { refreshing, onRefresh, isLoading } = useWorkspaceRefresh();
+
+
   return (
-    <ScrollView
+    <RefreshableScrollView refreshing={refreshing} onRefresh={onRefresh} isLoading={isLoading}
       style={styles.screen}
       contentContainerStyle={[
         styles.scrollContent,
@@ -313,7 +318,7 @@ export function RolePortalScreen({ onBrowseBack }: RolePortalScreenProps = {}) {
           </Text>
         </Pressable>
       </View>
-    </ScrollView>
+    </RefreshableScrollView>
   );
 }
 

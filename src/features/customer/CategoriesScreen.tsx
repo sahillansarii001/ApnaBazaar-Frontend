@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconCircleButton } from '@/components/buttons/IconCircleButton';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -14,6 +14,8 @@ import {
 import { useCustomerStore } from '@/store/customerStore';
 import { palette, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
+import { RefreshableScrollView } from '@/components/common/RefreshableScrollView';
+import { useWorkspaceRefresh } from '@/hooks/useWorkspaceRefresh';
 
 export function CategoriesScreen() {
   const insets = useSafeAreaInsets();
@@ -48,6 +50,9 @@ export function CategoriesScreen() {
     });
   }, [products, selectedCategoryId, searchQuery]);
 
+  const { refreshing, onRefresh, isLoading } = useWorkspaceRefresh();
+
+
   return (
     <View style={styles.screenContainer}>
       <View style={[styles.stickyHeader, { paddingTop: Math.max(insets.top, 10) }]}>
@@ -79,7 +84,7 @@ export function CategoriesScreen() {
         />
       </View>
 
-      <ScrollView
+      <RefreshableScrollView refreshing={refreshing} onRefresh={onRefresh} isLoading={isLoading}
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -119,7 +124,7 @@ export function CategoriesScreen() {
             })}
           </View>
         )}
-      </ScrollView>
+      </RefreshableScrollView>
     </View>
   );
 }

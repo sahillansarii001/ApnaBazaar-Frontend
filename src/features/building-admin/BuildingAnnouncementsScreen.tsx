@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { AnnouncementCard } from '@/features/building-admin/components/AnnouncementCard';
@@ -11,6 +11,8 @@ import { useBuildingAdminStore } from '@/store/buildingAdminStore';
 import { palette, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 import type { BuildingAnnouncement } from '@/types/domain';
+import { RefreshableScrollView } from '@/components/common/RefreshableScrollView';
+import { useWorkspaceRefresh } from '@/hooks/useWorkspaceRefresh';
 
 export function BuildingAnnouncementsScreen() {
   const insets = useSafeAreaInsets();
@@ -44,6 +46,9 @@ export function BuildingAnnouncementsScreen() {
     setIsFormSheetOpen(false);
   };
 
+  const { refreshing, onRefresh, isLoading } = useWorkspaceRefresh();
+
+
   return (
     <View style={styles.screenContainer}>
       <View style={[styles.stickyHeader, { paddingTop: Math.max(insets.top, 10) }]}>
@@ -56,7 +61,7 @@ export function BuildingAnnouncementsScreen() {
         <ActionButton label="+ Create" compact onPress={handleOpenCreateModal} />
       </View>
 
-      <ScrollView
+      <RefreshableScrollView refreshing={refreshing} onRefresh={onRefresh} isLoading={isLoading}
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -69,7 +74,7 @@ export function BuildingAnnouncementsScreen() {
             onDelete={deleteAnnouncement}
           />
         ))}
-      </ScrollView>
+      </RefreshableScrollView>
 
       <AnnouncementFormSheet
         visible={isFormSheetOpen}

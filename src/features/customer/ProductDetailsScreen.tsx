@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { IconCircleButton } from '@/components/buttons/IconCircleButton';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -15,8 +15,12 @@ import { useCustomerStore } from '@/store/customerStore';
 import { palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 import { formatUnitRate } from '@/utils/formatters';
+import { RefreshableScrollView } from '@/components/common/RefreshableScrollView';
+import { useWorkspaceRefresh } from '@/hooks/useWorkspaceRefresh';
 
 export function ProductDetailsScreen() {
+  const { refreshing, onRefresh, isLoading } = useWorkspaceRefresh();
+
   const router = useRouter();
   const { productId } = useLocalSearchParams<{ productId: string }>();
   const products = useCustomerStore((state) => state.products);
@@ -77,6 +81,7 @@ export function ProductDetailsScreen() {
     router.push('/(customer)/group-deals');
   };
 
+
   return (
     <View style={styles.screenContainer}>
       <ContextualHeader
@@ -93,7 +98,7 @@ export function ProductDetailsScreen() {
         }
       />
 
-      <ScrollView
+      <RefreshableScrollView refreshing={refreshing} onRefresh={onRefresh} isLoading={isLoading}
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -173,7 +178,7 @@ export function ProductDetailsScreen() {
             onSelectShop={setSelectedShopId}
           />
         </View>
-      </ScrollView>
+      </RefreshableScrollView>
 
       <StickyFooterBar style={styles.dualFooter}>
         <ActionButton

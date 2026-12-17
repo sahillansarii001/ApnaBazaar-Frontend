@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -8,6 +8,8 @@ import { FilterChipRow } from '@/components/forms/FilterChipRow';
 import { useBuildingAdminStore } from '@/store/buildingAdminStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
+import { RefreshableScrollView } from '@/components/common/RefreshableScrollView';
+import { useWorkspaceRefresh } from '@/hooks/useWorkspaceRefresh';
 
 export function BuildingResidentsScreen() {
   const insets = useSafeAreaInsets();
@@ -39,6 +41,9 @@ export function BuildingResidentsScreen() {
     return residents.filter((residentRequest) => residentRequest.status === selectedFilter);
   }, [residents, selectedFilter]);
 
+  const { refreshing, onRefresh, isLoading } = useWorkspaceRefresh();
+
+
   return (
     <View style={styles.screen}>
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) }]}>
@@ -62,7 +67,7 @@ export function BuildingResidentsScreen() {
         />
       </View>
 
-      <ScrollView
+      <RefreshableScrollView refreshing={refreshing} onRefresh={onRefresh} isLoading={isLoading}
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -189,7 +194,7 @@ export function BuildingResidentsScreen() {
             );
           })
         )}
-      </ScrollView>
+      </RefreshableScrollView>
     </View>
   );
 }

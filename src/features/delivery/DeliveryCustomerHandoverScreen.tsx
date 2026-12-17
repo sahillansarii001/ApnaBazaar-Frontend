@@ -1,7 +1,7 @@
 import { useCameraPermissions } from 'expo-camera';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { AppIcon } from '@/components/common/AppIcon';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -14,8 +14,12 @@ import { useDeliveryStore } from '@/store/deliveryStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 import { formatRupees } from '@/utils/formatters';
+import { RefreshableScrollView } from '@/components/common/RefreshableScrollView';
+import { useWorkspaceRefresh } from '@/hooks/useWorkspaceRefresh';
 
 export function DeliveryCustomerHandoverScreen() {
+  const { refreshing, onRefresh, isLoading } = useWorkspaceRefresh();
+
   const router = useRouter();
   const assignments = useDeliveryStore((state) => state.assignments);
   const verifyPackageQrToken = useDeliveryStore((state) => state.verifyPackageQrToken);
@@ -134,6 +138,7 @@ export function DeliveryCustomerHandoverScreen() {
     }
   };
 
+
   return (
     <View style={styles.screen}>
       <ContextualHeader
@@ -144,7 +149,7 @@ export function DeliveryCustomerHandoverScreen() {
         rightSlot={<StatusBadge label={activeAssignment.paymentLabel} tone="primary" pill />}
       />
 
-      <ScrollView
+      <RefreshableScrollView refreshing={refreshing} onRefresh={onRefresh} isLoading={isLoading}
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -313,7 +318,7 @@ export function DeliveryCustomerHandoverScreen() {
             <Text style={[typography.bodySm, styles.errorText]}>{handoverError}</Text>
           ) : null}
         </View>
-      </ScrollView>
+      </RefreshableScrollView>
 
       <StickyFooterBar style={styles.stickyFooterOverride}>
         <ActionButton

@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { AppIcon } from '@/components/common/AppIcon';
@@ -14,6 +14,8 @@ import { useBuildingAdminStore } from '@/store/buildingAdminStore';
 import { useSessionStore } from '@/store/sessionStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
+import { RefreshableScrollView } from '@/components/common/RefreshableScrollView';
+import { useWorkspaceRefresh } from '@/hooks/useWorkspaceRefresh';
 
 export function BuildingProfileScreen() {
   const insets = useSafeAreaInsets();
@@ -58,6 +60,9 @@ export function BuildingProfileScreen() {
     }
   };
 
+  const { refreshing, onRefresh, isLoading } = useWorkspaceRefresh();
+
+
   return (
     <View style={styles.screen}>
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) }]}>
@@ -68,7 +73,7 @@ export function BuildingProfileScreen() {
         <StatusBadge label={approvalBadge.label} tone={approvalBadge.tone} pill />
       </View>
 
-      <ScrollView
+      <RefreshableScrollView refreshing={refreshing} onRefresh={onRefresh} isLoading={isLoading}
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -182,7 +187,7 @@ export function BuildingProfileScreen() {
             router.replace('/(auth)/role-portal');
           }}
         />
-      </ScrollView>
+      </RefreshableScrollView>
 
       <BottomSheetModal
         visible={editOpen}

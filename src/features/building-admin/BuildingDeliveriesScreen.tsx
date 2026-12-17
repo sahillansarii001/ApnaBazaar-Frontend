@@ -1,4 +1,4 @@
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon } from '@/components/common/AppIcon';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -7,6 +7,8 @@ import { StatusBadge } from '@/components/common/StatusBadge';
 import { useBuildingAdminStore } from '@/store/buildingAdminStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
+import { RefreshableScrollView } from '@/components/common/RefreshableScrollView';
+import { useWorkspaceRefresh } from '@/hooks/useWorkspaceRefresh';
 
 export function BuildingDeliveriesScreen() {
   const insets = useSafeAreaInsets();
@@ -24,6 +26,9 @@ export function BuildingDeliveriesScreen() {
       ? incomingDeliveries.filter((item) => item.status !== 'DELIVERED').length
       : floorDeliveries.filter((item) => item.status !== 'Delivered').length;
 
+  const { refreshing, onRefresh, isLoading } = useWorkspaceRefresh();
+
+
   return (
     <View style={styles.screen}>
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) }]}>
@@ -36,7 +41,7 @@ export function BuildingDeliveriesScreen() {
         <StatusBadge label="Privacy Safe" tone="soft" pill />
       </View>
 
-      <ScrollView
+      <RefreshableScrollView refreshing={refreshing} onRefresh={onRefresh} isLoading={isLoading}
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -185,7 +190,7 @@ export function BuildingDeliveriesScreen() {
             </View>
           )}
         </View>
-      </ScrollView>
+      </RefreshableScrollView>
     </View>
   );
 }

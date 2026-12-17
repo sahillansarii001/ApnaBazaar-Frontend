@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { MetricCard } from '@/components/cards/MetricCard';
 import { AppIcon } from '@/components/common/AppIcon';
 import { ProgressBar } from '@/components/common/ProgressBar';
@@ -14,6 +14,8 @@ import { useVendorStore } from '@/store/vendorStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 import { clampPercentage, formatRupees, formatUnitRate } from '@/utils/formatters';
+import { RefreshableScrollView } from '@/components/common/RefreshableScrollView';
+import { useWorkspaceRefresh } from '@/hooks/useWorkspaceRefresh';
 
 export function VendorHomeScreen() {
   const router = useRouter();
@@ -36,6 +38,9 @@ export function VendorHomeScreen() {
   const featuredDeal = deals[0];
   const latestOrder = orders.find((order) => order.status === 'new') ?? orders[0];
 
+  const { refreshing, onRefresh, isLoading } = useWorkspaceRefresh();
+
+
   return (
     <View style={styles.screenContainer}>
       <VendorDashboardHeader
@@ -43,7 +48,7 @@ export function VendorHomeScreen() {
         onToggleShopOpen={toggleShopOpen}
       />
 
-      <ScrollView
+      <RefreshableScrollView refreshing={refreshing} onRefresh={onRefresh} isLoading={isLoading}
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -141,7 +146,7 @@ export function VendorHomeScreen() {
           lowStockCount={lowStockCount}
           onPress={() => router.push('/(vendor)/products')}
         />
-      </ScrollView>
+      </RefreshableScrollView>
     </View>
   );
 }

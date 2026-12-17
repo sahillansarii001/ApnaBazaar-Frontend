@@ -1,6 +1,8 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
+import { deliveryService } from '@/services/deliveryService';
+import { useSessionStore } from '@/store/sessionStore';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ContextualHeader } from '@/components/navigation/ContextualHeader';
 import { DeliveryRouteBottomPanel } from '@/features/delivery/components/DeliveryRouteBottomPanel';
@@ -15,6 +17,47 @@ export function DeliveryActiveMapScreen() {
   const activeAssignment =
     assignments.find((assignment) => assignment.status === 'active') ?? assignments[0];
   const [isRecentered, setIsRecentered] = useState(false);
+  const [partnerCoords, setPartnerCoords] = useState<{
+    latitude: number;
+    longitude: number;
+  } | null>(null);
+
+  useEffect(() => {
+    let subscription: { remove?: () => void } | null = null;
+    let cancelled = false;
+    (async () => {
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-var-requires, @typescript-eslint/no-require-imports
+        const Location = require('expo-location');
+        const permission = await Location.requestForegroundPermissionsAsync();
+        if (permission.status !== Location.PermissionStatus.GRANTED || cancelled) return;
+        subscription = await Location.watchPositionAsync(
+          {
+            accuracy: Location.Accuracy.High,
+            timeInterval: 5000,
+            distanceInterval: 10,
+          },
+          (position: { coords: { latitude: number; longitude: number } }) => {
+            const coords = {
+              latitude: position.coords.latitude,
+              longitude: position.coords.longitude,
+            };
+            setPartnerCoords(coords);
+            const token = useSessionStore.getState().session?.token;
+            if (token) {
+              void deliveryService.updateLocation(coords.latitude, coords.longitude, token);
+            }
+          }
+        );
+      } catch {
+        // Location tracking is optional; keep the screen usable without it.
+      }
+    })();
+    return () => {
+      cancelled = true;
+      subscription?.remove?.();
+    };
+  }, []);
 
   if (!activeAssignment) {
     return (
@@ -36,6 +79,20 @@ export function DeliveryActiveMapScreen() {
     activeAssignment.tagLabel.includes('Customer Drop') ||
     activeAssignment.packages.every((pkg) => pkg.verified);
 
+  const targetLatitude = isOutForDelivery
+    ? activeAssignment.dropLatitude
+    : activeAssignment.pickupLatitude;
+  const targetLongitude = isOutForDelivery
+    ? activeAssignment.dropLongitude
+    : activeAssignment.pickupLongitude;
+  const liveDistanceKm =
+    partnerCoords && targetLatitude != null && targetLongitude != null
+      ? haversineKm(partnerCoords, {
+          latitude: targetLatitude,
+          longitude: targetLongitude,
+        })
+      : null;
+
   return (
     <View style={styles.screenContainer}>
       <ContextualHeader
@@ -53,9 +110,11 @@ export function DeliveryActiveMapScreen() {
               {isOutForDelivery ? '8 mins' : '4 mins'}
             </Text>
             <Text style={[typography.bodySm, typography.tabular, styles.mutedText]}>
-              {isOutForDelivery
-                ? `${activeAssignment.totalDistanceKm} km total`
-                : activeAssignment.pickupDistanceText}
+              {liveDistanceKm != null
+                ? `${liveDistanceKm.toFixed(1)} km to ${isOutForDelivery ? 'customer' : 'vendor'}`
+                : isOutForDelivery
+                  ? `${activeAssignment.totalDistanceKm} km total`
+                  : activeAssignment.pickupDistanceText}
             </Text>
           </View>
         }
@@ -81,6 +140,23 @@ export function DeliveryActiveMapScreen() {
       />
     </View>
   );
+}
+
+function haversineKm(
+  from: { latitude: number; longitude: number },
+  to: { latitude: number; longitude: number }
+) {
+  const radiusKm = 6371;
+  const dLat = ((to.latitude - from.latitude) * Math.PI) / 180;
+  const dLng = ((to.longitude - from.longitude) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos((from.latitude * Math.PI) / 180) *
+      Math.cos((to.latitude * Math.PI) / 180) *
+      Math.sin(dLng / 2) *
+      Math.sin(dLng / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return radiusKm * c;
 }
 
 const styles = StyleSheet.create({

@@ -1,4 +1,4 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MetricCard } from '@/components/cards/MetricCard';
 import { StatusBadge } from '@/components/common/StatusBadge';
@@ -6,6 +6,8 @@ import { useSuperAdminStore } from '@/store/superAdminStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 import { formatRupees } from '@/utils/formatters';
+import { RefreshableScrollView } from '@/components/common/RefreshableScrollView';
+import { useWorkspaceRefresh } from '@/hooks/useWorkspaceRefresh';
 
 export function SuperAdminAnalyticsScreen() {
   const insets = useSafeAreaInsets();
@@ -16,6 +18,9 @@ export function SuperAdminAnalyticsScreen() {
   const gmvValue = platformStats?.totalRevenue ?? orders.reduce((sum, o) => sum + o.amount, 0);
   const commissionValue = Math.round(gmvValue * 0.04);
   const groupSharePercent = platformStats?.groupSharePercent ?? 38.5;
+
+  const { refreshing, onRefresh, isLoading } = useWorkspaceRefresh();
+
 
   return (
     <View style={styles.screen}>
@@ -29,7 +34,7 @@ export function SuperAdminAnalyticsScreen() {
         <StatusBadge label="Monthly" tone="soft" pill />
       </View>
 
-      <ScrollView
+      <RefreshableScrollView refreshing={refreshing} onRefresh={onRefresh} isLoading={isLoading}
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -87,7 +92,7 @@ export function SuperAdminAnalyticsScreen() {
             </View>
           ))}
         </View>
-      </ScrollView>
+      </RefreshableScrollView>
     </View>
   );
 }

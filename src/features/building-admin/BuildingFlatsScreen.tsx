@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { FilterChipRow } from '@/components/forms/FilterChipRow';
@@ -10,6 +10,8 @@ import { useBuildingAdminStore } from '@/store/buildingAdminStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 import type { BuildingFloor } from '@/types/domain';
+import { RefreshableScrollView } from '@/components/common/RefreshableScrollView';
+import { useWorkspaceRefresh } from '@/hooks/useWorkspaceRefresh';
 
 const OCCUPANCY_TYPE_OPTIONS = [
   { id: 'Owner', label: 'Owner' },
@@ -62,6 +64,9 @@ export function BuildingFlatsScreen() {
     }
   };
 
+  const { refreshing, onRefresh, isLoading } = useWorkspaceRefresh();
+
+
   return (
     <View style={styles.screen}>
       <ContextualHeader
@@ -77,7 +82,7 @@ export function BuildingFlatsScreen() {
         }
       />
 
-      <ScrollView
+      <RefreshableScrollView refreshing={refreshing} onRefresh={onRefresh} isLoading={isLoading}
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -114,7 +119,7 @@ export function BuildingFlatsScreen() {
             </View>
           </View>
         ))}
-      </ScrollView>
+      </RefreshableScrollView>
 
       <BottomSheetModal
         visible={floorModalOpen}

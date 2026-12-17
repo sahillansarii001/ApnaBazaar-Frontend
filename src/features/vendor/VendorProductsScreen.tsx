@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { AppIcon } from '@/components/common/AppIcon';
@@ -16,6 +16,8 @@ import { useVendorStore } from '@/store/vendorStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 import type { VendorInventoryItem } from '@/types/domain';
+import { RefreshableScrollView } from '@/components/common/RefreshableScrollView';
+import { useWorkspaceRefresh } from '@/hooks/useWorkspaceRefresh';
 
 type SubPageTab = 'products' | 'categories';
 
@@ -113,6 +115,9 @@ export function VendorProductsScreen() {
       setIsSavingCategory(false);
     }
   };
+
+  const { refreshing, onRefresh, isLoading } = useWorkspaceRefresh();
+
 
   return (
     <View style={styles.screenContainer}>
@@ -246,7 +251,7 @@ export function VendorProductsScreen() {
         )}
       </View>
 
-      <ScrollView
+      <RefreshableScrollView refreshing={refreshing} onRefresh={onRefresh} isLoading={isLoading}
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -311,7 +316,7 @@ export function VendorProductsScreen() {
             )}
           </View>
         )}
-      </ScrollView>
+      </RefreshableScrollView>
 
       <View style={[styles.floatingActionContainer, { bottom: 20 }]}>
         {activeSubTab === 'products' ? (

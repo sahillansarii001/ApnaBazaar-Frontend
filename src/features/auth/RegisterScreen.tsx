@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
 import { type ComponentRef, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { z } from 'zod';
 import { ActionButton } from '@/components/buttons/ActionButton';
@@ -52,6 +52,8 @@ import type { UserSession } from '@/types/domain';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 import type { SelectedShopImage } from '@/utils/shopImagePicker';
+import { RefreshableScrollView } from '@/components/common/RefreshableScrollView';
+import { useWorkspaceRefresh } from '@/hooks/useWorkspaceRefresh';
 
 type SignupStep = 'details' | 'otp' | 'password';
 
@@ -426,6 +428,9 @@ export function RegisterScreen() {
 
   const combinedErrorBanner = stepError ?? authError;
 
+  const { refreshing, onRefresh, isLoading } = useWorkspaceRefresh();
+
+
   return (
     <View style={styles.screenContainer}>
       <ContextualHeader
@@ -434,7 +439,7 @@ export function RegisterScreen() {
         onBack={handleHeaderBack}
       />
 
-      <ScrollView
+      <RefreshableScrollView refreshing={refreshing} onRefresh={onRefresh} isLoading={isLoading}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.scrollContent,
@@ -839,7 +844,7 @@ export function RegisterScreen() {
             />
           </View>
         ) : null}
-      </ScrollView>
+      </RefreshableScrollView>
     </View>
   );
 }

@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { EmptyState } from '@/components/common/EmptyState';
 import { StatusBadge } from '@/components/common/StatusBadge';
@@ -19,6 +19,8 @@ import { useSessionStore } from '@/store/sessionStore';
 import { palette, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 import { formatRupees } from '@/utils/formatters';
+import { RefreshableScrollView } from '@/components/common/RefreshableScrollView';
+import { useWorkspaceRefresh } from '@/hooks/useWorkspaceRefresh';
 
 export function MultiShopCartScreen() {
   const router = useRouter();
@@ -217,6 +219,9 @@ export function MultiShopCartScreen() {
     }
   };
 
+  const { refreshing, onRefresh } = useWorkspaceRefresh();
+
+
   return (
     <View style={styles.screenContainer}>
       <ContextualHeader
@@ -230,7 +235,7 @@ export function MultiShopCartScreen() {
         rightSlot={<StatusBadge label="1 Checkout" tone="soft" />}
       />
 
-      <ScrollView
+      <RefreshableScrollView refreshing={refreshing} onRefresh={onRefresh} isLoading={isLoading}
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -257,7 +262,7 @@ export function MultiShopCartScreen() {
             <CartBillSummaryCard summary={billSummary} />
           </>
         )}
-      </ScrollView>
+      </RefreshableScrollView>
 
       {cartItems.length > 0 ? (
         <StickyFooterBar>

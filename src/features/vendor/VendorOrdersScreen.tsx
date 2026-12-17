@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -14,6 +14,8 @@ import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 import type { VendorOrder, VendorOrderStatus } from '@/types/domain';
 import { formatRupees } from '@/utils/formatters';
+import { RefreshableScrollView } from '@/components/common/RefreshableScrollView';
+import { useWorkspaceRefresh } from '@/hooks/useWorkspaceRefresh';
 
 function getVendorStageBadge(status: VendorOrderStatus): { label: string; tone: BadgeTone } {
   switch (status) {
@@ -113,6 +115,9 @@ export function VendorOrdersScreen() {
     return orders.filter((order) => order.status === selectedStageTab);
   }, [orders, selectedStageTab]);
 
+  const { refreshing, onRefresh, isLoading } = useWorkspaceRefresh();
+
+
   return (
     <View style={styles.screenContainer}>
       <View style={[styles.stickyHeader, { paddingTop: Math.max(insets.top, 10) }]}>
@@ -134,7 +139,7 @@ export function VendorOrdersScreen() {
         />
       </View>
 
-      <ScrollView
+      <RefreshableScrollView refreshing={refreshing} onRefresh={onRefresh} isLoading={isLoading}
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -234,7 +239,7 @@ export function VendorOrdersScreen() {
             );
           })
         )}
-      </ScrollView>
+      </RefreshableScrollView>
 
       <PackageQrSheetModal
         visible={pickupQrSheet.visible}

@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AppIcon } from '@/components/common/AppIcon';
 import { SectionHeader } from '@/components/common/SectionHeader';
 import { StatusBadge } from '@/components/common/StatusBadge';
@@ -7,6 +7,8 @@ import { stitchImages } from '@/constants/stitchImages';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 import type { ShopSummary } from '@/types/domain';
+import { RefreshableScrollView } from '@/components/common/RefreshableScrollView';
+import { useWorkspaceRefresh } from '@/hooks/useWorkspaceRefresh';
 
 interface NearbyShopsCarouselProps {
   shops: ShopSummary[];
@@ -14,13 +16,16 @@ interface NearbyShopsCarouselProps {
 }
 
 export function NearbyShopsCarousel({ shops, onPressShop }: NearbyShopsCarouselProps) {
+  const { refreshing, onRefresh, isLoading } = useWorkspaceRefresh();
+
+
   return (
     <View style={styles.sectionBlock}>
       <SectionHeader
         title="Nearby Grocery Shops"
         subtitle={`${shops.length} stores open`}
       />
-      <ScrollView
+      <RefreshableScrollView refreshing={refreshing} onRefresh={onRefresh} isLoading={isLoading}
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.shopsScrollContent}
@@ -68,7 +73,7 @@ export function NearbyShopsCarousel({ shops, onPressShop }: NearbyShopsCarouselP
             )}
           </Pressable>
         ))}
-      </ScrollView>
+      </RefreshableScrollView>
     </View>
   );
 }

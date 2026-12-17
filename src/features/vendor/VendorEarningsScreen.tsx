@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { MetricCard } from '@/components/cards/MetricCard';
 import { AppIcon } from '@/components/common/AppIcon';
@@ -13,6 +13,8 @@ import { useVendorStore } from '@/store/vendorStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 import { formatRupees } from '@/utils/formatters';
+import { RefreshableScrollView } from '@/components/common/RefreshableScrollView';
+import { useWorkspaceRefresh } from '@/hooks/useWorkspaceRefresh';
 
 export function VendorEarningsScreen() {
   const router = useRouter();
@@ -29,6 +31,9 @@ export function VendorEarningsScreen() {
   const vendorTitle = session?.fullName ?? 'Vendor Owner';
   const shopDisplay = session?.shopName ?? 'Vendor Shop';
 
+  const { refreshing, onRefresh, isLoading } = useWorkspaceRefresh();
+
+
   return (
     <View style={styles.screen}>
       <ContextualHeader
@@ -38,7 +43,7 @@ export function VendorEarningsScreen() {
         rightSlot={<StatusBadge label="Verified" tone="soft" pill />}
       />
 
-      <ScrollView
+      <RefreshableScrollView refreshing={refreshing} onRefresh={onRefresh} isLoading={isLoading}
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -155,7 +160,7 @@ export function VendorEarningsScreen() {
             router.replace('/(auth)/role-portal');
           }}
         />
-      </ScrollView>
+      </RefreshableScrollView>
 
       <EditProfileSheet
         visible={isEditProfileOpen}

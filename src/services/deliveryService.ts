@@ -51,6 +51,15 @@ export const deliveryService = {
     });
   },
 
+  async updateLocation(latitude: number, longitude: number, token?: string): Promise<void> {
+    if (appEnv.useMockData) return;
+    await requestJson('/delivery/location', {
+      method: 'POST',
+      body: { latitude, longitude },
+      token,
+    });
+  },
+
   async acceptAssignment(assignmentId: string, token?: string): Promise<void> {
     if (appEnv.useMockData) return;
     await requestJson(`/delivery/assignments/${assignmentId}/accept`, {

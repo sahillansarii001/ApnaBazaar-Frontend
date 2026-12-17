@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { AppIcon } from '@/components/common/AppIcon';
@@ -15,6 +15,8 @@ import { useCustomerStore } from '@/store/customerStore';
 import { useSessionStore } from '@/store/sessionStore';
 import { palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
+import { RefreshableScrollView } from '@/components/common/RefreshableScrollView';
+import { useWorkspaceRefresh } from '@/hooks/useWorkspaceRefresh';
 
 const DEAL_FILTER_TABS = [
   { id: 'all', label: 'All Deals' },
@@ -86,6 +88,9 @@ export function GroupDealsScreen() {
     }
   };
 
+  const { refreshing, onRefresh, isLoading } = useWorkspaceRefresh();
+
+
   return (
     <View style={styles.screenContainer}>
       <View style={[styles.stickyHeader, { paddingTop: Math.max(insets.top, 10) }]}>
@@ -112,7 +117,7 @@ export function GroupDealsScreen() {
         />
       </View>
 
-      <ScrollView
+      <RefreshableScrollView refreshing={refreshing} onRefresh={onRefresh} isLoading={isLoading}
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -155,7 +160,7 @@ export function GroupDealsScreen() {
             />
           ))
         )}
-      </ScrollView>
+      </RefreshableScrollView>
 
       <CreateGroupDealSheet
         visible={isCreateSheetOpen}

@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { AppIcon } from '@/components/common/AppIcon';
@@ -11,6 +11,8 @@ import { stitchImages } from '@/constants/stitchImages';
 import { useSessionStore } from '@/store/sessionStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
+import { RefreshableScrollView } from '@/components/common/RefreshableScrollView';
+import { useWorkspaceRefresh } from '@/hooks/useWorkspaceRefresh';
 
 export function DeliveryProfileScreen() {
   const insets = useSafeAreaInsets();
@@ -22,6 +24,9 @@ export function DeliveryProfileScreen() {
   const partnerName = session?.fullName ?? 'Delivery Partner';
   const partnerSubtitle = `${session?.flatLabel ?? 'Partner ID • Pending'} • ${session?.buildingName ?? 'Indiranagar Zone'}`;
 
+  const { refreshing, onRefresh, isLoading } = useWorkspaceRefresh();
+
+
   return (
     <View style={styles.screen}>
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) }]}>
@@ -29,7 +34,7 @@ export function DeliveryProfileScreen() {
         <StatusBadge label="KYC Verified" tone="soft" pill />
       </View>
 
-      <ScrollView
+      <RefreshableScrollView refreshing={refreshing} onRefresh={onRefresh} isLoading={isLoading}
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -90,7 +95,7 @@ export function DeliveryProfileScreen() {
             router.replace('/(auth)/role-portal');
           }}
         />
-      </ScrollView>
+      </RefreshableScrollView>
 
       <EditProfileSheet
         visible={isEditProfileOpen}

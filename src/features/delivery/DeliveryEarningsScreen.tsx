@@ -1,4 +1,4 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BarChartCard } from '@/components/cards/BarChartCard';
 import { MetricCard } from '@/components/cards/MetricCard';
@@ -9,6 +9,8 @@ import { useSessionStore } from '@/store/sessionStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 import { formatRupees } from '@/utils/formatters';
+import { RefreshableScrollView } from '@/components/common/RefreshableScrollView';
+import { useWorkspaceRefresh } from '@/hooks/useWorkspaceRefresh';
 
 export function DeliveryEarningsScreen() {
   const insets = useSafeAreaInsets();
@@ -20,6 +22,9 @@ export function DeliveryEarningsScreen() {
   const payouts = useDeliveryStore((state) => state.payouts);
   const withdrawPayout = useDeliveryStore((state) => state.withdrawPayout);
 
+  const { refreshing, onRefresh, isLoading } = useWorkspaceRefresh();
+
+
   return (
     <View style={styles.screen}>
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) }]}>
@@ -30,7 +35,7 @@ export function DeliveryEarningsScreen() {
         <StatusBadge label="KYC Verified" tone="soft" pill />
       </View>
 
-      <ScrollView
+      <RefreshableScrollView refreshing={refreshing} onRefresh={onRefresh} isLoading={isLoading}
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -128,7 +133,7 @@ export function DeliveryEarningsScreen() {
             </View>
           ))}
         </View>
-      </ScrollView>
+      </RefreshableScrollView>
     </View>
   );
 }

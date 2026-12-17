@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { AppIcon } from '@/components/common/AppIcon';
@@ -10,8 +10,12 @@ import { isPartnerApprovalPending, resolvePostAuthRoute } from '@/constants/role
 import { useSessionStore } from '@/store/sessionStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
+import { RefreshableScrollView } from '@/components/common/RefreshableScrollView';
+import { useWorkspaceRefresh } from '@/hooks/useWorkspaceRefresh';
 
 export function PendingApprovalScreen() {
+  const { refreshing, onRefresh, isLoading } = useWorkspaceRefresh();
+
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const session = useSessionStore((state) => state.session);
@@ -101,8 +105,9 @@ export function PendingApprovalScreen() {
     }
   };
 
+
   return (
-    <ScrollView
+    <RefreshableScrollView refreshing={refreshing} onRefresh={onRefresh} isLoading={isLoading}
       style={styles.screen}
       contentContainerStyle={[
         styles.content,
@@ -206,7 +211,7 @@ export function PendingApprovalScreen() {
           }}
         />
       </View>
-    </ScrollView>
+    </RefreshableScrollView>
   );
 }
 

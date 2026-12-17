@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { LaunchVendorDealSheet } from '@/features/vendor/components/LaunchVendorDealSheet';
@@ -7,12 +7,17 @@ import { VendorActiveDealCard } from '@/features/vendor/components/VendorActiveD
 import { useVendorStore } from '@/store/vendorStore';
 import { palette, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
+import { RefreshableScrollView } from '@/components/common/RefreshableScrollView';
+import { useWorkspaceRefresh } from '@/hooks/useWorkspaceRefresh';
 
 export function VendorGroupDealsScreen() {
   const insets = useSafeAreaInsets();
   const deals = useVendorStore((state) => state.deals);
   const createDeal = useVendorStore((state) => state.createDeal);
   const [isLaunchSheetOpen, setIsLaunchSheetOpen] = useState(false);
+
+  const { refreshing, onRefresh, isLoading } = useWorkspaceRefresh();
+
 
   return (
     <View style={styles.screenContainer}>
@@ -32,7 +37,7 @@ export function VendorGroupDealsScreen() {
         />
       </View>
 
-      <ScrollView
+      <RefreshableScrollView refreshing={refreshing} onRefresh={onRefresh} isLoading={isLoading}
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -44,7 +49,7 @@ export function VendorGroupDealsScreen() {
             showTierMatrix={dealIndex === 0}
           />
         ))}
-      </ScrollView>
+      </RefreshableScrollView>
 
       <LaunchVendorDealSheet
         visible={isLaunchSheetOpen}

@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { MetricCard } from '@/components/cards/MetricCard';
 import { AppIcon } from '@/components/common/AppIcon';
@@ -12,6 +12,8 @@ import { useDeliveryStore } from '@/store/deliveryStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 import { formatRupees } from '@/utils/formatters';
+import { RefreshableScrollView } from '@/components/common/RefreshableScrollView';
+import { useWorkspaceRefresh } from '@/hooks/useWorkspaceRefresh';
 
 export function DeliveryHomeScreen() {
   const router = useRouter();
@@ -36,11 +38,14 @@ export function DeliveryHomeScreen() {
     .filter((assignment) => assignment.status === 'completed')
     .reduce((sum, assignment) => sum + (assignment.totalDistanceKm || 0), 0);
 
+  const { refreshing, onRefresh, isLoading } = useWorkspaceRefresh();
+
+
   return (
     <View style={styles.screenContainer}>
       <DeliveryPartnerHeader isOnline={isOnline} />
 
-      <ScrollView
+      <RefreshableScrollView refreshing={refreshing} onRefresh={onRefresh} isLoading={isLoading}
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -136,7 +141,7 @@ export function DeliveryHomeScreen() {
             onPress={() => router.push('/(delivery)/earnings')}
           />
         </View>
-      </ScrollView>
+      </RefreshableScrollView>
     </View>
   );
 }

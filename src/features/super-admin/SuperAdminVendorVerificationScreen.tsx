@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { AppIcon } from '@/components/common/AppIcon';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -15,6 +15,8 @@ import { useSuperAdminStore } from '@/store/superAdminStore';
 import { palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 import type { PendingVendorApplication, VendorVerificationDoc } from '@/types/domain';
+import { RefreshableScrollView } from '@/components/common/RefreshableScrollView';
+import { useWorkspaceRefresh } from '@/hooks/useWorkspaceRefresh';
 
 type QueueFilter = 'pending' | 'docs-requested' | 'approved' | 'rejected' | 'all';
 
@@ -29,6 +31,8 @@ const STATUS_META: Record<
 };
 
 export function SuperAdminVendorVerificationScreen() {
+  const { refreshing, onRefresh, isLoading } = useWorkspaceRefresh();
+
   const router = useRouter();
   const vendorApplications = useSuperAdminStore((state) => state.vendorApplications);
   const setVendorDecision = useSuperAdminStore((state) => state.setVendorDecision);
@@ -104,6 +108,7 @@ export function SuperAdminVendorVerificationScreen() {
     ? STATUS_META[activeApplication.status]
     : { label: 'Queue Empty', tone: 'soft' as const };
 
+
   return (
     <View style={styles.screenContainer}>
       <ContextualHeader
@@ -136,13 +141,13 @@ export function SuperAdminVendorVerificationScreen() {
         />
       ) : (
         <>
-          <ScrollView
+          <RefreshableScrollView refreshing={refreshing} onRefresh={onRefresh} isLoading={isLoading}
             style={styles.scrollView}
             contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
           >
             {filteredApplications.length > 1 ? (
-              <ScrollView
+              <RefreshableScrollView refreshing={refreshing} onRefresh={onRefresh} isLoading={isLoading}
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.queueSwitcherRow}
@@ -173,7 +178,7 @@ export function SuperAdminVendorVerificationScreen() {
                     </Pressable>
                   );
                 })}
-              </ScrollView>
+              </RefreshableScrollView>
             ) : null}
 
             {decisionError ? (
@@ -205,7 +210,7 @@ export function SuperAdminVendorVerificationScreen() {
                 }}
               />
             ) : null}
-          </ScrollView>
+          </RefreshableScrollView>
 
           <StickyFooterBar style={styles.footerRow}>
             {activeApplication.status !== 'rejected' ? (

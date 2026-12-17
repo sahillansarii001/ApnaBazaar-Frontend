@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { QuantityStepper } from '@/components/buttons/QuantityStepper';
 import { AppIcon } from '@/components/common/AppIcon';
@@ -21,8 +21,12 @@ import { useSessionStore } from '@/store/sessionStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 import { formatRupees, formatUnitRate } from '@/utils/formatters';
+import { RefreshableScrollView } from '@/components/common/RefreshableScrollView';
+import { useWorkspaceRefresh } from '@/hooks/useWorkspaceRefresh';
 
 export function GroupDealDetailsScreen() {
+  const { refreshing, onRefresh, isLoading } = useWorkspaceRefresh();
+
   const router = useRouter();
   const { dealId } = useLocalSearchParams<{ dealId: string }>();
   const groupDeals = useCustomerStore((state) => state.groupDeals);
@@ -109,6 +113,7 @@ export function GroupDealDetailsScreen() {
     }
   };
 
+
   return (
     <View style={styles.screenContainer}>
       <ContextualHeader
@@ -123,7 +128,7 @@ export function GroupDealDetailsScreen() {
         }
       />
 
-      <ScrollView
+      <RefreshableScrollView refreshing={refreshing} onRefresh={onRefresh} isLoading={isLoading}
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -187,7 +192,7 @@ export function GroupDealDetailsScreen() {
             <Text style={[typography.bodySm, styles.errorBannerText]}>{joinError}</Text>
           </View>
         ) : null}
-      </ScrollView>
+      </RefreshableScrollView>
 
       <StickyFooterBar>
         <QuantityStepper

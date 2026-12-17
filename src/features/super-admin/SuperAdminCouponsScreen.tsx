@@ -3,7 +3,6 @@ import { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -25,6 +24,8 @@ import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 import type { CouponDiscountType, CouponRecord } from '@/types/domain';
 import { clampPercentage, formatRupees } from '@/utils/formatters';
+import { RefreshableScrollView } from '@/components/common/RefreshableScrollView';
+import { useWorkspaceRefresh } from '@/hooks/useWorkspaceRefresh';
 
 type CouponFilter = 'ALL' | 'ACTIVE' | 'PAUSED' | 'EXPIRED' | 'GROUP_ONLY';
 
@@ -497,6 +498,8 @@ export function SuperAdminCouponsScreen() {
     }
   };
 
+  const { refreshing, onRefresh } = useWorkspaceRefresh();
+
   return (
     <View style={styles.screen}>
       <ContextualHeader
@@ -528,7 +531,7 @@ export function SuperAdminCouponsScreen() {
         />
       </View>
 
-      <ScrollView
+      <RefreshableScrollView refreshing={refreshing} onRefresh={onRefresh} isLoading={isLoading}
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -677,7 +680,7 @@ export function SuperAdminCouponsScreen() {
             );
           })
         )}
-      </ScrollView>
+      </RefreshableScrollView>
 
       <BottomSheetModal
         visible={formOpen}

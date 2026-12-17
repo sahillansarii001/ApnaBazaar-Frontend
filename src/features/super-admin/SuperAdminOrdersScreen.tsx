@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EmptyState } from '@/components/common/EmptyState';
 import { StatusBadge } from '@/components/common/StatusBadge';
@@ -10,6 +10,8 @@ import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 import type { PlatformOrderRecord } from '@/types/domain';
 import { formatRupees } from '@/utils/formatters';
+import { RefreshableScrollView } from '@/components/common/RefreshableScrollView';
+import { useWorkspaceRefresh } from '@/hooks/useWorkspaceRefresh';
 
 const ORDER_STATUS_CHIPS = [
   { id: 'All', label: 'All' },
@@ -34,6 +36,9 @@ export function SuperAdminOrdersScreen() {
     return orders.filter((orderRecord) => orderRecord.status === statusFilter);
   }, [orders, statusFilter]);
 
+  const { refreshing, onRefresh, isLoading } = useWorkspaceRefresh();
+
+
   return (
     <View style={styles.screen}>
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) }]}>
@@ -54,7 +59,7 @@ export function SuperAdminOrdersScreen() {
         />
       </View>
 
-      <ScrollView
+      <RefreshableScrollView refreshing={refreshing} onRefresh={onRefresh} isLoading={isLoading}
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -129,7 +134,7 @@ export function SuperAdminOrdersScreen() {
             );
           })
         )}
-      </ScrollView>
+      </RefreshableScrollView>
 
       <SuperAdminOrderDetailModal
         order={selectedOrder}

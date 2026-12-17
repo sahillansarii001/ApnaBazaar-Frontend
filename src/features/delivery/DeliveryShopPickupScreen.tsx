@@ -6,7 +6,6 @@ import {
   Linking,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -25,8 +24,12 @@ import { PickupQrScannerCard } from '@/features/delivery/components/PickupQrScan
 import { useDeliveryStore } from '@/store/deliveryStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
+import { RefreshableScrollView } from '@/components/common/RefreshableScrollView';
+import { useWorkspaceRefresh } from '@/hooks/useWorkspaceRefresh';
 
 export function DeliveryShopPickupScreen() {
+  const { refreshing, onRefresh, isLoading } = useWorkspaceRefresh();
+
   const router = useRouter();
   const assignments = useDeliveryStore((state) => state.assignments);
   const verifyPackageByCode = useDeliveryStore((state) => state.verifyPackageByCode);
@@ -119,6 +122,7 @@ export function DeliveryShopPickupScreen() {
     setIsManualEntryVisible((wasOpen) => !wasOpen);
   };
 
+
   return (
     <View style={styles.screenContainer}>
       <ContextualHeader
@@ -135,7 +139,7 @@ export function DeliveryShopPickupScreen() {
         }
       />
 
-      <ScrollView
+      <RefreshableScrollView refreshing={refreshing} onRefresh={onRefresh} isLoading={isLoading}
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -228,7 +232,7 @@ export function DeliveryShopPickupScreen() {
             </Text>
           </View>
         </View>
-      </ScrollView>
+      </RefreshableScrollView>
 
       <StickyFooterBar style={styles.footerRow}>
         <ActionButton

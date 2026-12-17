@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { SectionHeader } from '@/components/common/SectionHeader';
 import { stitchImages } from '@/constants/stitchImages';
@@ -23,6 +23,8 @@ import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 import type { ProductItem } from '@/types/domain';
 import { formatRupees } from '@/utils/formatters';
+import { RefreshableScrollView } from '@/components/common/RefreshableScrollView';
+import { useWorkspaceRefresh } from '@/hooks/useWorkspaceRefresh';
 
 export function CustomerHomeScreen() {
   const router = useRouter();
@@ -71,6 +73,9 @@ export function CustomerHomeScreen() {
     addToCart(toRegularCartItemInput(product));
   };
 
+  const { refreshing, onRefresh, isLoading } = useWorkspaceRefresh();
+
+
   return (
     <View style={styles.screenContainer}>
       <CustomerHomeHeader
@@ -94,7 +99,7 @@ export function CustomerHomeScreen() {
         onOpenNotifications={() => setIsNotificationsOpen(true)}
       />
 
-      <ScrollView
+      <RefreshableScrollView refreshing={refreshing} onRefresh={onRefresh} isLoading={isLoading}
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -203,7 +208,7 @@ export function CustomerHomeScreen() {
             </View>
           </View>
         ) : null}
-      </ScrollView>
+      </RefreshableScrollView>
 
       <DeliveryAddressSheet
         visible={isAddressSheetOpen}
