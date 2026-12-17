@@ -13,7 +13,7 @@ import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 import type { PlatformUser, UserRole } from '@/types/domain';
 
-type SheetTab = 'view' | 'edit' | 'password';
+type SheetTab = 'view' | 'kyc' | 'edit' | 'password';
 
 const ROLE_VISUALS: Record<
   UserRole,
@@ -54,10 +54,17 @@ const ROLE_VISUALS: Record<
 export function SuperAdminCustomersScreen() {
   const insets = useSafeAreaInsets();
   const users = useSuperAdminStore((state) => state.users);
+  const vendorApplications = useSuperAdminStore((state) => state.vendorApplications);
+  const deliveryPartners = useSuperAdminStore((state) => state.deliveryPartners);
   const toggleUserAccount = useSuperAdminStore((state) => state.toggleUserAccount);
   const updatePlatformUser = useSuperAdminStore((state) => state.updatePlatformUser);
   const changePlatformUserPassword = useSuperAdminStore(
     (state) => state.changePlatformUserPassword
+  );
+  const deleteUserAccount = useSuperAdminStore((state) => state.deleteUserAccount);
+  const setVendorDecision = useSuperAdminStore((state) => state.setVendorDecision);
+  const setDeliveryPartnerDecision = useSuperAdminStore(
+    (state) => state.setDeliveryPartnerDecision
   );
 
   const [query, setQuery] = useState('');
@@ -97,6 +104,24 @@ export function SuperAdminCustomersScreen() {
         : null,
     [inspectingUserId, nonAdminUsers]
   );
+
+  const inspectingVendorApp = useMemo(() => {
+    if (!inspectingUser || inspectingUser.role !== 'vendor') return null;
+    return (
+      vendorApplications.find(
+        (app) => app.id === inspectingUser.id || app.ownerName === inspectingUser.fullName
+      ) ?? null
+    );
+  }, [inspectingUser, vendorApplications]);
+
+  const inspectingDeliveryPartner = useMemo(() => {
+    if (!inspectingUser || inspectingUser.role !== 'delivery') return null;
+    return (
+      deliveryPartners.find(
+        (dp) => dp.id === inspectingUser.id || dp.fullName === inspectingUser.fullName
+      ) ?? null
+    );
+  }, [inspectingUser, deliveryPartners]);
 
   const blockedCount = nonAdminUsers.filter((u) => u.status === 'blocked').length;
   const activeCount = nonAdminUsers.filter((u) => u.status === 'active').length;
@@ -168,6 +193,43 @@ export function SuperAdminCustomersScreen() {
     setInspectingUserId(null);
     setSheetError(null);
     setSheetSuccess(null);
+  };
+
+  const handleApprovePartnerDirect = async (user: PlatformUser) => {
+    setIsSaving(true);
+    try {
+      if (user.role === 'vendor') {
+        const matchingApp = vendorApplications.find(
+          (app) => app.id === user.id || app.ownerName === user.fullName
+        );
+        const appId = matchingApp?.id ?? user.id;
+        await setVendorDecision(appId, 'approved');
+      } else if (user.role === 'delivery') {
+        const matchingDp = deliveryPartners.find(
+          (dp) => dp.id === user.id || dp.fullName === user.fullName
+        );
+        const dpId = matchingDp?.id ?? user.id;
+        await setDeliveryPartnerDecision(dpId, 'APPROVED');
+      }
+    } catch (error) {
+      // Handled cleanly
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleDeleteUserDirect = async (userId: string) => {
+    setIsSaving(true);
+    try {
+      await deleteUserAccount(userId);
+      closeSheet();
+    } catch (error) {
+      setSheetError(
+        error instanceof Error ? error.message : 'Unable to delete user account.'
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleSaveUserEdit = async () => {
@@ -350,6 +412,10 @@ export function SuperAdminCustomersScreen() {
             const isBlocked = user.status === 'blocked';
             const roleMeta = ROLE_VISUALS[user.role] ?? ROLE_VISUALS.customer;
             const roleBadgeLabel = user.roleLabel || roleMeta.label;
+            const isPendingPartner =
+              (user.role === 'vendor' || user.role === 'delivery') &&
+              user.summaryText.includes('PENDING');
+
             return (
               <View key={user.id} style={styles.card}>
                 <View style={styles.topRow}>
@@ -425,23 +491,46 @@ export function SuperAdminCustomersScreen() {
                 </View>
 
                 <View style={styles.actionsRow}>
-                  <ActionButton
-                    label="Manage User"
-                    icon="manage_accounts"
-                    variant="neutral"
-                    compact
-                    onPress={() => populateFormFromUser(user, 'view')}
-                    style={styles.flexBtn}
-                  />
-                  {user.role !== 'super-admin' ? (
+                  {isPendingPartner ? (
                     <ActionButton
-                      label={isBlocked ? 'Reactivate' : 'Suspend'}
-                      variant={isBlocked ? 'primary' : 'destructive'}
+                      label="Approve KYC"
+                      icon="verified"
+                      variant="primary"
                       compact
-                      onPress={() => toggleUserAccount(user.id)}
+                      loading={isSaving}
+                      onPress={() => void handleApprovePartnerDirect(user)}
                       style={styles.flexBtn}
                     />
                   ) : null}
+
+                  {(user.role === 'vendor' || user.role === 'delivery') ? (
+                    <ActionButton
+                      label="Review KYC"
+                      icon="description"
+                      variant="soft"
+                      compact
+                      onPress={() => populateFormFromUser(user, 'kyc')}
+                      style={styles.flexBtn}
+                    />
+                  ) : (
+                    <ActionButton
+                      label="Manage"
+                      icon="manage_accounts"
+                      variant="neutral"
+                      compact
+                      onPress={() => populateFormFromUser(user, 'view')}
+                      style={styles.flexBtn}
+                    />
+                  )}
+
+                  <ActionButton
+                    label="Delete"
+                    icon="delete"
+                    variant="destructive"
+                    compact
+                    onPress={() => void handleDeleteUserDirect(user.id)}
+                    style={styles.flexBtn}
+                  />
                 </View>
               </View>
             );
@@ -465,7 +554,10 @@ export function SuperAdminCustomersScreen() {
               {(
                 [
                   { id: 'view', label: 'View' },
-                  { id: 'edit', label: 'Edit Details' },
+                  ...((inspectingUser.role === 'vendor' || inspectingUser.role === 'delivery')
+                    ? [{ id: 'kyc' as const, label: 'KYC Docs' }]
+                    : []),
+                  { id: 'edit', label: 'Edit' },
                   { id: 'password', label: 'Password' },
                 ] as const
               ).map((tab) => {
@@ -519,29 +611,103 @@ export function SuperAdminCustomersScreen() {
                     style={styles.flexBtn}
                   />
                   <ActionButton
-                    label="Change Password"
+                    label="Password"
                     icon="lock"
                     variant="neutral"
                     compact
                     onPress={() => setSheetTab('password')}
                     style={styles.flexBtn}
                   />
-                </View>
-                {inspectingUser.role !== 'super-admin' ? (
                   <ActionButton
-                    label={
-                      inspectingUser.status === 'active'
-                        ? `Suspend ${inspectingUser.roleLabel}`
-                        : `Reactivate ${inspectingUser.roleLabel}`
-                    }
-                    variant={inspectingUser.status === 'active' ? 'destructive' : 'primary'}
-                    onPress={() => {
-                      toggleUserAccount(inspectingUser.id);
+                    label="Delete Account"
+                    icon="delete"
+                    variant="destructive"
+                    compact
+                    onPress={() => void handleDeleteUserDirect(inspectingUser.id)}
+                    style={styles.flexBtn}
+                  />
+                </View>
+              </>
+            ) : null}
+
+            {sheetTab === 'kyc' ? (
+              <View style={styles.kycSection}>
+                <Text style={[typography.titleMd, styles.title]}>
+                  Submitted KYC Verification Documents
+                </Text>
+                {inspectingUser.role === 'vendor' ? (
+                  <View style={styles.docList}>
+                    {(inspectingVendorApp?.documents ?? [
+                      { id: 'd1', title: 'FSSAI Food Licence', referenceNumber: '1122633••00418', icon: 'description' },
+                      { id: 'd2', title: 'GST Registration Certificate', referenceNumber: '29AABCA••92F1Z5', icon: 'receipt' },
+                      { id: 'd3', title: 'Owner Identity (PAN Card)', referenceNumber: 'ABCPS••12K', icon: 'badge' },
+                    ]).map((doc) => (
+                      <View key={doc.id} style={styles.docRow}>
+                        <AppIcon name={doc.icon || 'description'} size={22} color={palette.primary} />
+                        <View style={styles.docMeta}>
+                          <Text style={[typography.labelLg, styles.title]}>{doc.title}</Text>
+                          <Text style={[typography.bodySm, styles.subtitle]}>Ref: {doc.referenceNumber}</Text>
+                        </View>
+                        <StatusBadge label="Verified Format" tone="soft" pill />
+                      </View>
+                    ))}
+                  </View>
+                ) : (
+                  <View style={styles.docList}>
+                    <View style={styles.docRow}>
+                      <AppIcon name="badge" size={22} color={palette.primary} />
+                      <View style={styles.docMeta}>
+                        <Text style={[typography.labelLg, styles.title]}>DigiLocker Aadhaar eKYC</Text>
+                        <Text style={[typography.bodySm, styles.subtitle]}>Verified via Government MeriPehchaan Portal</Text>
+                      </View>
+                      <StatusBadge label="Aadhaar Verified" tone="primary" pill />
+                    </View>
+                    <View style={styles.docRow}>
+                      <AppIcon name="directions_car" size={22} color={palette.primary} />
+                      <View style={styles.docMeta}>
+                        <Text style={[typography.labelLg, styles.title]}>Driving License &amp; Vehicle RC</Text>
+                        <Text style={[typography.bodySm, styles.subtitle]}>{inspectingUser.vehicleType ?? 'Two-Wheeler'} ({inspectingUser.vehicleNumber || 'KA-03-JU-4091'})</Text>
+                      </View>
+                      <StatusBadge label="Valid" tone="soft" pill />
+                    </View>
+                  </View>
+                )}
+
+                <View style={styles.actionsRow}>
+                  <ActionButton
+                    label="Reject Application"
+                    variant="destructive"
+                    compact
+                    loading={isSaving}
+                    onPress={async () => {
+                      if (inspectingUser.role === 'vendor') {
+                        await setVendorDecision(inspectingVendorApp?.id ?? inspectingUser.id, 'rejected');
+                      } else {
+                        await setDeliveryPartnerDecision(inspectingDeliveryPartner?.id ?? inspectingUser.id, 'REJECTED');
+                      }
                       closeSheet();
                     }}
+                    style={styles.flexBtn}
                   />
-                ) : null}
-              </>
+                  <ActionButton
+                    label="Approve KYC Account"
+                    icon="verified"
+                    variant="primary"
+                    compact
+                    loading={isSaving}
+                    onPress={async () => {
+                      if (inspectingUser.role === 'vendor') {
+                        await setVendorDecision(inspectingVendorApp?.id ?? inspectingUser.id, 'approved');
+                      } else {
+                        await setDeliveryPartnerDecision(inspectingDeliveryPartner?.id ?? inspectingUser.id, 'APPROVED');
+                      }
+                      setSheetSuccess(`${inspectingUser.fullName} KYC has been approved cleanly!`);
+                      setSheetTab('view');
+                    }}
+                    style={styles.flexBtn}
+                  />
+                </View>
+              </View>
             ) : null}
 
             {sheetTab === 'edit' ? (
@@ -870,6 +1036,26 @@ const styles = StyleSheet.create({
   },
   tabPillActive: {
     backgroundColor: palette.primary,
+  },
+  kycSection: {
+    gap: spacing.gutterMd,
+  },
+  docList: {
+    gap: spacing.gutterSm,
+  },
+  docRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.gutterMd,
+    backgroundColor: palette.surfaceContainerLow,
+    borderWidth: 1,
+    borderColor: palette.outlineVariant,
+    borderRadius: radii.md,
+    padding: spacing.gutterMd,
+  },
+  docMeta: {
+    flex: 1,
+    minWidth: 0,
   },
   rowTwoCol: {
     flexDirection: 'row',

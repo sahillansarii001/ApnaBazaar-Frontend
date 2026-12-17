@@ -49,6 +49,7 @@ interface SuperAdminState {
   toggleUserAccount: (userId: string) => void;
   updatePlatformUser: (userId: string, payload: UpdatePlatformUserPayload) => Promise<void>;
   changePlatformUserPassword: (userId: string, newPassword: string) => Promise<void>;
+  deleteUserAccount: (userId: string) => Promise<void>;
   setVendorDecision: (
     applicationId: string,
     decision: PendingVendorApplication['status'],
@@ -204,6 +205,19 @@ export const useSuperAdminStore = create<SuperAdminState>((set, get) => ({
     const token = getToken();
     if (!appEnv.useMockData && token) {
       await superAdminService.resetUserPassword(userId, newPassword, token);
+    }
+  },
+
+  deleteUserAccount: async (userId) => {
+    set((state) => ({
+      users: state.users.filter((u) => u.userId !== userId && u.id !== userId),
+      customers: state.customers.filter((c) => c.userId !== userId && c.id !== userId),
+      deliveryPartners: state.deliveryPartners.filter((p) => p.id !== userId),
+    }));
+    const token = getToken();
+    if (!appEnv.useMockData && token) {
+      await superAdminService.deleteUserAccount(userId, token);
+      await get().hydrateAdminOverview(token);
     }
   },
 

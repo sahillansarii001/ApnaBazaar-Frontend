@@ -189,6 +189,14 @@ export const superAdminService = {
     });
   },
 
+  async deleteUserAccount(userId: string, token?: string): Promise<void> {
+    if (appEnv.useMockData) return;
+    await requestJson(`/admin/users/${userId}`, {
+      method: 'DELETE',
+      token,
+    });
+  },
+
   async updateUserDetails(
     userId: string,
     payload: UpdatePlatformUserPayload,
