@@ -1,8 +1,8 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { BarChartCard } from '@/components/cards/BarChartCard';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { MetricCard } from '@/components/cards/MetricCard';
+import { AppIcon } from '@/components/common/AppIcon';
 import { ProgressBar } from '@/components/common/ProgressBar';
 import { SectionHeader } from '@/components/common/SectionHeader';
 import { StatusBadge } from '@/components/common/StatusBadge';
@@ -22,7 +22,7 @@ export function VendorHomeScreen() {
   const orders = useVendorStore((state) => state.orders);
   const products = useVendorStore((state) => state.products);
   const deals = useVendorStore((state) => state.deals);
-  const hourlySales = useVendorStore((state) => state.hourlySales);
+  const syncError = useVendorStore((state) => state.syncError);
   const toggleShopOpen = useVendorStore((state) => state.toggleShopOpen);
   const updateOrderStatus = useVendorStore((state) => state.updateOrderStatus);
   const rejectOrder = useVendorStore((state) => state.rejectOrder);
@@ -48,6 +48,13 @@ export function VendorHomeScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+        {syncError ? (
+          <View style={styles.errorBanner}>
+            <AppIcon name="warning" size={18} color={palette.onErrorContainer} />
+            <Text style={[typography.bodySm, styles.errorText]}>{syncError}</Text>
+          </View>
+        ) : null}
+
         <View style={styles.kpiGrid}>
           <View style={styles.kpiRow}>
             <MetricCard
@@ -80,23 +87,6 @@ export function VendorHomeScreen() {
             />
           </View>
         </View>
-
-        {hourlySales.length > 0 ? (
-          <BarChartCard
-            title="Today's Sales Trend"
-            subtitle="Individual vs. Group Orders"
-            bars={hourlySales.map((barPoint) => ({
-              label: barPoint.label,
-              heightPercent: barPoint.value,
-              color: barPoint.color,
-            }))}
-            rightSlot={
-              <Pressable onPress={() => router.push('/(vendor)/earnings')}>
-                <Text style={[typography.labelMd, styles.primaryText]}>Earnings →</Text>
-              </Pressable>
-            }
-          />
-        ) : null}
 
         {featuredDeal ? (
           <View style={styles.sectionBlock}>
@@ -169,6 +159,18 @@ const styles = StyleSheet.create({
     gap: spacing.section,
     paddingBottom: spacing.gutterXl,
   },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.gutterSm,
+    backgroundColor: palette.errorContainer,
+    borderRadius: radii.md,
+    padding: spacing.gutterMd,
+  },
+  errorText: {
+    flex: 1,
+    color: palette.onErrorContainer,
+  },
   kpiGrid: {
     gap: spacing.gutterSm,
   },
@@ -212,8 +214,5 @@ const styles = StyleSheet.create({
   },
   subtitleText: {
     color: palette.onSurfaceVariant,
-  },
-  primaryText: {
-    color: palette.primary,
   },
 });

@@ -114,7 +114,7 @@ export function VendorEarningsScreen() {
               label="PLATFORM FEE (4%)"
               value={formatRupees(Math.round(totalRevenue * 0.04))}
             />
-            <MetricCard label="REFUNDS" value="₹840" valueColor={palette.error} />
+            <MetricCard label="REFUNDS" value={formatRupees(0)} valueColor={palette.error} />
           </View>
         </View>
 

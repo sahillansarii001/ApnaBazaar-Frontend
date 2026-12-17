@@ -96,11 +96,27 @@ export const useVendorStore = create<VendorState>((set, get) => ({
   },
 
   toggleShopOpen: () => {
+    const activeProcessingOrder = get().orders.find(
+      (order) => order.status === 'new' || order.status === 'preparing' || order.status === 'ready'
+    );
+    if (get().isShopOpen && activeProcessingOrder) {
+      set({
+        syncError:
+          'You cannot set your shop status to Closed while you have active processing orders. Complete handover or cancel current orders first.',
+      });
+      return;
+    }
+
     const nextOpenState = !get().isShopOpen;
-    set({ isShopOpen: nextOpenState });
+    set({ isShopOpen: nextOpenState, syncError: null });
     const token = getToken();
     if (!appEnv.useMockData && token) {
-      vendorService.toggleShopOpen(nextOpenState, token).catch(() => {});
+      vendorService.toggleShopOpen(nextOpenState, token).catch((error) => {
+        set({
+          isShopOpen: !nextOpenState,
+          syncError: error instanceof Error ? error.message : 'Shop availability update failed',
+        });
+      });
     }
   },
 
