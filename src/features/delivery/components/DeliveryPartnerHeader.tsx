@@ -1,6 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { IconCircleButton } from '@/components/buttons/IconCircleButton';
 import { BrandLockup } from '@/components/common/BrandLockup';
 import { useSessionStore } from '@/store/sessionStore';
 import { palette, radii, spacing } from '@/theme/tokens';
@@ -8,13 +7,9 @@ import { typography } from '@/theme/typography';
 
 interface DeliveryPartnerHeaderProps {
   isOnline: boolean;
-  onOpenRequests: () => void;
 }
 
-export function DeliveryPartnerHeader({
-  isOnline,
-  onOpenRequests,
-}: DeliveryPartnerHeaderProps) {
+export function DeliveryPartnerHeader({ isOnline }: DeliveryPartnerHeaderProps) {
   const insets = useSafeAreaInsets();
   const session = useSessionStore((state) => state.session);
   const partnerName = session?.fullName ?? 'Delivery Partner';
@@ -29,9 +24,6 @@ export function DeliveryPartnerHeader({
             {firstName}
           </Text>
         </View>
-      </View>
-
-      <View style={styles.headerRight}>
         <View
           style={[
             styles.onlineBadgePill,
@@ -53,15 +45,9 @@ export function DeliveryPartnerHeader({
             {isOnline ? 'Online' : 'Offline'}
           </Text>
         </View>
-        <IconCircleButton
-          icon="notifications"
-          onPress={onOpenRequests}
-          accessibilityLabel="Notifications"
-          filledSurface
-          showDot
-        />
-        <BrandLockup />
       </View>
+
+      <BrandLockup />
     </View>
   );
 }
@@ -94,11 +80,6 @@ const styles = StyleSheet.create({
   },
   subtitleText: {
     color: palette.onSurfaceVariant,
-  },
-  headerRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.gutterSm,
   },
   onlineBadgePill: {
     flexDirection: 'row',

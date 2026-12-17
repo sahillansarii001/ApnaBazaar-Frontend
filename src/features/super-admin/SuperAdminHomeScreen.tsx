@@ -2,7 +2,6 @@ import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/buttons/ActionButton';
-import { IconCircleButton } from '@/components/buttons/IconCircleButton';
 import { BarChartCard } from '@/components/cards/BarChartCard';
 import { MetricCard } from '@/components/cards/MetricCard';
 import { BrandLockup } from '@/components/common/BrandLockup';
@@ -48,21 +47,10 @@ export function SuperAdminHomeScreen() {
     <View style={styles.screen}>
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) }]}>
         <View style={styles.headerLeft}>
-          <View>
-            <Text style={[typography.bodySm, styles.subtitle]}>Good Morning, Admin</Text>
-          </View>
-        </View>
-        <View style={styles.headerRight}>
+          <Text style={[typography.bodySm, styles.subtitle]}>Good Morning, Admin</Text>
           <StatusBadge label="Live" tone="soft" pill />
-          <IconCircleButton
-            icon="notifications"
-            onPress={() => router.push('/(super-admin)/more')}
-            accessibilityLabel="Notifications"
-            filledSurface
-            showDot
-          />
-          <BrandLockup />
         </View>
+        <BrandLockup />
       </View>
 
       <ScrollView
@@ -241,11 +229,6 @@ const styles = StyleSheet.create({
     gap: spacing.gutterSm,
   },
   headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.gutterSm,
-  },
-  headerRight: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.gutterSm,

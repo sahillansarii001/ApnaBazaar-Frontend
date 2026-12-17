@@ -1,6 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { IconCircleButton } from '@/components/buttons/IconCircleButton';
 import { BrandLockup } from '@/components/common/BrandLockup';
 import { useSessionStore } from '@/store/sessionStore';
 import { palette, radii, spacing } from '@/theme/tokens';
@@ -9,17 +8,15 @@ import { typography } from '@/theme/typography';
 interface VendorDashboardHeaderProps {
   isShopOpen: boolean;
   onToggleShopOpen: () => void;
-  onOpenNotifications: () => void;
 }
 
 export function VendorDashboardHeader({
   isShopOpen,
   onToggleShopOpen,
-  onOpenNotifications,
 }: VendorDashboardHeaderProps) {
   const insets = useSafeAreaInsets();
   const session = useSessionStore((state) => state.session);
-  const shopName = session?.fullName ?? 'My Shop';
+  const shopName = session?.shopName ?? session?.fullName ?? 'My Shop';
 
   return (
     <View style={[styles.headerContainer, { paddingTop: Math.max(insets.top, 10) }]}>
@@ -30,9 +27,6 @@ export function VendorDashboardHeader({
             {shopName}
           </Text>
         </View>
-      </View>
-
-      <View style={styles.headerRight}>
         <Pressable onPress={onToggleShopOpen} style={styles.shopStatusButton}>
           <View
             style={[styles.statusDot, { backgroundColor: isShopOpen ? palette.secondary : palette.error }]}
@@ -46,14 +40,9 @@ export function VendorDashboardHeader({
             {isShopOpen ? 'Open' : 'Closed'}
           </Text>
         </Pressable>
-        <IconCircleButton
-          icon="notifications"
-          onPress={onOpenNotifications}
-          accessibilityLabel="Notifications"
-          showDot
-        />
-        <BrandLockup />
       </View>
+
+      <BrandLockup />
     </View>
   );
 }
@@ -86,11 +75,6 @@ const styles = StyleSheet.create({
   },
   subtitleText: {
     color: palette.onSurfaceVariant,
-  },
-  headerRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.gutterSm,
   },
   shopStatusButton: {
     flexDirection: 'row',

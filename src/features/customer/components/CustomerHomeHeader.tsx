@@ -61,6 +61,18 @@ export function CustomerHomeHeader({
           </View>
         </Pressable>
 
+        <BrandLockup />
+      </View>
+
+      <View style={styles.greetingRow}>
+        <View style={styles.greetingTextBlock}>
+          <Text style={[typography.headlineMd, styles.greetingTitle]}>
+            Good Morning, {customerFirstName}
+          </Text>
+          <Text style={[typography.bodySm, styles.taglineText]}>
+            Har Zaroorat Ka Ek Bazaar
+          </Text>
+        </View>
         <View style={styles.headerActionButtons}>
           <IconCircleButton
             icon="shopping_bag"
@@ -74,18 +86,6 @@ export function CustomerHomeHeader({
             accessibilityLabel="Notifications"
             showDot
           />
-          <BrandLockup />
-        </View>
-      </View>
-
-      <View style={styles.greetingRow}>
-        <View style={styles.greetingTextBlock}>
-          <Text style={[typography.headlineMd, styles.greetingTitle]}>
-            Good Morning, {customerFirstName}
-          </Text>
-          <Text style={[typography.bodySm, styles.taglineText]}>
-            Har Zaroorat Ka Ek Bazaar
-          </Text>
         </View>
       </View>
 

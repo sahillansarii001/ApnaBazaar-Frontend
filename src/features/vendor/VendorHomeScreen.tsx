@@ -1,20 +1,15 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { ActionButton } from '@/components/buttons/ActionButton';
 import { BarChartCard } from '@/components/cards/BarChartCard';
 import { MetricCard } from '@/components/cards/MetricCard';
-import { AppIcon } from '@/components/common/AppIcon';
 import { ProgressBar } from '@/components/common/ProgressBar';
 import { SectionHeader } from '@/components/common/SectionHeader';
 import { StatusBadge } from '@/components/common/StatusBadge';
-import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
 import { stitchImages } from '@/constants/stitchImages';
 import { VendorDashboardHeader } from '@/features/vendor/components/VendorDashboardHeader';
 import { VendorLowStockAlertCard } from '@/features/vendor/components/VendorLowStockAlertCard';
 import { VendorPendingOrderCard } from '@/features/vendor/components/VendorPendingOrderCard';
-import { useSessionStore } from '@/store/sessionStore';
 import { useVendorStore } from '@/store/vendorStore';
 import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
@@ -22,7 +17,6 @@ import { clampPercentage, formatRupees, formatUnitRate } from '@/utils/formatter
 
 export function VendorHomeScreen() {
   const router = useRouter();
-  const session = useSessionStore((state) => state.session);
   const isShopOpen = useVendorStore((state) => state.isShopOpen);
   const todaySales = useVendorStore((state) => state.todaySales);
   const orders = useVendorStore((state) => state.orders);
@@ -32,8 +26,6 @@ export function VendorHomeScreen() {
   const toggleShopOpen = useVendorStore((state) => state.toggleShopOpen);
   const updateOrderStatus = useVendorStore((state) => state.updateOrderStatus);
   const rejectOrder = useVendorStore((state) => state.rejectOrder);
-
-  const [isAlertsSheetOpen, setIsAlertsSheetOpen] = useState(false);
 
   const newOrdersCount = orders.filter((order) => order.status === 'new').length;
   const preparingCount = orders.filter((order) => order.status === 'preparing').length;
@@ -49,7 +41,6 @@ export function VendorHomeScreen() {
       <VendorDashboardHeader
         isShopOpen={isShopOpen}
         onToggleShopOpen={toggleShopOpen}
-        onOpenNotifications={() => setIsAlertsSheetOpen(true)}
       />
 
       <ScrollView
@@ -161,38 +152,6 @@ export function VendorHomeScreen() {
           onPress={() => router.push('/(vendor)/products')}
         />
       </ScrollView>
-
-      <BottomSheetModal
-        visible={isAlertsSheetOpen}
-        title="Shop Notifications"
-        subtitle={`${session?.fullName ?? 'Vendor'} • Live order alerts`}
-        onClose={() => setIsAlertsSheetOpen(false)}
-      >
-        <View style={styles.noticeBox}>
-          <View style={styles.noticeIconBox}>
-            <AppIcon name="notifications_active" size={20} color={palette.primary} />
-          </View>
-          <View style={styles.noticeCopy}>
-            <Text style={[typography.labelMd, styles.titleText]}>
-              {newOrdersCount} new {newOrdersCount === 1 ? 'order' : 'orders'} waiting for acceptance
-            </Text>
-            <Text style={[typography.bodySm, styles.subtitleText]}>
-              {latestOrder
-                ? `Order ${latestOrder.orderNumber} (${latestOrder.itemsLine}).`
-                : 'All current customer orders have been processed.'}
-            </Text>
-          </View>
-        </View>
-        {latestOrder ? (
-          <ActionButton
-            label="View All Orders"
-            onPress={() => {
-              setIsAlertsSheetOpen(false);
-              router.push('/(vendor)/orders');
-            }}
-          />
-        ) : null}
-      </BottomSheetModal>
     </View>
   );
 }
@@ -256,27 +215,5 @@ const styles = StyleSheet.create({
   },
   primaryText: {
     color: palette.primary,
-  },
-  noticeBox: {
-    backgroundColor: palette.surfaceContainerLow,
-    borderWidth: 1,
-    borderColor: palette.outlineVariant,
-    borderRadius: radii.lg,
-    padding: spacing.gutterMd,
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.gutterSm,
-  },
-  noticeIconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: radii.md,
-    backgroundColor: palette.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  noticeCopy: {
-    flex: 1,
-    gap: 4,
   },
 });

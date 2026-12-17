@@ -2,7 +2,6 @@ import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/buttons/ActionButton';
-import { IconCircleButton } from '@/components/buttons/IconCircleButton';
 import { BrandLockup } from '@/components/common/BrandLockup';
 import { MetricCard } from '@/components/cards/MetricCard';
 import { AppIcon } from '@/components/common/AppIcon';
@@ -50,19 +49,10 @@ export function BuildingHomeScreen() {
               {societyFullName || buildingName || 'My Building'}
             </Text>
           </View>
+          <StatusBadge label="Verified" tone="soft" pill />
         </View>
 
-        <View style={styles.headerRight}>
-          <StatusBadge label="Verified" tone="soft" pill />
-          <IconCircleButton
-            icon="notifications"
-            onPress={() => router.push('/(building-admin)/announcements')}
-            accessibilityLabel="Notifications"
-            filledSurface
-            showDot
-          />
-          <BrandLockup />
-        </View>
+        <BrandLockup />
       </View>
 
       <ScrollView
@@ -228,11 +218,6 @@ const styles = StyleSheet.create({
   headerMeta: {
     flex: 1,
     minWidth: 0,
-  },
-  headerRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.gutterSm,
   },
   title: {
     color: palette.onSurface,

@@ -32,10 +32,7 @@ export function DeliveryHomeScreen() {
 
   return (
     <View style={styles.screenContainer}>
-      <DeliveryPartnerHeader
-        isOnline={isOnline}
-        onOpenRequests={() => router.push('/(delivery)/requests')}
-      />
+      <DeliveryPartnerHeader isOnline={isOnline} />
 
       <ScrollView
         style={styles.scrollView}
