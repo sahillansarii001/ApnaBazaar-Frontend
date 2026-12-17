@@ -115,6 +115,18 @@ export const vendorService = {
     });
   },
 
+  async addCategory(name: string, token?: string): Promise<string> {
+    const trimmed = name.trim();
+    if (!trimmed) return name;
+    if (appEnv.useMockData) return trimmed;
+    await requestJson('/categories', {
+      method: 'POST',
+      body: { name: trimmed },
+      token,
+    });
+    return trimmed;
+  },
+
   async adjustInventory(
     productId: string,
     delta: number,

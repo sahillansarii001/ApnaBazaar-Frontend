@@ -1,41 +1,60 @@
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ActionButton } from '@/components/buttons/ActionButton';
 import { AppIcon } from '@/components/common/AppIcon';
+import { EmptyState } from '@/components/common/EmptyState';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { FilterChipRow } from '@/components/forms/FilterChipRow';
 import { SearchField } from '@/components/forms/SearchField';
+import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
 import { VendorInventoryCard } from '@/features/vendor/components/VendorInventoryCard';
 import {
   VendorProductFormSheet,
   type VendorProductFormValues,
 } from '@/features/vendor/components/VendorProductFormSheet';
 import { useVendorStore } from '@/store/vendorStore';
-import { palette, radii, spacing } from '@/theme/tokens';
+import { cardElevation, palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 import type { VendorInventoryItem } from '@/types/domain';
+
+type SubPageTab = 'products' | 'categories';
 
 export function VendorProductsScreen() {
   const insets = useSafeAreaInsets();
   const products = useVendorStore((state) => state.products);
+  const customCategories = useVendorStore((state) => state.customCategories);
   const addProduct = useVendorStore((state) => state.addProduct);
+  const addVendorCategory = useVendorStore((state) => state.addVendorCategory);
   const restockProduct = useVendorStore((state) => state.restockProduct);
   const updateProductPrice = useVendorStore((state) => state.updateProductPrice);
 
+  const [activeSubTab, setActiveSubTab] = useState<SubPageTab>('products');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFilterId, setSelectedFilterId] = useState('all');
   const [isProductSheetOpen, setIsProductSheetOpen] = useState(false);
+  const [isAddCategoryOpen, setIsAddCategoryOpen] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [isSavingCategory, setIsSavingCategory] = useState(false);
+  const [categoryError, setCategoryError] = useState<string | null>(null);
   const [editingProduct, setEditingProduct] = useState<VendorInventoryItem | null>(null);
 
   const lowStockCount = products.filter((inventoryItem) => inventoryItem.isLowStock).length;
   const activeCountLabel = `${products.length} Active`;
 
-  const filterChips = [
-    { id: 'all', label: `All (${products.length})` },
-    { id: 'Rice & Grains', label: 'Rice & Grains' },
-    { id: 'Atta & Flour', label: 'Atta & Flour' },
-    { id: 'low', label: `Low Stock (${lowStockCount})` },
-  ];
+  const availableCategories =
+    customCategories.length > 0
+      ? customCategories
+      : ['Rice & Grains', 'Atta & Flour', 'Daal & Pulses', 'Oil & Ghee', 'Dairy & Fresh'];
+
+  const filterChips = useMemo(() => {
+    const categoryChips = availableCategories.map((cat) => ({ id: cat, label: cat }));
+    return [
+      { id: 'all', label: `All (${products.length})` },
+      ...categoryChips,
+      { id: 'low', label: `Low Stock (${lowStockCount})` },
+    ];
+  }, [availableCategories, lowStockCount, products.length]);
 
   const matchingInventoryItems = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLowerCase();
@@ -72,30 +91,94 @@ export function VendorProductsScreen() {
     setIsProductSheetOpen(false);
   };
 
+  const handleCreateVendorCategory = async () => {
+    if (newCategoryName.trim().length < 2) {
+      setCategoryError('Enter a valid category name (min 2 characters).');
+      return;
+    }
+    setCategoryError(null);
+    setIsSavingCategory(true);
+    try {
+      await addVendorCategory(newCategoryName.trim());
+      setNewCategoryName('');
+      setIsAddCategoryOpen(false);
+    } catch (error) {
+      setCategoryError(
+        error instanceof Error ? error.message : 'Unable to create category.'
+      );
+    } finally {
+      setIsSavingCategory(false);
+    }
+  };
+
   return (
     <View style={styles.screenContainer}>
       <View style={[styles.stickyHeader, { paddingTop: Math.max(insets.top, 10) }]}>
         <View style={styles.headerTopRow}>
           <View>
-            <Text style={[typography.headlineMd, styles.titleText]}>Products</Text>
+            <Text style={[typography.headlineMd, styles.titleText]}>Catalog &amp; Products</Text>
             <Text style={[typography.bodySm, typography.tabular, styles.subtitleText]}>
-              {products.length} items listed • {lowStockCount} low stock
+              {products.length} items listed • {availableCategories.length} categories
             </Text>
           </View>
           <StatusBadge label={activeCountLabel} tone="soft" pill />
         </View>
 
-        <SearchField
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-          placeholder="Search products, brand, or SKU..."
-        />
+        <View style={styles.subTabBar}>
+          <Pressable
+            onPress={() => setActiveSubTab('products')}
+            style={[styles.subTabPill, activeSubTab === 'products' && styles.subTabPillActive]}
+          >
+            <AppIcon
+              name="inventory_2"
+              size={18}
+              color={activeSubTab === 'products' ? palette.onPrimary : palette.onSurfaceVariant}
+            />
+            <Text
+              style={[
+                typography.labelLg,
+                { color: activeSubTab === 'products' ? palette.onPrimary : palette.onSurfaceVariant },
+              ]}
+            >
+              Products ({products.length})
+            </Text>
+          </Pressable>
 
-        <FilterChipRow
-          options={filterChips}
-          selectedId={selectedFilterId}
-          onSelect={setSelectedFilterId}
-        />
+          <Pressable
+            onPress={() => setActiveSubTab('categories')}
+            style={[styles.subTabPill, activeSubTab === 'categories' && styles.subTabPillActive]}
+          >
+            <AppIcon
+              name="category"
+              size={18}
+              color={activeSubTab === 'categories' ? palette.onPrimary : palette.onSurfaceVariant}
+            />
+            <Text
+              style={[
+                typography.labelLg,
+                { color: activeSubTab === 'categories' ? palette.onPrimary : palette.onSurfaceVariant },
+              ]}
+            >
+              Categories ({availableCategories.length})
+            </Text>
+          </Pressable>
+        </View>
+
+        {activeSubTab === 'products' ? (
+          <>
+            <SearchField
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              placeholder="Search products, brand, or SKU..."
+            />
+
+            <FilterChipRow
+              options={filterChips}
+              selectedId={selectedFilterId}
+              onSelect={setSelectedFilterId}
+            />
+          </>
+        ) : null}
       </View>
 
       <ScrollView
@@ -103,27 +186,120 @@ export function VendorProductsScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {matchingInventoryItems.map((inventoryItem) => (
-          <VendorInventoryCard
-            key={inventoryItem.id}
-            inventoryItem={inventoryItem}
-            onRestock={(productId) => restockProduct(productId, 24)}
-            onEdit={handleOpenEditModal}
-          />
-        ))}
+        {activeSubTab === 'products' ? (
+          matchingInventoryItems.length === 0 ? (
+            <EmptyState
+              icon="inventory"
+              title="No products found"
+              description="Tap + Add Product below to publish your first Kirana SKU or adjust your category filter."
+              actionLabel="Add Product"
+              onActionPress={handleOpenCreateModal}
+            />
+          ) : (
+            matchingInventoryItems.map((inventoryItem) => (
+              <VendorInventoryCard
+                key={inventoryItem.id}
+                inventoryItem={inventoryItem}
+                onRestock={() => restockProduct(inventoryItem.id, 10)}
+                onEdit={() => handleOpenEditModal(inventoryItem)}
+              />
+            ))
+          )
+        ) : (
+          <View style={styles.categoriesSection}>
+            <View style={styles.categoryCardHeader}>
+              <Text style={[typography.titleMd, styles.titleText]}>
+                Shop Product Categories ({availableCategories.length})
+              </Text>
+              <Text style={[typography.bodySm, styles.subtitleText]}>
+                Categories added here will immediately appear in the dropdown when adding a product.
+              </Text>
+            </View>
+
+            {availableCategories.map((catName, index) => {
+              const categoryProductCount = products.filter(
+                (p) => p.category.toLowerCase() === catName.toLowerCase()
+              ).length;
+
+              return (
+                <View key={`${catName}_${index}`} style={styles.categoryRowCard}>
+                  <View style={styles.categoryIconCircle}>
+                    <AppIcon name="category" size={22} color={palette.primary} />
+                  </View>
+                  <View style={styles.categoryMeta}>
+                    <Text style={[typography.titleMd, styles.titleText]}>{catName}</Text>
+                    <Text style={[typography.bodySm, styles.subtitleText]}>
+                      {categoryProductCount} {categoryProductCount === 1 ? 'product' : 'products'} listed
+                    </Text>
+                  </View>
+                  <StatusBadge label="Active" tone="soft" pill />
+                </View>
+              );
+            })}
+          </View>
+        )}
       </ScrollView>
 
-      <Pressable onPress={handleOpenCreateModal} style={styles.floatingAddButton}>
-        <AppIcon name="add" size={20} color={palette.onPrimary} />
-        <Text style={[typography.labelMd, styles.floatingAddLabel]}>Add Product</Text>
-      </Pressable>
+      <View style={[styles.floatingActionContainer, { bottom: 20 }]}>
+        {activeSubTab === 'products' ? (
+          <ActionButton
+            label="+ Add Product"
+            variant="primary"
+            onPress={handleOpenCreateModal}
+            style={styles.floatingButton}
+          />
+        ) : (
+          <ActionButton
+            label="+ Add Category"
+            variant="primary"
+            onPress={() => {
+              setCategoryError(null);
+              setNewCategoryName('');
+              setIsAddCategoryOpen(true);
+            }}
+            style={styles.floatingButton}
+          />
+        )}
+      </View>
 
       <VendorProductFormSheet
         visible={isProductSheetOpen}
         editingProduct={editingProduct}
-        onSubmitForm={handleSaveProduct}
+        onSubmitForm={(formValues) => {
+          void handleSaveProduct(formValues);
+        }}
         onClose={() => setIsProductSheetOpen(false)}
       />
+
+      <BottomSheetModal
+        visible={isAddCategoryOpen}
+        title="Add Vendor Category"
+        subtitle="New category will appear in the product creation dropdown"
+        onClose={() => setIsAddCategoryOpen(false)}
+      >
+        <View style={styles.modalFieldGroup}>
+          <Text style={[typography.labelMd, styles.titleText]}>Category Name *</Text>
+          <TextInput
+            value={newCategoryName}
+            onChangeText={setNewCategoryName}
+            placeholder="e.g. Spices & Masala, Daal, Dry Fruits"
+            placeholderTextColor={palette.onSurfaceVariant}
+            style={[typography.bodyMd, styles.modalTextInput]}
+          />
+          {categoryError ? (
+            <Text style={[typography.bodySm, styles.errorText]}>{categoryError}</Text>
+          ) : null}
+        </View>
+
+        <ActionButton
+          label="Create Category"
+          icon="add"
+          loading={isSavingCategory}
+          onPress={() => {
+            void handleCreateVendorCategory();
+          }}
+        />
+      </BottomSheetModal>
     </View>
   );
 }
@@ -146,6 +322,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  subTabBar: {
+    flexDirection: 'row',
+    backgroundColor: palette.surfaceContainerLow,
+    borderRadius: radii.md,
+    padding: 4,
+    gap: 4,
+  },
+  subTabPill: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.gutterXs,
+    paddingVertical: 10,
+    borderRadius: radii.sm,
+  },
+  subTabPillActive: {
+    backgroundColor: palette.primary,
+  },
   titleText: {
     color: palette.onSurface,
   },
@@ -158,26 +353,56 @@ const styles = StyleSheet.create({
   scrollContent: {
     padding: spacing.pageMargin,
     gap: spacing.gutterMd,
-    paddingBottom: 88,
+    paddingBottom: 90,
   },
-  floatingAddButton: {
-    position: 'absolute',
-    right: 16,
-    bottom: 16,
+  categoriesSection: {
+    gap: spacing.gutterMd,
+  },
+  categoryCardHeader: {
+    gap: 4,
+  },
+  categoryRowCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: spacing.gutterLg,
-    paddingVertical: spacing.gutterMd,
-    borderRadius: radii.full,
-    backgroundColor: palette.primary,
-    elevation: 4,
-    shadowColor: '#202820',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.16,
-    shadowRadius: 6,
+    gap: spacing.gutterMd,
+    backgroundColor: palette.surface,
+    borderRadius: radii.lg,
+    padding: spacing.gutterMd,
+    ...cardElevation,
   },
-  floatingAddLabel: {
-    color: palette.onPrimary,
+  categoryIconCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: radii.full,
+    backgroundColor: palette.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  categoryMeta: {
+    flex: 1,
+    gap: 2,
+  },
+  floatingActionContainer: {
+    position: 'absolute',
+    right: spacing.pageMargin,
+  },
+  floatingButton: {
+    elevation: 6,
+  },
+  modalFieldGroup: {
+    gap: spacing.gutterXs,
+    marginBottom: spacing.gutterMd,
+  },
+  modalTextInput: {
+    backgroundColor: palette.background,
+    borderWidth: 1,
+    borderColor: palette.outlineVariant,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.gutterMd,
+    height: 44,
+    color: palette.onSurface,
+  },
+  errorText: {
+    color: palette.error,
   },
 });

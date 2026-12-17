@@ -38,6 +38,7 @@ interface VendorState {
   deals: GroupDeal[];
   hourlySales: { label: string; value: number; color: string }[];
   transactions: VendorTransaction[];
+  customCategories: string[];
   isLoading: boolean;
   syncError: string | null;
   hydrateVendorWorkspace: (token?: string) => Promise<void>;
@@ -45,6 +46,7 @@ interface VendorState {
   updateOrderStatus: (orderId: string, status: VendorOrderStatus) => void;
   rejectOrder: (orderId: string) => void;
   addProduct: (input: AddProductInput) => Promise<void>;
+  addVendorCategory: (categoryName: string) => Promise<void>;
   restockProduct: (productId: string, extraUnits: number) => void;
   updateProductPrice: (productId: string, price: number, stockCount: number) => void;
   createDeal: (input: CreateDealInput) => Promise<void>;
@@ -66,6 +68,7 @@ export const useVendorStore = create<VendorState>((set, get) => ({
   deals: [],
   hourlySales: [],
   transactions: [],
+  customCategories: ['Rice & Grains', 'Atta & Flour', 'Daal & Pulses', 'Oil & Ghee', 'Dairy & Fresh', 'Snacks & Spices'],
   isLoading: false,
   syncError: null,
 
@@ -169,6 +172,19 @@ export const useVendorStore = create<VendorState>((set, get) => ({
         ...state.products,
       ],
     }));
+  },
+
+  addVendorCategory: async (categoryName: string) => {
+    const trimmed = categoryName.trim();
+    if (!trimmed) return;
+    set((state) => {
+      if (state.customCategories.includes(trimmed)) return state;
+      return { customCategories: [trimmed, ...state.customCategories] };
+    });
+    const token = getToken();
+    if (!appEnv.useMockData && token) {
+      await vendorService.addCategory(trimmed, token);
+    }
   },
 
   restockProduct: (productId, extraUnits) => {

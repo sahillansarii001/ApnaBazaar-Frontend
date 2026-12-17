@@ -1,18 +1,20 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { z } from 'zod';
 import { ActionButton } from '@/components/buttons/ActionButton';
+import { StatusBadge } from '@/components/common/StatusBadge';
 import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
+import { useVendorStore } from '@/store/vendorStore';
 import { palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 import type { VendorInventoryItem } from '@/types/domain';
 
 export const vendorProductFormSchema = z.object({
   name: z.string().trim().min(2, 'Enter product name'),
-  category: z.string().trim().min(2),
-  packSize: z.string().trim().min(1),
+  category: z.string().trim().min(2, 'Select a product category'),
+  packSize: z.string().trim().min(1, 'Enter pack size (e.g. 1 kg)'),
   price: z.number().min(1, 'Enter valid price'),
   stockCount: z.number().min(0),
   stockUnit: z.string().trim().min(1),
@@ -33,6 +35,13 @@ export function VendorProductFormSheet({
   onSubmitForm,
   onClose,
 }: VendorProductFormSheetProps) {
+  const customCategories = useVendorStore((state) => state.customCategories);
+
+  const availableCategories =
+    customCategories.length > 0
+      ? customCategories
+      : ['Rice & Grains', 'Atta & Flour', 'Daal & Pulses', 'Oil & Ghee', 'Dairy & Fresh'];
+
   const {
     control,
     handleSubmit,
@@ -42,7 +51,7 @@ export function VendorProductFormSheet({
     resolver: zodResolver(vendorProductFormSchema),
     defaultValues: {
       name: '',
-      category: 'Rice & Grains',
+      category: availableCategories[0] ?? 'Rice & Grains',
       packSize: '1 kg',
       price: 60,
       stockCount: 50,
@@ -64,24 +73,24 @@ export function VendorProductFormSheet({
     } else {
       reset({
         name: '',
-        category: 'Rice & Grains',
+        category: availableCategories[0] ?? 'Rice & Grains',
         packSize: '1 kg',
         price: 60,
         stockCount: 50,
         stockUnit: 'kg',
       });
     }
-  }, [editingProduct, reset, visible]);
+  }, [availableCategories, editingProduct, reset, visible]);
 
   return (
     <BottomSheetModal
       visible={visible}
       title={editingProduct ? 'Edit Inventory Item' : 'Add New Product'}
-      subtitle="Update shop price and live stock count"
+      subtitle="Update shop price, category, and live stock count"
       onClose={onClose}
     >
       <View style={styles.fieldGroup}>
-        <Text style={[typography.labelMd, styles.titleText]}>Product Name</Text>
+        <Text style={[typography.labelMd, styles.titleText]}>Product Name *</Text>
         <Controller
           control={control}
           name="name"
@@ -99,6 +108,84 @@ export function VendorProductFormSheet({
         {errors.name ? (
           <Text style={[typography.bodySm, styles.errorText]}>{errors.name.message}</Text>
         ) : null}
+      </View>
+
+      <View style={styles.fieldGroup}>
+        <Text style={[typography.labelMd, styles.titleText]}>Select Category (Vendor Added) *</Text>
+        <Controller
+          control={control}
+          name="category"
+          render={({ field: { onChange, value } }) => (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.categoryPickerList}
+            >
+              {availableCategories.map((catName) => {
+                const isSelected = value === catName;
+                return (
+                  <Pressable
+                    key={catName}
+                    onPress={() => onChange(catName)}
+                    style={[
+                      styles.categoryOptionChip,
+                      isSelected && styles.categoryOptionChipSelected,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        typography.labelMd,
+                        { color: isSelected ? palette.onPrimary : palette.onSurface },
+                      ]}
+                    >
+                      {catName}
+                    </Text>
+                    {isSelected ? <StatusBadge label="Selected" tone="soft" /> : null}
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          )}
+        />
+        {errors.category ? (
+          <Text style={[typography.bodySm, styles.errorText]}>{errors.category.message}</Text>
+        ) : null}
+      </View>
+
+      <View style={styles.twoColumnFields}>
+        <View style={styles.halfField}>
+          <Text style={[typography.labelMd, styles.titleText]}>Pack Size</Text>
+          <Controller
+            control={control}
+            name="packSize"
+            render={({ field: { onChange, value } }) => (
+              <TextInput
+                value={value}
+                onChangeText={onChange}
+                placeholder="1 kg"
+                placeholderTextColor={palette.onSurfaceVariant}
+                style={[typography.bodyMd, styles.textInput]}
+              />
+            )}
+          />
+        </View>
+
+        <View style={styles.halfField}>
+          <Text style={[typography.labelMd, styles.titleText]}>Stock Unit</Text>
+          <Controller
+            control={control}
+            name="stockUnit"
+            render={({ field: { onChange, value } }) => (
+              <TextInput
+                value={value}
+                onChangeText={onChange}
+                placeholder="kg / packs"
+                placeholderTextColor={palette.onSurfaceVariant}
+                style={[typography.bodyMd, styles.textInput]}
+              />
+            )}
+          />
+        </View>
       </View>
 
       <View style={styles.twoColumnFields}>
@@ -119,6 +206,7 @@ export function VendorProductFormSheet({
             )}
           />
         </View>
+
         <View style={styles.halfField}>
           <Text style={[typography.labelMd, styles.titleText]}>Stock Count</Text>
           <Controller
@@ -169,6 +257,25 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.gutterMd,
     height: 44,
     color: palette.onSurface,
+  },
+  categoryPickerList: {
+    gap: spacing.gutterSm,
+    paddingVertical: 4,
+  },
+  categoryOptionChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.gutterXs,
+    paddingHorizontal: spacing.gutterMd,
+    paddingVertical: 8,
+    borderRadius: radii.md,
+    backgroundColor: palette.surfaceContainerLow,
+    borderWidth: 1,
+    borderColor: palette.outlineVariant,
+  },
+  categoryOptionChipSelected: {
+    backgroundColor: palette.primary,
+    borderColor: palette.primary,
   },
   errorText: {
     color: palette.error,
