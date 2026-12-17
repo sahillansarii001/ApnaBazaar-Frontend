@@ -82,7 +82,12 @@ export function VendorProductsScreen() {
 
   const handleSaveProduct = async (formValues: VendorProductFormValues) => {
     if (editingProduct) {
-      updateProductPrice(editingProduct.id, formValues.price, formValues.stockCount);
+      updateProductPrice(
+        editingProduct.id,
+        formValues.price,
+        formValues.stockCount,
+        formValues.imageUrl
+      );
     } else {
       await addProduct(formValues);
     }

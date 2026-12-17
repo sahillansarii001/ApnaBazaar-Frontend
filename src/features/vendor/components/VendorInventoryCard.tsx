@@ -22,7 +22,11 @@ export function VendorInventoryCard({
   return (
     <View style={styles.inventoryCard}>
       <Image
-        source={stitchImages[inventoryItem.imageKey]}
+        source={
+          inventoryItem.imageUrl
+            ? { uri: inventoryItem.imageUrl }
+            : stitchImages[inventoryItem.imageKey]
+        }
         style={styles.productThumbnail}
         contentFit="cover"
       />

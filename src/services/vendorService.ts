@@ -104,7 +104,7 @@ export const vendorService = {
 
   async updateProduct(
     productId: string,
-    payload: { price?: number; stockCount?: number },
+    payload: { price?: number; stockCount?: number; imageUrl?: string },
     token?: string
   ): Promise<void> {
     if (appEnv.useMockData) return;

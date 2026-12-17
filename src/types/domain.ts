@@ -114,6 +114,7 @@ export interface ProductItem {
   stockCount: number;
   stockUnit: string;
   imageKey: StitchImageKey;
+  imageUrl?: string;
   packOptions: ProductPackOption[];
   discountTiers: GroupDiscountTier[];
   nearbyOffers: ProductOfferByShop[];

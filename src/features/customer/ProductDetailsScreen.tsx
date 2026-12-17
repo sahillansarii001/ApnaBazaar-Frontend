@@ -101,7 +101,11 @@ export function ProductDetailsScreen() {
         <View style={styles.heroBanner}>
           <View style={styles.heroImageFrame}>
             <Image
-              source={stitchImages[product.imageKey]}
+              source={
+                product.imageUrl
+                  ? { uri: product.imageUrl }
+                  : stitchImages[product.imageKey]
+              }
               style={styles.heroImage}
               contentFit="cover"
             />

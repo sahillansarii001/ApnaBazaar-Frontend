@@ -29,7 +29,11 @@ export function ProductCatalogCard({
       <View style={styles.productSummaryBlock}>
         <View style={styles.imageContainer}>
           <Image
-            source={stitchImages[product.imageKey]}
+            source={
+              product.imageUrl
+                ? { uri: product.imageUrl }
+                : stitchImages[product.imageKey]
+            }
             style={styles.productImage}
             contentFit="cover"
           />

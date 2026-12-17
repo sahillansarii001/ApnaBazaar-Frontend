@@ -48,7 +48,7 @@ interface VendorState {
   addProduct: (input: AddProductInput) => Promise<void>;
   addVendorCategory: (categoryName: string) => Promise<void>;
   restockProduct: (productId: string, extraUnits: number) => void;
-  updateProductPrice: (productId: string, price: number, stockCount: number) => void;
+  updateProductPrice: (productId: string, price: number, stockCount: number, imageUrl?: string) => void;
   createDeal: (input: CreateDealInput) => Promise<void>;
   withdrawBalance: () => void;
 }
@@ -205,17 +205,28 @@ export const useVendorStore = create<VendorState>((set, get) => ({
     }
   },
 
-  updateProductPrice: (productId, price, stockCount) => {
+  updateProductPrice: (productId, price, stockCount, imageUrl) => {
     set((state) => ({
       products: state.products.map((inventoryItem) =>
         inventoryItem.id === productId
-          ? { ...inventoryItem, price, stockCount, isLowStock: stockCount <= 10 }
+          ? {
+              ...inventoryItem,
+              price,
+              stockCount,
+              isLowStock: stockCount <= 10,
+              ...(imageUrl ? { imageUrl } : {}),
+            }
           : inventoryItem
       ),
     }));
     const token = getToken();
     if (!appEnv.useMockData && token) {
-      vendorService.updateProduct(productId, { price, stockCount }, token).catch(() => {});
+      vendorService
+        .updateProduct(productId, { price, stockCount, imageUrl }, token)
+        .then(() => {
+          void get().hydrateVendorWorkspace(token);
+        })
+        .catch(() => {});
     }
   },
 
