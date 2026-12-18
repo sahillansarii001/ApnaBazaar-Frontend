@@ -18,10 +18,12 @@ interface AddProductInput {
   price: number;
   stockCount: number;
   stockUnit: string;
+  groupTargetQuantity?: number;
+  groupDiscountPercent?: number;
 }
 
 interface CreateDealInput {
-  productName: string;
+  productId: string;
   targetQuantity: number;
   tierPrice: number;
   regularPrice: number;
@@ -131,10 +133,15 @@ export const useVendorStore = create<VendorState>((set, get) => ({
         order.id === orderId ? { ...order, status } : order
       ),
     }));
+    const targetOrder = previousOrders.find((order) => order.id === orderId);
+    const shopOrderIds = targetOrder?.shopOrderIds?.length
+      ? targetOrder.shopOrderIds
+      : [orderId];
     const token = getToken();
     if (!appEnv.useMockData && token) {
-      void vendorService
-        .updateOrderStatus(orderId, status, token)
+      void Promise.all(
+        shopOrderIds.map((shopOrderId) => vendorService.updateOrderStatus(shopOrderId, status, token))
+      )
         .then(() => get().hydrateVendorWorkspace(token))
         .catch((error) => {
           set({
@@ -147,14 +154,21 @@ export const useVendorStore = create<VendorState>((set, get) => ({
 
   rejectOrder: (orderId) => {
     const previousOrders = get().orders;
+    const targetOrder = previousOrders.find((order) => order.id === orderId);
+    const shopOrderIds = targetOrder?.shopOrderIds?.length
+      ? targetOrder.shopOrderIds
+      : [orderId];
     set((state) => ({
       syncError: null,
       orders: state.orders.filter((order) => order.id !== orderId),
     }));
     const token = getToken();
     if (!appEnv.useMockData && token) {
-      void vendorService
-        .rejectOrder(orderId, 'Out of stock at shop counter', token)
+      void Promise.all(
+        shopOrderIds.map((shopOrderId) =>
+          vendorService.rejectOrder(shopOrderId, 'Out of stock at shop counter', token)
+        )
+      )
         .then(() => get().hydrateVendorWorkspace(token))
         .catch((error) => {
           set({
@@ -186,6 +200,8 @@ export const useVendorStore = create<VendorState>((set, get) => ({
           isLowStock: input.stockCount <= 10,
           isActive: true,
           imageKey: 'basmatiRice',
+          groupTargetQuantity: input.groupTargetQuantity,
+          groupDiscountPercent: input.groupDiscountPercent,
         },
         ...state.products,
       ],
@@ -250,14 +266,31 @@ export const useVendorStore = create<VendorState>((set, get) => ({
 
   createDeal: async (input) => {
     const token = getToken();
-    const firstProductId = get().products[0]?.id;
-    if (!appEnv.useMockData && token && firstProductId) {
+    const selectedProduct =
+      get().products.find((product) => product.id === input.productId) ?? get().products[0];
+    const session = useSessionStore.getState().session;
+    const buildingName =
+      session?.buildingName ?? session?.shopName ?? session?.fullName ?? 'Local Building';
+    if (!appEnv.useMockData && token && selectedProduct) {
       const created = await customerService.createGroupDeal(
         {
-          productId: firstProductId,
+          productId: selectedProduct.id,
           targetQuantity: input.targetQuantity,
           initialQuantity: 1,
-          buildingName: 'Indiranagar Zone',
+          buildingName,
+          tiers: [
+            {
+              rangeLabel: `1–${input.targetQuantity - 1}`,
+              minQuantity: 1,
+              maxQuantity: input.targetQuantity - 1,
+              pricePerUnit: input.regularPrice,
+            },
+            {
+              rangeLabel: `${input.targetQuantity}+`,
+              minQuantity: input.targetQuantity,
+              pricePerUnit: input.tierPrice,
+            },
+          ],
         },
         token
       );
@@ -265,33 +298,45 @@ export const useVendorStore = create<VendorState>((set, get) => ({
       return;
     }
 
+    const product = selectedProduct;
     set((state) => {
       const nextDeal: GroupDeal = {
         id: `vdeal-${Date.now()}`,
         campaignCode: `#GRP-${Math.floor(4150 + Math.random() * 500)}`,
-        title: input.productName,
-        productId: firstProductId ?? 'p-1',
-        productTitle: input.productName,
+        title: product ? `${product.name} (${product.packSize})` : 'Group Deal',
+        productId: product?.id ?? 'p-1',
+        productTitle: product?.name ?? 'Group Deal',
         shopId: 's-1',
-        shopName: 'Vendor Shop',
+        shopName: session?.shopName ?? 'Vendor Shop',
         distanceKm: 0.5,
         shopRating: 4.8,
         imageKey: 'basmatiRice',
-        unitLabel: 'kg',
+        unitLabel: product?.stockUnit ?? 'kg',
         currentQuantity: 1,
         targetQuantity: input.targetQuantity,
         participantsCount: 1,
         timeRemainingText: '06h 00m left',
         currentPrice: input.tierPrice,
         regularPrice: input.regularPrice,
-        nextTierPrice: Math.max(10, input.tierPrice - 4),
-        nextTierThresholdText: `Next: ₹${Math.max(10, input.tierPrice - 4)}`,
-        creatorName: 'Shop Owner',
+        nextTierPrice: input.tierPrice,
+        nextTierThresholdText: `Target: ₹${input.tierPrice}`,
+        creatorName: session?.fullName ?? 'Shop Owner',
         creatorInitials: 'SO',
-        creatorBuilding: 'Indiranagar Zone',
+        creatorBuilding: buildingName,
         tiers: [
-          { id: 't1', minQuantity: 5, pricePerUnit: input.regularPrice, rangeLabel: 'Base' },
-          { id: 't2', minQuantity: input.targetQuantity, pricePerUnit: input.tierPrice, rangeLabel: 'Target' },
+          {
+            id: 't1',
+            minQuantity: 1,
+            maxQuantity: input.targetQuantity - 1,
+            pricePerUnit: input.regularPrice,
+            rangeLabel: `1–${input.targetQuantity - 1}`,
+          },
+          {
+            id: 't2',
+            minQuantity: input.targetQuantity,
+            pricePerUnit: input.tierPrice,
+            rangeLabel: `${input.targetQuantity}+`,
+          },
         ],
         participants: [],
         isNearby: true,

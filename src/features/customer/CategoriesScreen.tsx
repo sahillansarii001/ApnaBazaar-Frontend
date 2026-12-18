@@ -60,7 +60,7 @@ export function CategoriesScreen() {
           <View>
             <Text style={[typography.headlineMd, styles.titleText]}>Categories</Text>
             <Text style={[typography.bodySm, styles.subtitleText]}>
-              {matchingProducts.length} groceries from nearby kiranas
+              {matchingProducts.length} {matchingProducts.length === 1 ? 'grocery item' : 'groceries'} from nearby kiranas
             </Text>
           </View>
           <IconCircleButton

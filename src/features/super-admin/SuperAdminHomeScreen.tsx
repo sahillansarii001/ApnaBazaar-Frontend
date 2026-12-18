@@ -66,17 +66,17 @@ export function SuperAdminHomeScreen() {
         <View style={styles.grid}>
           <View style={styles.gridRow}>
             <MetricCard
-              label="TODAY'S REVENUE"
+              label="PLATFORM GMV"
               value={formatRupees(totalRevenue)}
               valueColor={palette.primary}
-              subtitle="+16%"
+              subtitle="Total tracked"
               subtitleColor={palette.primary}
               onPress={() => router.push('/(super-admin)/analytics')}
             />
             <MetricCard
               label="TOTAL ORDERS"
               value={totalOrders > 0 ? totalOrders.toLocaleString('en-IN') : '0'}
-              subtitle="Today"
+              subtitle="All orders"
               onPress={() => router.push('/(super-admin)/orders')}
             />
           </View>
@@ -84,7 +84,7 @@ export function SuperAdminHomeScreen() {
             <MetricCard
               label="CUSTOMERS"
               value={customersCount > 0 ? customersCount.toLocaleString('en-IN') : '0'}
-              subtitle="+142"
+              subtitle={customersCount > 0 ? 'Registered' : 'No customers yet'}
               subtitleColor={palette.primary}
               onPress={() => router.push('/(super-admin)/customers')}
             />

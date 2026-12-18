@@ -46,6 +46,7 @@ export default function VendorLayout() {
       <Tabs.Screen name="products" />
       <Tabs.Screen name="group-deals" />
       <Tabs.Screen name="earnings" />
+      <Tabs.Screen name="bulk-orders" options={{ href: null }} />
     </Tabs>
   );
 }

@@ -33,7 +33,7 @@ export function VendorActiveDealCard({
           <View style={styles.badgeRow}>
             <StatusBadge label={deal.timeRemainingText} tone="accent" />
             <Text style={[typography.labelSm, typography.tabular, styles.subtitleText]}>
-              {deal.participantsCount} buyers
+              {deal.participantsCount} {deal.participantsCount === 1 ? 'buyer' : 'buyers'}
             </Text>
           </View>
           <Text style={[typography.titleMd, styles.titleText]}>{deal.productTitle}</Text>

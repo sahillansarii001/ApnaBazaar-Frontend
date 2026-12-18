@@ -110,6 +110,8 @@ export interface ProductItem {
   price: number;
   mrp: number;
   discountPercent: number;
+  groupTargetQuantity?: number;
+  groupDiscountPercent?: number;
   unitLabel: string;
   stockCount: number;
   stockUnit: string;
@@ -132,11 +134,14 @@ export interface GroupParticipant {
   unit: string;
   isCreator?: boolean;
   isCurrentUser?: boolean;
+  isOrderDone?: boolean;
 }
 
 export interface GroupDeal {
   id: string;
   campaignCode: string;
+  status?: string;
+  buildingId?: string;
   title: string;
   productId: string;
   productTitle: string;
@@ -149,6 +154,8 @@ export interface GroupDeal {
   currentQuantity: number;
   targetQuantity: number;
   participantsCount: number;
+  finishedParticipantsCount?: number;
+  allParticipantsDone?: boolean;
   timeRemainingText: string;
   currentPrice: number;
   regularPrice: number;
@@ -222,6 +229,18 @@ export interface CustomerOrderRecord {
 
 export type VendorOrderStatus = 'new' | 'preparing' | 'ready' | 'done';
 
+export interface VendorGroupParticipantOrder {
+  shopOrderId: string;
+  orderNumber: string;
+  name: string;
+  flatLabel: string;
+  addressLine: string;
+  itemsLine: string;
+  amount: number;
+  paymentStatus: string;
+  status: VendorOrderStatus;
+}
+
 export interface VendorOrder {
   id: string;
   orderNumber: string;
@@ -235,6 +254,9 @@ export interface VendorOrder {
   status: VendorOrderStatus;
   rawStatus?: string;
   isGroupDeal: boolean;
+  groupCampaignId?: string;
+  shopOrderIds?: string[];
+  groupParticipants?: VendorGroupParticipantOrder[];
   packages?: CustomerOrderPackageSummary[];
 }
 
@@ -246,6 +268,8 @@ export interface VendorInventoryItem {
   stockCount: number;
   stockUnit: string;
   price: number;
+  groupTargetQuantity?: number;
+  groupDiscountPercent?: number;
   isLowStock: boolean;
   isActive: boolean;
   imageKey: StitchImageKey;
@@ -295,6 +319,45 @@ export interface DeliveryAssignment {
   status: DeliveryRequestStatus;
   rawStatus?: string;
   packages: DeliveryPackageItem[];
+}
+
+export type BuildingBulkOrderStatus =
+  | 'OPEN'
+  | 'ACCEPTED'
+  | 'OUT_FOR_DELIVERY'
+  | 'DELIVERED';
+
+export interface BuildingBulkOrderParticipant {
+  userId: string;
+  name: string;
+  flatLabel: string;
+  quantity: number;
+}
+
+export interface BuildingBulkOrder {
+  id: string;
+  bulkOrderNumber: string;
+  buildingId?: string;
+  buildingName: string;
+  campaignId?: string;
+  campaignCode?: string;
+  productId: string;
+  productName: string;
+  packLabel: string;
+  quantity: number;
+  unitPrice: number;
+  totalAmount: number;
+  status: BuildingBulkOrderStatus;
+  paymentMethod: string;
+  paymentStatus: string;
+  participants: BuildingBulkOrderParticipant[];
+  acceptedByVendorId?: string;
+  acceptedByShopId?: string;
+  acceptedAt?: string;
+  outForDeliveryAt?: string;
+  deliveredAt?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface DeliveryPayoutEntry {

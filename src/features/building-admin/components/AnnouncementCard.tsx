@@ -34,7 +34,7 @@ export function AnnouncementCard({
       <Text style={[typography.bodyMd, styles.subtitleText]}>{announcement.body}</Text>
       <View style={styles.cardFooterRow}>
         <Text style={[typography.bodySm, styles.subtitleText]}>
-          Sent to {announcement.recipientCount} residents
+          Sent to {announcement.recipientCount} {announcement.recipientCount === 1 ? 'resident' : 'residents'}
         </Text>
         <View style={styles.cardActions}>
           <Pressable onPress={() => onEdit(announcement)}>

@@ -228,7 +228,7 @@ export function DeliveryShopPickupScreen() {
           <View style={styles.instructionsCopy}>
             <Text style={[typography.labelMd, styles.onSurfaceText]}>Pickup Instructions</Text>
             <Text style={[typography.bodySm, styles.mutedText]}>
-              Collect sealed bags from counter 2. Confirm both QR labels before leaving the shop.
+              Collect sealed bags from the counter. Confirm each package QR label before leaving the shop.
             </Text>
           </View>
         </View>

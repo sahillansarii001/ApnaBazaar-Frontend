@@ -166,6 +166,7 @@ export interface CreateGroupDealRequest {
   targetQuantity: number;
   initialQuantity: number;
   buildingName: string;
+  tiers?: { rangeLabel: string; minQuantity: number; maxQuantity?: number; pricePerUnit: number }[];
 }
 
 export interface JoinGroupDealRequest {
@@ -199,6 +200,8 @@ export interface UpsertVendorProductRequest {
   price: number;
   stockCount: number;
   stockUnit: string;
+  groupTargetQuantity?: number;
+  groupDiscountPercent?: number;
 }
 
 export interface CreateAnnouncementRequest {

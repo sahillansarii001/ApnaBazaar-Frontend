@@ -34,7 +34,7 @@ export function GroupBuyingPromoBanner({
         </View>
         <View style={styles.ctaRow}>
           <Text style={[typography.labelMd, styles.ctaLabel]}>
-            Explore {liveDealsCount} Live Deals
+            Explore {liveDealsCount} Live {liveDealsCount === 1 ? 'Deal' : 'Deals'}
           </Text>
           <AppIcon name="arrow_forward" size={16} color={palette.onPrimary} />
         </View>

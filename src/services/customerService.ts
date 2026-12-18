@@ -211,6 +211,23 @@ export const customerService = {
     return apiResponse.data;
   },
 
+  async markGroupDealDone(dealId: string, token?: string): Promise<GroupDeal> {
+    if (appEnv.useMockData) {
+      const targetDeal = groupDealsSeed.find((deal) => deal.id === dealId) ?? groupDealsSeed[0];
+      return {
+        ...targetDeal,
+        joinedByCurrentUser: true,
+        allParticipantsDone: true,
+        finishedParticipantsCount: targetDeal.participantsCount,
+      };
+    }
+    const apiResponse = await requestJson<ApiResponse<GroupDeal>>(
+      `/groups/${dealId}/done`,
+      { method: 'POST', token }
+    );
+    return apiResponse.data;
+  },
+
   async joinGroupDeal(
     payload: JoinGroupDealRequest,
     token?: string

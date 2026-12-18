@@ -49,10 +49,16 @@ export function BuildingDeliveriesScreen() {
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Text style={[typography.titleMd, styles.title]}>Coordination Windows</Text>
-            <Pressable onPress={() => toggleWindowActive(windows[0]?.id)}>
-              <Text style={[typography.labelSm, styles.primaryText]}>Edit Slots</Text>
-            </Pressable>
+            {windows.length > 0 ? (
+              <Text style={[typography.labelSm, styles.subtitle]}>Tap to toggle</Text>
+            ) : null}
           </View>
+
+          {windows.length === 0 ? (
+            <Text style={[typography.bodySm, styles.subtitle]}>
+              No coordination windows are set up yet.
+            </Text>
+          ) : null}
 
           {windows.map((deliveryWindow) => {
             const isActive = deliveryWindow.status === 'Active';
@@ -84,7 +90,7 @@ export function BuildingDeliveriesScreen() {
 
         <View style={styles.section}>
           <Text style={[typography.titleMd, styles.title]}>
-            {`Incoming Deliveries (${incomingDeliveries.length})`}
+            {`All Building Deliveries (${incomingDeliveries.length})`}
           </Text>
           {incomingDeliveries.length === 0 ? (
             <EmptyState
@@ -116,7 +122,7 @@ export function BuildingDeliveriesScreen() {
                         <Text style={[typography.bodySm, styles.subtitle]} numberOfLines={1}>
                           {`${delivery.shopSummary} • ${delivery.packagesCount} ${
                             delivery.packagesCount === 1 ? 'package' : 'packages'
-                          } • ETA ${delivery.etaMinutes} mins`}
+                          } • ETA ${delivery.etaMinutes} ${delivery.etaMinutes === 1 ? 'min' : 'mins'}`}
                         </Text>
                         {delivery.partnerVehicle ? (
                           <Text style={[typography.bodySm, styles.subtitle]} numberOfLines={1}>

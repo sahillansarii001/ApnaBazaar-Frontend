@@ -67,6 +67,7 @@ interface CustomerState {
     userName?: string,
     flatLabel?: string
   ) => Promise<void>;
+  finishGroupDeal: (dealId: string) => Promise<void>;
   createGroupDeal: (input: CreateGroupDealInput) => Promise<GroupDeal>;
   checkoutMultiShopCart: (
     paymentMethod: 'UPI' | 'Card' | 'COD'
@@ -377,64 +378,42 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
         { dealId, quantity, flatLabel },
         token
       );
-      await customerService.addCartItem(
-        {
-          productId: updatedDeal.productId,
-          shopId: updatedDeal.shopId,
-          quantity,
-          isGroupDeal: true,
-          groupCampaignId: updatedDeal.id,
-        },
-        token
-      );
-      const [cartData] = await Promise.all([customerService.fetchCart(token)]);
       set((state) => ({
         groupDeals: deduplicateById(
           state.groupDeals.map((d) => (d.id === dealId ? updatedDeal : d))
         ),
-        cartItems: deduplicateById(cartData.items),
       }));
       return;
     }
 
-    set((state) => {
-      const targetDeal = state.groupDeals.find((deal) => deal.id === dealId);
-      if (!targetDeal) return state;
-
-      const updatedDeals = state.groupDeals.map((deal) =>
+    set((state) => ({
+      groupDeals: state.groupDeals.map((deal) =>
         deal.id === dealId
           ? applyGroupDealContribution(deal, quantity, userName, flatLabel)
           : deal
-      );
+      ),
+    }));
+  },
 
-      const existingGroupCartItem = state.cartItems.find(
-        (cartItem) => cartItem.productId === targetDeal.productId && cartItem.isGroupDeal
-      );
-
-      const updatedCartItems = existingGroupCartItem
-        ? state.cartItems.map((cartItem) =>
-            cartItem.id === existingGroupCartItem.id
-              ? { ...cartItem, quantity: cartItem.quantity + quantity }
-              : cartItem
-          )
-        : [
-            ...state.cartItems,
-            {
-              id: `cart-group-${Date.now()}`,
-              productId: targetDeal.productId,
-              shopId: targetDeal.shopId,
-              name: targetDeal.productTitle,
-              unitDetail: `${quantity} ${targetDeal.unitLabel} × ₹${targetDeal.currentPrice}`,
-              unitPrice: targetDeal.currentPrice,
-              regularUnitPrice: targetDeal.regularPrice,
-              quantity,
-              isGroupDeal: true,
-              imageKey: targetDeal.imageKey,
-            },
-          ];
-
-      return { groupDeals: updatedDeals, cartItems: updatedCartItems };
-    });
+  finishGroupDeal: async (dealId) => {
+    const token = getAuthToken();
+    if (!appEnv.useMockData) {
+      if (!token) {
+        throw new Error('Please sign in to finish your group order.');
+      }
+      const updatedDeal = await customerService.markGroupDealDone(dealId, token);
+      set((state) => ({
+        groupDeals: deduplicateById(
+          state.groupDeals.map((d) => (d.id === dealId ? updatedDeal : d))
+        ),
+      }));
+      return;
+    }
+    set((state) => ({
+      groupDeals: state.groupDeals.map((deal) =>
+        deal.id === dealId ? { ...deal, allParticipantsDone: true } : deal
+      ),
+    }));
   },
 
   createGroupDeal: async (input) => {

@@ -45,10 +45,13 @@ export function VendorProductsScreen() {
   const lowStockCount = products.filter((inventoryItem) => inventoryItem.isLowStock).length;
   const activeCountLabel = `${products.length} Active`;
 
-  const availableCategories =
-    customCategories.length > 0
-      ? customCategories
-      : ['Rice & Grains', 'Atta & Flour', 'Daal & Pulses', 'Oil & Ghee', 'Dairy & Fresh'];
+  const availableCategories = useMemo(
+    () =>
+      customCategories.length > 0
+        ? customCategories
+        : ['Rice & Grains', 'Atta & Flour', 'Daal & Pulses', 'Oil & Ghee', 'Dairy & Fresh'],
+    [customCategories]
+  );
 
   const matchingInventoryItems = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLowerCase();

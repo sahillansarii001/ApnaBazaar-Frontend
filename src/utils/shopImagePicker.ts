@@ -1,3 +1,4 @@
+import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
 
 export interface SelectedShopImage {
@@ -47,8 +48,6 @@ export async function pickOptionalPhoto(options?: {
   }
 
   try {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const ImagePicker = require('expo-image-picker');
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (permission.status !== ImagePicker.PermissionStatus.GRANTED) {
       throw new Error(

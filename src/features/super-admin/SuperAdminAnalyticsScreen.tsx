@@ -17,7 +17,14 @@ export function SuperAdminAnalyticsScreen() {
 
   const gmvValue = platformStats?.totalRevenue ?? orders.reduce((sum, o) => sum + o.amount, 0);
   const commissionValue = Math.round(gmvValue * 0.04);
-  const groupSharePercent = platformStats?.groupSharePercent ?? 38.5;
+  const totalOrders = platformStats?.totalOrders ?? orders.length;
+  const groupOrdersCount = orders.filter((order) => order.isGroupOrder).length;
+  const groupSharePercent =
+    platformStats?.groupSharePercent ??
+    (totalOrders > 0 ? Math.round((groupOrdersCount / totalOrders) * 1000) / 10 : 0);
+  const activeGroupDealsCount = platformStats?.activeGroupDealsCount ?? 0;
+  const customersCount = platformStats?.customersCount ?? 0;
+  const pendingRefundsCount = platformStats?.pendingRefundsCount ?? 0;
 
   const { refreshing, onRefresh, isLoading } = useWorkspaceRefresh();
 
@@ -31,7 +38,7 @@ export function SuperAdminAnalyticsScreen() {
             Dec 2026 • Platform Overview
           </Text>
         </View>
-        <StatusBadge label="Monthly" tone="soft" pill />
+        <StatusBadge label="Live" tone="soft" pill />
       </View>
 
       <RefreshableScrollView refreshing={refreshing} onRefresh={onRefresh} isLoading={isLoading}
@@ -40,12 +47,12 @@ export function SuperAdminAnalyticsScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.heroCard}>
-          <Text style={[typography.labelMd, styles.heroLabel]}>Monthly Platform GMV</Text>
+          <Text style={[typography.labelMd, styles.heroLabel]}>Platform GMV</Text>
           <View style={styles.heroValueRow}>
             <Text style={[typography.displayLgMobile, typography.tabular, styles.heroValue]}>
               {formatRupees(gmvValue)}
             </Text>
-            <StatusBadge label="+22.4% MoM" tone="primary" pill />
+            <StatusBadge label="All time" tone="primary" pill />
           </View>
           <Text style={[typography.bodySm, typography.tabular, styles.heroLabel]}>
             Platform Commission (4%): {formatRupees(commissionValue)}
@@ -59,15 +66,15 @@ export function SuperAdminAnalyticsScreen() {
               value={`${groupSharePercent}%`}
               valueColor={palette.primary}
             />
-            <MetricCard label="AVG DELIVERY TIME" value="19 mins" />
+            <MetricCard label="ACTIVE GROUP DEALS" value={String(activeGroupDealsCount)} />
           </View>
           <View style={styles.gridRow}>
             <MetricCard
-              label="CUSTOMER GROWTH"
-              value="+18.2%"
+              label="CUSTOMERS"
+              value={String(customersCount)}
               valueColor={palette.primary}
             />
-            <MetricCard label="REFUND RATE" value="1.2%" />
+            <MetricCard label="PENDING REFUNDS" value={String(pendingRefundsCount)} />
           </View>
         </View>
 

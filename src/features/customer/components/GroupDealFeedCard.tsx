@@ -30,7 +30,7 @@ export function GroupDealFeedCard({ deal, onJoinPress }: GroupDealFeedCardProps)
           <View style={styles.dealMetaTopRow}>
             <StatusBadge label={deal.timeRemainingText} tone="accent" icon="schedule" />
             <Text style={[typography.labelSm, typography.tabular, styles.subtitleText]}>
-              {deal.participantsCount} participants
+              {deal.participantsCount} {deal.participantsCount === 1 ? 'participant' : 'participants'}
             </Text>
           </View>
           <Text style={[typography.titleMd, styles.titleText]}>{deal.title}</Text>

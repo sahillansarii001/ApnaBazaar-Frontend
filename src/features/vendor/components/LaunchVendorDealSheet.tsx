@@ -1,14 +1,16 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Controller, useForm } from 'react-hook-form';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { z } from 'zod';
 import { ActionButton } from '@/components/buttons/ActionButton';
 import { BottomSheetModal } from '@/components/modals/BottomSheetModal';
 import { palette, radii, spacing } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
+import type { VendorInventoryItem } from '@/types/domain';
 
 const vendorDealSchema = z.object({
-  productName: z.string().trim().min(3, 'Enter product title'),
+  productId: z.string().min(1, 'Select a product'),
   targetQuantity: z.number().min(10).max(500),
   tierPrice: z.number().min(10),
   regularPrice: z.number().min(10),
@@ -18,29 +20,40 @@ export type VendorDealFormValues = z.infer<typeof vendorDealSchema>;
 
 interface LaunchVendorDealSheetProps {
   visible: boolean;
+  products: VendorInventoryItem[];
   onPublishDeal: (values: VendorDealFormValues) => void;
   onClose: () => void;
 }
 
 export function LaunchVendorDealSheet({
   visible,
+  products,
   onPublishDeal,
   onClose,
 }: LaunchVendorDealSheetProps) {
+  const firstProduct = products[0];
   const {
     control,
     handleSubmit,
     reset,
+    setValue,
     formState: { errors },
   } = useForm<VendorDealFormValues>({
     resolver: zodResolver(vendorDealSchema),
     defaultValues: {
-      productName: 'Tata Sampann Toor Dal (1 kg)',
+      productId: firstProduct?.id ?? '',
       targetQuantity: 60,
-      tierPrice: 138,
-      regularPrice: 162,
+      tierPrice: firstProduct?.price ?? 60,
+      regularPrice: firstProduct?.price ?? 60,
     },
   });
+  const chosenProductId = useWatch({ control, name: 'productId' });
+
+  useEffect(() => {
+    if (products.length > 0 && !products.some((product) => product.id === chosenProductId)) {
+      setValue('productId', products[0].id);
+    }
+  }, [products, chosenProductId, setValue]);
 
   const handlePublishSubmit = (formValues: VendorDealFormValues) => {
     onPublishDeal(formValues);
@@ -56,22 +69,34 @@ export function LaunchVendorDealSheet({
       onClose={onClose}
     >
       <View style={styles.fieldGroup}>
-        <Text style={[typography.labelMd, styles.titleText]}>Product &amp; Pack Title</Text>
-        <Controller
-          control={control}
-          name="productName"
-          render={({ field: { onChange, value } }) => (
-            <TextInput
-              value={value}
-              onChangeText={onChange}
-              style={[typography.bodyMd, styles.textInput]}
-            />
-          )}
-        />
-        {errors.productName ? (
-          <Text style={[typography.bodySm, styles.errorText]}>
-            {errors.productName.message}
-          </Text>
+        <Text style={[typography.labelMd, styles.titleText]}>Select Product</Text>
+        <View style={styles.productChoicesGrid}>
+          {products.map((product) => {
+            const isSelected = chosenProductId === product.id;
+            return (
+              <Pressable
+                key={product.id}
+                onPress={() => {
+                  setValue('productId', product.id);
+                  setValue('tierPrice', product.price);
+                  setValue('regularPrice', product.price);
+                }}
+                style={[styles.choicePill, isSelected && styles.choicePillActive]}
+              >
+                <Text
+                  style={[
+                    typography.labelMd,
+                    { color: isSelected ? palette.onPrimary : palette.onSurface },
+                  ]}
+                >
+                  {product.name} ({product.packSize})
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        {errors.productId ? (
+          <Text style={[typography.bodySm, styles.errorText]}>{errors.productId.message}</Text>
         ) : null}
       </View>
 
@@ -123,6 +148,23 @@ const styles = StyleSheet.create({
   },
   fieldGroup: {
     gap: spacing.gutterXs,
+  },
+  productChoicesGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.gutterSm,
+  },
+  choicePill: {
+    paddingHorizontal: spacing.gutterMd,
+    paddingVertical: spacing.gutterSm,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: palette.outlineVariant,
+    backgroundColor: palette.background,
+  },
+  choicePillActive: {
+    backgroundColor: palette.primary,
+    borderColor: palette.primary,
   },
   twoColumnFields: {
     flexDirection: 'row',

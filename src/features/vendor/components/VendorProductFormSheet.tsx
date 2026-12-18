@@ -21,6 +21,8 @@ export const vendorProductFormSchema = z.object({
   stockCount: z.number().min(0),
   stockUnit: z.string().trim().min(1),
   imageUrl: z.string().trim().optional(),
+  groupTargetQuantity: z.number().min(0).optional(),
+  groupDiscountPercent: z.number().min(0).max(100).optional(),
 });
 
 export type VendorProductFormValues = z.infer<typeof vendorProductFormSchema>;
@@ -78,6 +80,8 @@ export function VendorProductFormSheet({
       stockCount: 50,
       stockUnit: 'kg',
       imageUrl: '',
+      groupTargetQuantity: 0,
+      groupDiscountPercent: 0,
     },
   });
 
@@ -92,6 +96,8 @@ export function VendorProductFormSheet({
         stockCount: editingProduct.stockCount,
         stockUnit: editingProduct.stockUnit,
         imageUrl: editingProduct.imageUrl ?? '',
+        groupTargetQuantity: editingProduct.groupTargetQuantity ?? 0,
+        groupDiscountPercent: editingProduct.groupDiscountPercent ?? 0,
       });
     } else {
       reset({
@@ -102,6 +108,8 @@ export function VendorProductFormSheet({
         stockCount: 50,
         stockUnit: 'kg',
         imageUrl: '',
+        groupTargetQuantity: 0,
+        groupDiscountPercent: 0,
       });
     }
   }, [availableCategories, editingProduct, reset, visible]);
@@ -119,6 +127,14 @@ export function VendorProductFormSheet({
     onSubmitForm({
       ...values,
       imageUrl: resolvedImage,
+      groupTargetQuantity:
+        values.groupTargetQuantity && values.groupTargetQuantity > 0
+          ? values.groupTargetQuantity
+          : undefined,
+      groupDiscountPercent:
+        values.groupDiscountPercent && values.groupDiscountPercent > 0
+          ? values.groupDiscountPercent
+          : undefined,
     });
   };
 
@@ -283,6 +299,44 @@ export function VendorProductFormSheet({
             render={({ field: { onChange, value } }) => (
               <TextInput
                 value={String(value)}
+                onChangeText={(rawText) =>
+                  onChange(Number(rawText.replace(/[^0-9]/g, '')) || 0)
+                }
+                keyboardType="numeric"
+                style={[typography.bodyMd, styles.textInput]}
+              />
+            )}
+          />
+        </View>
+      </View>
+
+      <View style={styles.twoColumnFields}>
+        <View style={styles.halfField}>
+          <Text style={[typography.labelMd, styles.titleText]}>Group Target Qty</Text>
+          <Controller
+            control={control}
+            name="groupTargetQuantity"
+            render={({ field: { onChange, value } }) => (
+              <TextInput
+                value={String(value ?? 0)}
+                onChangeText={(rawText) =>
+                  onChange(Number(rawText.replace(/[^0-9]/g, '')) || 0)
+                }
+                keyboardType="numeric"
+                style={[typography.bodyMd, styles.textInput]}
+              />
+            )}
+          />
+        </View>
+
+        <View style={styles.halfField}>
+          <Text style={[typography.labelMd, styles.titleText]}>Group Discount %</Text>
+          <Controller
+            control={control}
+            name="groupDiscountPercent"
+            render={({ field: { onChange, value } }) => (
+              <TextInput
+                value={String(value ?? 0)}
                 onChangeText={(rawText) =>
                   onChange(Number(rawText.replace(/[^0-9]/g, '')) || 0)
                 }

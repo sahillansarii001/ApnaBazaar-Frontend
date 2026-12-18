@@ -31,13 +31,16 @@ export function GroupDealDetailsScreen() {
   const { dealId } = useLocalSearchParams<{ dealId: string }>();
   const groupDeals = useCustomerStore((state) => state.groupDeals);
   const joinGroupDeal = useCustomerStore((state) => state.joinGroupDeal);
+  const finishGroupDeal = useCustomerStore((state) => state.finishGroupDeal);
   const session = useSessionStore((state) => state.session);
   const requestSignInForAction = useSessionStore((state) => state.requestSignInForAction);
 
   const selectedDeal = groupDeals.find((deal) => deal.id === dealId) ?? groupDeals[0];
   const [selectedQuantity, setSelectedQuantity] = useState(5);
   const [isJoining, setIsJoining] = useState(false);
+  const [isFinishing, setIsFinishing] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
+  const [joinMessage, setJoinMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (selectedDeal?.id) {
@@ -65,6 +68,13 @@ export function GroupDealDetailsScreen() {
     (selectedDeal.regularPrice - selectedDeal.currentPrice) * selectedQuantity
   );
   const payableAmount = selectedDeal.currentPrice * selectedQuantity;
+  const currentParticipant = selectedDeal.participants.find(
+    (participant) => participant.isCurrentUser
+  );
+  const isCurrentUserDone = Boolean(currentParticipant?.isOrderDone);
+  const finishedCount =
+    selectedDeal.finishedParticipantsCount ??
+    selectedDeal.participants.filter((participant) => participant.isOrderDone).length;
 
   const handleShareDeal = async () => {
     let shareSuffix = '';
@@ -95,6 +105,7 @@ export function GroupDealDetailsScreen() {
     }
 
     setJoinError(null);
+    setJoinMessage(null);
     setIsJoining(true);
     try {
       await joinGroupDeal(
@@ -103,13 +114,29 @@ export function GroupDealDetailsScreen() {
         session?.fullName ?? 'Sahil Verma',
         'Flat 402'
       );
-      router.push('/(customer)/cart');
+      setJoinMessage('Items added to your group order. Select Done Adding when finished.');
     } catch (error) {
       setJoinError(
         error instanceof Error ? error.message : 'Unable to join group deal right now.'
       );
     } finally {
       setIsJoining(false);
+    }
+  };
+
+  const handleFinishAdding = async () => {
+    setJoinError(null);
+    setJoinMessage(null);
+    setIsFinishing(true);
+    try {
+      await finishGroupDeal(selectedDeal.id);
+      setJoinMessage('You finished adding items. The building admin can place the final order.');
+    } catch (error) {
+      setJoinError(
+        error instanceof Error ? error.message : 'Unable to finish group order right now.'
+      );
+    } finally {
+      setIsFinishing(false);
     }
   };
 
@@ -187,6 +214,16 @@ export function GroupDealDetailsScreen() {
         <PriceProtectionNoticeCard deal={selectedDeal} />
 
         <DealParticipantsListCard deal={selectedDeal} />
+        <Text style={[typography.bodySm, styles.mutedText]}>
+          {finishedCount} of {selectedDeal.participantsCount}{' '}
+          {selectedDeal.participantsCount === 1 ? 'resident has' : 'residents have'} finished adding
+          items.
+        </Text>
+        {joinMessage ? (
+          <View style={styles.successBanner}>
+            <Text style={[typography.bodySm, styles.successBannerText]}>{joinMessage}</Text>
+          </View>
+        ) : null}
         {joinError ? (
           <View style={styles.errorBanner}>
             <Text style={[typography.bodySm, styles.errorBannerText]}>{joinError}</Text>
@@ -201,12 +238,28 @@ export function GroupDealDetailsScreen() {
           onIncrement={() => setSelectedQuantity((quantity) => Math.min(50, quantity + 1))}
           minDisabled={selectedQuantity <= 1}
         />
-        <ActionButton
-          label={`Join Group • ${formatRupees(payableAmount)}`}
-          loading={isJoining}
-          onPress={handleJoinDeal}
-          style={styles.joinButton}
-        />
+        <View style={styles.footerActions}>
+          <ActionButton
+            label={
+              selectedDeal.joinedByCurrentUser
+                ? `Update Group Order • ${formatRupees(payableAmount)}`
+                : `Add to Group Order • ${formatRupees(payableAmount)}`
+            }
+            loading={isJoining}
+            onPress={handleJoinDeal}
+            style={styles.joinButton}
+          />
+          {selectedDeal.joinedByCurrentUser ? (
+            <ActionButton
+              label={isCurrentUserDone ? 'Done Adding ✓' : 'Done Adding'}
+              variant="secondary"
+              loading={isFinishing}
+              disabled={isCurrentUserDone || isFinishing}
+              onPress={() => void handleFinishAdding()}
+              style={styles.joinButton}
+            />
+          ) : null}
+        </View>
       </StickyFooterBar>
     </View>
   );
@@ -308,6 +361,20 @@ const styles = StyleSheet.create({
   },
   joinButton: {
     flex: 1,
+  },
+  footerActions: {
+    flex: 1,
+    gap: spacing.gutterXs,
+  },
+  successBanner: {
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: palette.primary,
+    backgroundColor: palette.primarySoft,
+    padding: spacing.gutterSm,
+  },
+  successBannerText: {
+    color: palette.primary,
   },
   errorBanner: {
     borderRadius: radii.md,

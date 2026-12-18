@@ -23,7 +23,7 @@ export function NearbyShopsCarousel({ shops, onPressShop }: NearbyShopsCarouselP
     <View style={styles.sectionBlock}>
       <SectionHeader
         title="Nearby Grocery Shops"
-        subtitle={`${shops.length} stores open`}
+        subtitle={`${shops.length} ${shops.length === 1 ? 'store' : 'stores'} open`}
       />
       <RefreshableScrollView refreshing={refreshing} onRefresh={onRefresh} isLoading={isLoading}
         horizontal

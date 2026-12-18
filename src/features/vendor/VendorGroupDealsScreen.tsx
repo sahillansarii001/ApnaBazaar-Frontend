@@ -13,6 +13,7 @@ import { useWorkspaceRefresh } from '@/hooks/useWorkspaceRefresh';
 export function VendorGroupDealsScreen() {
   const insets = useSafeAreaInsets();
   const deals = useVendorStore((state) => state.deals);
+  const products = useVendorStore((state) => state.products);
   const createDeal = useVendorStore((state) => state.createDeal);
   const [isLaunchSheetOpen, setIsLaunchSheetOpen] = useState(false);
 
@@ -25,8 +26,11 @@ export function VendorGroupDealsScreen() {
         <View style={styles.headerTitleBlock}>
           <Text style={[typography.headlineMd, styles.titleText]}>Group Deals</Text>
           <Text style={[typography.bodySm, typography.tabular, styles.subtitleText]}>
-            {deals.length} live campaigns •{' '}
-            {deals.reduce((sum, deal) => sum + deal.participantsCount, 0)} buyers
+            {deals.length} live {deals.length === 1 ? 'campaign' : 'campaigns'} •{' '}
+            {deals.reduce((sum, deal) => sum + deal.participantsCount, 0)}{' '}
+            {deals.reduce((sum, deal) => sum + deal.participantsCount, 0) === 1
+              ? 'buyer'
+              : 'buyers'}
           </Text>
         </View>
         <ActionButton
@@ -53,6 +57,7 @@ export function VendorGroupDealsScreen() {
 
       <LaunchVendorDealSheet
         visible={isLaunchSheetOpen}
+        products={products}
         onPublishDeal={(values) => {
           void createDeal(values);
         }}

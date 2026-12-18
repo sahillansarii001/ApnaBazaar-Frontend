@@ -24,7 +24,13 @@ export function PickupQrScannerCard({
         <Text style={[typography.labelMd, styles.onPrimaryText]}>Scan Package QR Code</Text>
         <View style={styles.cameraStatusPill}>
           <Text style={[typography.labelSm, styles.onPrimaryText]}>
-            {isLiveScannerOpen ? 'Live Camera' : 'Camera Active'}
+            {isLiveScannerOpen
+              ? 'Live Camera'
+              : Platform.OS === 'web'
+                ? 'Manual Entry'
+                : cameraGranted
+                  ? 'Camera Ready'
+                  : 'Camera Off'}
           </Text>
         </View>
       </View>
@@ -47,7 +53,9 @@ export function PickupQrScannerCard({
       </View>
 
       <Text style={[typography.bodySm, styles.scannerHint]}>
-        Align the QR sticker on the grocery bag inside the frame
+        {Platform.OS === 'web'
+          ? 'Enter the package code or signed QR token below.'
+          : 'Align the QR sticker on the grocery bag inside the frame.'}
       </Text>
     </View>
   );

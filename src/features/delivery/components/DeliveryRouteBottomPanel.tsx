@@ -22,6 +22,10 @@ export function DeliveryRouteBottomPanel({
   onMarkArrived,
 }: DeliveryRouteBottomPanelProps) {
   const insets = useSafeAreaInsets();
+  const isOutForDelivery =
+    assignment.tagLabel.includes('Out for Delivery') ||
+    assignment.tagLabel.includes('Customer Drop') ||
+    (assignment.packages.length > 0 && assignment.packages.every((pkg) => pkg.verified));
 
   return (
     <View
@@ -34,12 +38,14 @@ export function DeliveryRouteBottomPanel({
 
       <View style={styles.panelHeaderRow}>
         <View style={styles.panelTitleColumn}>
-          <Text style={[typography.labelSm, styles.primaryText]}>STEP 1 OF 2 • SHOP PICKUP</Text>
+          <Text style={[typography.labelSm, styles.primaryText]}>
+            {isOutForDelivery ? 'STEP 2 OF 2 • CUSTOMER DROP' : 'STEP 1 OF 2 • SHOP PICKUP'}
+          </Text>
           <Text style={[typography.titleLg, styles.onSurfaceText]}>
-            {assignment.pickupShopName}
+            {isOutForDelivery ? assignment.dropCustomerName : assignment.pickupShopName}
           </Text>
           <Text style={[typography.bodySm, styles.mutedText]}>
-            {assignment.pickupAddressLine}
+            {isOutForDelivery ? assignment.dropTitle : assignment.pickupAddressLine}
           </Text>
         </View>
         <View style={styles.panelRightColumn}>
@@ -54,7 +60,9 @@ export function DeliveryRouteBottomPanel({
         <View style={styles.nextStopLeft}>
           <AppIcon name="flag" size={18} color={palette.onSurfaceVariant} />
           <Text style={[typography.bodySm, styles.mutedText]} numberOfLines={1}>
-            Next: {assignment.dropCustomerName} • Flat 402, Green Park (2.0 km)
+            {isOutForDelivery
+              ? `Drop: ${assignment.dropTitle}`
+              : `Next: ${assignment.dropCustomerName} • ${assignment.dropTitle}`}
           </Text>
         </View>
         <Text style={[typography.labelSm, styles.onSurfaceText]}>

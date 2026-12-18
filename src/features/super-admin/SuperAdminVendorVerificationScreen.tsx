@@ -113,7 +113,7 @@ export function SuperAdminVendorVerificationScreen() {
     <View style={styles.screenContainer}>
       <ContextualHeader
         title="Vendor Verification"
-        subtitle={activeApplication?.applicationCode ?? `${vendorApplications.length} vendors`}
+        subtitle={activeApplication?.applicationCode ?? `${vendorApplications.length} ${vendorApplications.length === 1 ? 'vendor' : 'vendors'}`}
         monoSubtitle={Boolean(activeApplication)}
         onBack={() => router.back()}
         rightSlot={<StatusBadge label={badgeMeta.label} tone={badgeMeta.tone} pill />}

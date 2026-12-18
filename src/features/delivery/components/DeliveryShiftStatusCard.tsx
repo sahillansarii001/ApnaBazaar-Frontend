@@ -5,17 +5,21 @@ import { typography } from '@/theme/typography';
 
 interface DeliveryShiftStatusCardProps {
   isOnline: boolean;
+  partnerZone: string;
   onToggleOnline: () => void;
 }
 
 export function DeliveryShiftStatusCard({
   isOnline,
+  partnerZone,
   onToggleOnline,
 }: DeliveryShiftStatusCardProps) {
   return (
     <View style={[styles.dutyCard, !isOnline && { backgroundColor: palette.onSurface }]}>
       <View style={styles.dutyCopy}>
-        <Text style={[typography.labelSm, styles.dutyZoneLabel]}>INDIRANAGAR ZONE</Text>
+        <Text style={[typography.labelSm, styles.dutyZoneLabel]}>
+          {partnerZone.toUpperCase()}
+        </Text>
         <Text style={[typography.titleLg, styles.dutyTitleText]}>
           {isOnline ? 'You are Online' : 'You are Offline'}
         </Text>

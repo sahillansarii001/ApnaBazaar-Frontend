@@ -31,6 +31,7 @@ export function SuperAdminMoreScreen() {
   const signOut = useSessionStore((state) => state.signOut);
   const sessionToken = session?.token;
   const platformStats = useSuperAdminStore((state) => state.platformStats);
+  const platformOrders = useSuperAdminStore((state) => state.orders);
   const vendorApplications = useSuperAdminStore((state) => state.vendorApplications);
   const deliveryPartners = useSuperAdminStore((state) => state.deliveryPartners);
   const groupCampaigns = useSuperAdminStore((state) => state.groupCampaigns);
@@ -55,7 +56,7 @@ export function SuperAdminMoreScreen() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
 
-  const vendorsCount = platformStats?.vendorsCount ?? 312;
+  const vendorsCount = platformStats?.vendorsCount ?? vendorApplications.length;
   const pendingVendorsCount =
     platformStats?.pendingVendorsCount ??
     vendorApplications.filter((v) => v.status === 'pending').length;
@@ -209,7 +210,7 @@ export function SuperAdminMoreScreen() {
                   setModuleSheet({
                     kind: 'groups',
                     title: 'Group Buying Monitor',
-                    detail: `${activeDealsCount} live group buying campaigns running across partner societies.`,
+                    detail: `${activeDealsCount} live group buying ${activeDealsCount === 1 ? 'campaign' : 'campaigns'} running across partner societies.`,
                   })
                 }
                 style={styles.moduleCard}
@@ -217,7 +218,7 @@ export function SuperAdminMoreScreen() {
                 <AppIcon name="groups" size={24} color={palette.primary} />
                 <Text style={[typography.titleMd, styles.title]}>Group Buying</Text>
                 <Text style={[typography.bodySm, styles.subtitle]}>
-                  {`${activeDealsCount} live campaigns`}
+                  {`${activeDealsCount} live ${activeDealsCount === 1 ? 'campaign' : 'campaigns'}`}
                 </Text>
               </Pressable>
 
@@ -226,7 +227,7 @@ export function SuperAdminMoreScreen() {
                   setModuleSheet({
                     kind: 'buildings',
                     title: 'Buildings & Zones',
-                    detail: `${buildings.length} verified residential societies registered on Apna बाजार.`,
+                    detail: `${buildings.length} residential ${buildings.length === 1 ? 'society' : 'societies'} registered on Apna बाजार.`,
                   })
                 }
                 style={styles.moduleCard}
@@ -234,7 +235,7 @@ export function SuperAdminMoreScreen() {
                 <AppIcon name="apartment" size={24} color={palette.primary} />
                 <Text style={[typography.titleMd, styles.title]}>Buildings &amp; Zones</Text>
                 <Text style={[typography.bodySm, styles.subtitle]}>
-                  {`${buildings.length} apartments`}
+                  {`${buildings.length} ${buildings.length === 1 ? 'apartment' : 'apartments'}`}
                 </Text>
               </Pressable>
             </View>
@@ -252,7 +253,8 @@ export function SuperAdminMoreScreen() {
                   kind: 'settlements',
                   title: 'Payments & Settlements',
                   detail: `Total tracked platform GMV: ${formatRupees(
-                    platformStats?.totalRevenue ?? 482400
+                    platformStats?.totalRevenue ??
+                      platformOrders.reduce((sum, order) => sum + order.amount, 0)
                   )}. Daily vendor payout batch runs automatically at 9:00 AM.`,
                 })
               }

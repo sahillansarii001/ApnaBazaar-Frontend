@@ -50,7 +50,11 @@ export function DeliveryHomeScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <DeliveryShiftStatusCard isOnline={isOnline} onToggleOnline={toggleOnline} />
+        <DeliveryShiftStatusCard
+          isOnline={isOnline}
+          partnerZone={partnerZone}
+          onToggleOnline={toggleOnline}
+        />
 
         {syncError ? (
           <View style={styles.errorBanner}>

@@ -1,0 +1,36 @@
+{
+  "cli": {
+    "version": ">= 28.5.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "http://localhost:4000/api/v1",
+        "EXPO_PUBLIC_SOCKET_URL": "http://localhost:4000",
+        "EXPO_PUBLIC_USE_MOCK_DATA": "false"
+      }
+    },
+    "preview": {
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://api.apnabazaarofficial.xyz/api/v1",
+        "EXPO_PUBLIC_SOCKET_URL": "https://api.apnabazaarofficial.xyz",
+        "EXPO_PUBLIC_USE_MOCK_DATA": "false"
+      }
+    },
+    "production": {
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://api.apnabazaarofficial.xyz/api/v1",
+        "EXPO_PUBLIC_SOCKET_URL": "https://api.apnabazaarofficial.xyz",
+        "EXPO_PUBLIC_USE_MOCK_DATA": "false"
+      }
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}

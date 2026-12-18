@@ -8,15 +8,22 @@ import { typography } from '@/theme/typography';
 
 interface RouteMapCanvasProps {
   pickupShopName: string;
+  dropCustomerName: string;
+  isOutForDelivery: boolean;
+  distanceText: string;
   isRecentered: boolean;
   onToggleRecenter: () => void;
 }
 
 export function RouteMapCanvas({
   pickupShopName,
+  dropCustomerName,
+  isOutForDelivery,
+  distanceText,
   isRecentered,
   onToggleRecenter,
 }: RouteMapCanvasProps) {
+  const dropLabel = `${dropCustomerName.split(' ')[0] || dropCustomerName} (Drop)`;
   return (
     <View style={styles.mapCanvas}>
       <Image
@@ -50,22 +57,22 @@ export function RouteMapCanvas({
           <AppIcon name="turn_right" size={22} color={palette.onPrimary} />
           <View style={styles.turnCopy}>
             <Text style={[typography.titleMd, styles.onPrimaryText]} numberOfLines={1}>
-              Turn right onto 12th Main Rd
+              {isOutForDelivery ? `Deliver to ${dropCustomerName}` : `Pick up from ${pickupShopName}`}
             </Text>
             <Text style={[typography.bodySm, typography.tabular, styles.primaryContainerText]}>
-              In 240 m • HAL 2nd Stage{isRecentered ? ' • Centered' : ''}
+              Following the live route{isRecentered ? ' • Centered' : ''}
             </Text>
           </View>
         </View>
         <Text style={[typography.labelMd, typography.tabular, styles.primaryContainerText]}>
-          0.8 km
+          {distanceText}
         </Text>
       </View>
 
       <View style={styles.dropMarker}>
         <View style={styles.dropMarkerPill}>
           <AppIcon name="location_on" size={14} color={palette.onAccent} />
-          <Text style={[typography.labelSm, styles.onAccentText]}>Sahil (Drop)</Text>
+          <Text style={[typography.labelSm, styles.onAccentText]}>{dropLabel}</Text>
         </View>
       </View>
 

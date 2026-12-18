@@ -44,6 +44,7 @@ export default function BuildingAdminLayout() {
       <Tabs.Screen name="announcements" />
       <Tabs.Screen name="profile" />
       <Tabs.Screen name="floors-flats" options={{ href: null }} />
+      <Tabs.Screen name="group-orders" options={{ href: null }} />
     </Tabs>
   );
 }

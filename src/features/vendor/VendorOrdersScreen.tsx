@@ -196,6 +196,31 @@ export function VendorOrdersScreen() {
                   <Text style={[typography.bodySm, styles.subtitleText]}>{order.addressLine}</Text>
                 </View>
 
+                {order.groupParticipants && order.groupParticipants.length > 0 ? (
+                  <View style={styles.groupParticipantsBox}>
+                    <Text style={[typography.labelSm, styles.primaryText]}>
+                      Resident Order Details
+                    </Text>
+                    {order.groupParticipants.map((participant) => (
+                      <View key={participant.shopOrderId} style={styles.groupParticipantRow}>
+                        <Text style={[typography.labelMd, styles.titleText]}>
+                          {participant.name} • {participant.addressLine}
+                        </Text>
+                        <Text
+                          style={[
+                            typography.bodySm,
+                            typography.tabular,
+                            styles.subtitleText,
+                          ]}
+                        >
+                          {participant.orderNumber} • {participant.itemsLine} •{' '}
+                          {formatRupees(participant.amount)} • {participant.paymentStatus}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                ) : null}
+
                 {order.status === 'new' ? (
                   <View style={styles.actionRow}>
                     <ActionButton
@@ -221,19 +246,42 @@ export function VendorOrdersScreen() {
                     onPress={() => updateOrderStatus(order.id, 'ready')}
                   />
                 ) : order.status === 'ready' ? (
-                  <View style={styles.readyPickupRow}>
-                    <Text style={[typography.bodySm, styles.pickupWaitingText]}>
-                      Waiting for delivery partner to scan Pickup QR
-                    </Text>
-                    <ActionButton
-                      label="Show Pickup QR"
-                      variant="secondary"
-                      compact
-                      onPress={() => {
-                        void handleOpenPickupQr(order);
-                      }}
-                    />
-                  </View>
+                  order.groupParticipants && order.groupParticipants.length > 1 ? (
+                    <View style={styles.groupPickupColumn}>
+                      <Text style={[typography.bodySm, styles.pickupWaitingText]}>
+                        Waiting for delivery partner to scan Pickup QR for each resident order
+                      </Text>
+                      {order.groupParticipants.map((participant) => (
+                        <ActionButton
+                          key={`qr-${participant.shopOrderId}`}
+                          label={`Show Pickup QR • ${participant.name}`}
+                          variant="secondary"
+                          compact
+                          onPress={() => {
+                            void handleOpenPickupQr({
+                              ...order,
+                              id: participant.shopOrderId,
+                              orderNumber: participant.orderNumber,
+                            });
+                          }}
+                        />
+                      ))}
+                    </View>
+                  ) : (
+                    <View style={styles.readyPickupRow}>
+                      <Text style={[typography.bodySm, styles.pickupWaitingText]}>
+                        Waiting for delivery partner to scan Pickup QR
+                      </Text>
+                      <ActionButton
+                        label="Show Pickup QR"
+                        variant="secondary"
+                        compact
+                        onPress={() => {
+                          void handleOpenPickupQr(order);
+                        }}
+                      />
+                    </View>
+                  )
                 ) : null}
               </View>
             );
@@ -252,9 +300,17 @@ export function VendorOrdersScreen() {
         isLoading={pickupQrSheet.isLoading}
         errorMessage={pickupQrSheet.errorMessage}
         onRefresh={() => {
-          const target = orders.find((o) => o.id === pickupQrSheet.shopOrderId);
+          const target = orders.find(
+            (o) =>
+              o.id === pickupQrSheet.shopOrderId ||
+              o.shopOrderIds?.includes(pickupQrSheet.shopOrderId)
+          );
           if (target) {
-            void handleOpenPickupQr(target);
+            void handleOpenPickupQr({
+              ...target,
+              id: pickupQrSheet.shopOrderId,
+              orderNumber: pickupQrSheet.orderNumber,
+            });
           }
         }}
         onClose={() =>
@@ -332,6 +388,21 @@ const styles = StyleSheet.create({
     borderRadius: radii.default,
     padding: spacing.gutterSm,
     gap: 2,
+  },
+  groupParticipantsBox: {
+    backgroundColor: palette.primarySoft,
+    borderWidth: 1,
+    borderColor: palette.primary,
+    borderRadius: radii.default,
+    padding: spacing.gutterSm,
+    gap: spacing.gutterXs,
+  },
+  groupParticipantRow: {
+    gap: 2,
+  },
+  groupPickupColumn: {
+    gap: spacing.gutterXs,
+    paddingTop: spacing.gutterXs,
   },
   actionRow: {
     flexDirection: 'row',

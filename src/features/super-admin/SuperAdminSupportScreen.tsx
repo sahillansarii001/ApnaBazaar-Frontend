@@ -204,7 +204,7 @@ export function SuperAdminSupportScreen() {
     <View style={styles.screen}>
       <ContextualHeader
         title="Support & Complaints"
-        subtitle={`${unresolvedTotal} active • ${activeList.length} total tickets`}
+        subtitle={`${unresolvedTotal} active • ${activeList.length} total ${activeList.length === 1 ? 'ticket' : 'tickets'}`}
         onBack={() => router.back()}
         rightSlot={
           <StatusBadge

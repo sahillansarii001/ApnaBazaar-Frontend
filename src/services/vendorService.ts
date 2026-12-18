@@ -2,6 +2,7 @@ import { appEnv } from '@/constants/env';
 import { requestJson } from '@/services/apiClient';
 import type { ApiResponse, UpsertVendorProductRequest } from '@/types/api';
 import type {
+  BuildingBulkOrder,
   GroupDeal,
   VendorInventoryItem,
   VendorOrder,
@@ -160,5 +161,48 @@ export const vendorService = {
       method: 'POST',
       token,
     });
+  },
+
+  async fetchBulkOrders(
+    token?: string
+  ): Promise<{ available: BuildingBulkOrder[]; mine: BuildingBulkOrder[] }> {
+    if (appEnv.useMockData) return { available: [], mine: [] };
+    const apiResponse = await requestJson<
+      ApiResponse<{
+        scope: string;
+        available: BuildingBulkOrder[];
+        mine: BuildingBulkOrder[];
+      }>
+    >('/bulk-orders', { token });
+    return {
+      available: apiResponse.data.available ?? [],
+      mine: apiResponse.data.mine ?? [],
+    };
+  },
+
+  async acceptBulkOrder(bulkOrderId: string, token?: string): Promise<BuildingBulkOrder> {
+    if (appEnv.useMockData) {
+      throw new Error('Bulk orders are not available in mock mode');
+    }
+    const apiResponse = await requestJson<ApiResponse<BuildingBulkOrder>>(
+      `/bulk-orders/${bulkOrderId}/accept`,
+      { method: 'POST', token }
+    );
+    return apiResponse.data;
+  },
+
+  async updateBulkOrderStatus(
+    bulkOrderId: string,
+    status: 'OUT_FOR_DELIVERY' | 'DELIVERED',
+    token?: string
+  ): Promise<BuildingBulkOrder> {
+    if (appEnv.useMockData) {
+      throw new Error('Bulk orders are not available in mock mode');
+    }
+    const apiResponse = await requestJson<ApiResponse<BuildingBulkOrder>>(
+      `/bulk-orders/${bulkOrderId}/status`,
+      { method: 'PATCH', body: { status }, token }
+    );
+    return apiResponse.data;
   },
 };

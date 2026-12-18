@@ -46,10 +46,10 @@ export function SuperAdminOrdersScreen() {
           <View>
             <Text style={[typography.titleLg, styles.title]}>Global Orders</Text>
             <Text style={[typography.bodySm, typography.tabular, styles.subtitle]}>
-              {`${totalOrders.toLocaleString('en-IN')} orders today across ${vendorsCount} shops`}
+              {`${totalOrders.toLocaleString('en-IN')} ${totalOrders === 1 ? 'order' : 'orders'} across ${vendorsCount} ${vendorsCount === 1 ? 'shop' : 'shops'}`}
             </Text>
           </View>
-          <StatusBadge label="98.4% SLA" tone="soft" pill />
+          <StatusBadge label="Live" tone="soft" pill />
         </View>
 
         <FilterChipRow

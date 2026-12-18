@@ -148,6 +148,15 @@ export function BuildingHomeScreen() {
                 <Text style={[typography.labelMd, styles.title]}>Announce</Text>
               </Pressable>
             </View>
+            <View style={styles.gridRow}>
+              <Pressable
+                onPress={() => router.push('/(building-admin)/group-orders')}
+                style={styles.quickBtn}
+              >
+                <AppIcon name="groups" size={20} color={palette.primary} />
+                <Text style={[typography.labelMd, styles.title]}>Group Orders</Text>
+              </Pressable>
+            </View>
           </View>
         </View>
 

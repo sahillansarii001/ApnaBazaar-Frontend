@@ -16,8 +16,8 @@ import { useWorkspaceRefresh } from '@/hooks/useWorkspaceRefresh';
 
 export function BuildingAnnouncementsScreen() {
   const insets = useSafeAreaInsets();
-  const societyFullName = useBuildingAdminStore((state) => state.societyFullName);
   const buildingName = useBuildingAdminStore((state) => state.buildingName);
+  const societyFullName = useBuildingAdminStore((state) => state.societyFullName);
   const announcements = useBuildingAdminStore((state) => state.announcements);
   const createAnnouncement = useBuildingAdminStore((state) => state.createAnnouncement);
   const updateAnnouncement = useBuildingAdminStore((state) => state.updateAnnouncement);
@@ -55,7 +55,7 @@ export function BuildingAnnouncementsScreen() {
         <View>
           <Text style={[typography.titleLg, styles.titleText]}>Announcements</Text>
           <Text style={[typography.bodySm, styles.subtitleText]}>
-            Green Heights Society • All Residents
+            {societyFullName || buildingName || 'My Building'} • All Residents
           </Text>
         </View>
         <ActionButton label="+ Create" compact onPress={handleOpenCreateModal} />

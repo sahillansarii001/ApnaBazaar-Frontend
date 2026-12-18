@@ -228,7 +228,7 @@ export function MultiShopCartScreen() {
         title="Multi-Shop Cart"
         subtitle={
           cartItems.length > 0
-            ? `${billSummary.shopCount} local shops • ${billSummary.totalItemsCount} items`
+            ? `${billSummary.shopCount} local ${billSummary.shopCount === 1 ? 'shop' : 'shops'} • ${billSummary.totalItemsCount} ${billSummary.totalItemsCount === 1 ? 'item' : 'items'}`
             : 'No items in cart'
         }
         onBack={() => router.back()}

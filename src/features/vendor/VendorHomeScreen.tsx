@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { MetricCard } from '@/components/cards/MetricCard';
 import { AppIcon } from '@/components/common/AppIcon';
 import { ProgressBar } from '@/components/common/ProgressBar';
@@ -37,6 +37,7 @@ export function VendorHomeScreen() {
   const lowStockCount = products.filter((inventoryItem) => inventoryItem.isLowStock).length;
   const featuredDeal = deals[0];
   const latestOrder = orders.find((order) => order.status === 'new') ?? orders[0];
+  const totalDealBuyers = deals.reduce((sum, deal) => sum + deal.participantsCount, 0);
 
   const { refreshing, onRefresh, isLoading } = useWorkspaceRefresh();
 
@@ -87,11 +88,27 @@ export function VendorHomeScreen() {
               label="GROUP DEALS"
               value={`${deals.length} Live`}
               valueColor={palette.primary}
-              subtitle={`${deals.reduce((sum, deal) => sum + deal.participantsCount, 0)} buyers`}
+              subtitle={`${totalDealBuyers} ${totalDealBuyers === 1 ? 'buyer' : 'buyers'}`}
               onPress={() => router.push('/(vendor)/group-deals')}
             />
           </View>
         </View>
+
+        <Pressable
+          onPress={() => router.push('/(vendor)/bulk-orders')}
+          style={styles.bulkOrderCard}
+        >
+          <View style={styles.bulkOrderIcon}>
+            <AppIcon name="local_shipping" size={22} color={palette.primary} />
+          </View>
+          <View style={styles.bulkOrderCopy}>
+            <Text style={[typography.titleMd, styles.titleText]}>Building Bulk Orders</Text>
+            <Text style={[typography.bodySm, styles.subtitleText]}>
+              Accept building group orders and deliver them directly.
+            </Text>
+          </View>
+          <AppIcon name="chevron_right" size={22} color={palette.onSurfaceVariant} />
+        </Pressable>
 
         {featuredDeal ? (
           <View style={styles.sectionBlock}>
@@ -117,7 +134,8 @@ export function VendorHomeScreen() {
                   <Text style={[typography.bodySm, typography.tabular, styles.subtitleText]}>
                     {featuredDeal.currentQuantity} {featuredDeal.unitLabel} /{' '}
                     {featuredDeal.targetQuantity} {featuredDeal.unitLabel} •{' '}
-                    {featuredDeal.participantsCount} buyers •{' '}
+                    {featuredDeal.participantsCount}{' '}
+                    {featuredDeal.participantsCount === 1 ? 'buyer' : 'buyers'} •{' '}
                     {formatUnitRate(featuredDeal.currentPrice, featuredDeal.unitLabel)}
                   </Text>
                 </View>
@@ -185,6 +203,27 @@ const styles = StyleSheet.create({
   },
   sectionBlock: {
     gap: spacing.gutterSm,
+  },
+  bulkOrderCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.gutterMd,
+    backgroundColor: palette.surface,
+    borderRadius: radii.lg,
+    padding: spacing.gutterMd,
+    ...cardElevation,
+  },
+  bulkOrderIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: radii.full,
+    backgroundColor: palette.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bulkOrderCopy: {
+    flex: 1,
+    gap: 2,
   },
   dealProgressCard: {
     backgroundColor: palette.surface,

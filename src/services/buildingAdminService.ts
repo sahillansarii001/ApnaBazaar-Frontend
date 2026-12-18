@@ -10,9 +10,11 @@ import { requestJson } from '@/services/apiClient';
 import type { ApiResponse, CreateAnnouncementRequest } from '@/types/api';
 import type {
   BuildingAnnouncement,
+  BuildingBulkOrder,
   BuildingFloor,
   BuildingIncomingDelivery,
   CoordinationWindow,
+  GroupDeal,
   ResidentRequest,
 } from '@/types/domain';
 
@@ -162,5 +164,39 @@ export const buildingAdminService = {
       body: payload,
       token,
     });
+  },
+
+  async fetchBuildingGroupDeals(token?: string): Promise<GroupDeal[]> {
+    if (appEnv.useMockData) return [];
+    const apiResponse = await requestJson<ApiResponse<GroupDeal[]>>('/groups?mine=true', {
+      token,
+    });
+    return apiResponse.data;
+  },
+
+  async placeBuildingGroupOrder(dealId: string, token?: string) {
+    if (appEnv.useMockData) {
+      return { bulkOrderNumber: `#BGO-${Date.now()}`, bulkOrderId: `bulk-${Date.now()}` };
+    }
+    const apiResponse = await requestJson<
+      ApiResponse<{
+        bulkOrderId: string;
+        bulkOrderNumber: string;
+        totalQuantity: number;
+        totalParticipants: number;
+      }>
+    >(`/groups/${dealId}/place-order`, {
+      method: 'POST',
+      token,
+    });
+    return apiResponse.data;
+  },
+
+  async fetchBuildingBulkOrders(token?: string): Promise<BuildingBulkOrder[]> {
+    if (appEnv.useMockData) return [];
+    const apiResponse = await requestJson<
+      ApiResponse<{ scope: string; orders: BuildingBulkOrder[] }>
+    >('/bulk-orders', { token });
+    return apiResponse.data.orders ?? [];
   },
 };

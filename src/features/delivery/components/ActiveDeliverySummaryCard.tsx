@@ -37,8 +37,8 @@ export function ActiveDeliverySummaryCard({
             <Text style={[typography.titleMd, styles.titleText]}>
               {assignment.pickupShopName}
             </Text>
-            <Text style={[typography.bodySm, styles.subtitleText]}>
-              Drop: {assignment.dropCustomerName} • Flat 402, Green Park
+            <Text style={[typography.bodySm, styles.subtitleText]} numberOfLines={2}>
+              Drop: {assignment.dropCustomerName} • {assignment.dropTitle}
             </Text>
           </View>
           <View style={styles.assignmentRightColumn}>

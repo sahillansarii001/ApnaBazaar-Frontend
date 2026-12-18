@@ -10,7 +10,7 @@ export function CartBillSummaryCard({ summary }: { summary: CartBillSummary }) {
       <Text style={[typography.titleMd, styles.onSurfaceText]}>Bill Summary</Text>
       <View style={styles.billRow}>
         <Text style={[typography.bodyMd, styles.mutedText]}>
-          Overall Subtotal ({summary.shopCount} shops)
+          Overall Subtotal ({summary.shopCount} {summary.shopCount === 1 ? 'shop' : 'shops'})
         </Text>
         <Text style={[typography.bodyMd, typography.tabular, styles.onSurfaceText]}>
           {formatRupees(summary.regularSubtotal)}

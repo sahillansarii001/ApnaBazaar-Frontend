@@ -143,7 +143,9 @@ export function DeliveryCustomerHandoverScreen() {
     <View style={styles.screen}>
       <ContextualHeader
         title="Customer Delivery"
-        subtitle={`${activeAssignment.orderNumber} • ${activeAssignment.packages.length} Packages`}
+        subtitle={`${activeAssignment.orderNumber} • ${activeAssignment.packages.length} ${
+          activeAssignment.packages.length === 1 ? 'Package' : 'Packages'
+        }`}
         monoSubtitle
         onBack={() => router.back()}
         rightSlot={<StatusBadge label={activeAssignment.paymentLabel} tone="primary" pill />}

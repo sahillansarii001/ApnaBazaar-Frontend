@@ -1,3 +1,4 @@
+import * as Location from 'expo-location';
 import { Platform } from 'react-native';
 
 export interface DeviceCoordinates {
@@ -37,8 +38,6 @@ export async function getCurrentDeviceCoordinates(): Promise<DeviceCoordinates> 
   }
 
   try {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const Location = require('expo-location');
     const permission = await Location.requestForegroundPermissionsAsync();
     if (permission.status !== Location.PermissionStatus.GRANTED) {
       throw new Error('Location permission denied. Enable location access or enter your address manually.');

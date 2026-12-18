@@ -58,7 +58,6 @@ export function SuperAdminCustomersScreen() {
   const users = useSuperAdminStore((state) => state.users);
   const vendorApplications = useSuperAdminStore((state) => state.vendorApplications);
   const deliveryPartners = useSuperAdminStore((state) => state.deliveryPartners);
-  const toggleUserAccount = useSuperAdminStore((state) => state.toggleUserAccount);
   const updatePlatformUser = useSuperAdminStore((state) => state.updatePlatformUser);
   const changePlatformUserPassword = useSuperAdminStore(
     (state) => state.changePlatformUserPassword
@@ -213,7 +212,7 @@ export function SuperAdminCustomersScreen() {
         const dpId = matchingDp?.id ?? user.id;
         await setDeliveryPartnerDecision(dpId, 'APPROVED');
       }
-    } catch (error) {
+    } catch {
       // Handled cleanly
     } finally {
       setIsSaving(false);
